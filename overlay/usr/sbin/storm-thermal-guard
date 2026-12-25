@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.32)
+# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.33)
 # Monitors Broadcom BCM4709 CPU, BCM4360 2.4 GHz radio, and Quantenna QSR1000 5 GHz SoC.
 # Writes live JSON telemetry and cached /tmp/storm_qtn_temp strictly to RAM (/tmp).
 

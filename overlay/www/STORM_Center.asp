@@ -1164,7 +1164,7 @@ function buildStormProfileObject() {
     : (pad2Zero(now.getDate()) + "." + pad2Zero(now.getMonth() + 1) + "." + now.getFullYear() + " " + pad2Zero(now.getHours()) + ":" + pad2Zero(now.getMinutes()));
   return {
     format: "storm-rt87u-profile/1",
-    firmware: "1.0.32",
+    firmware: "1.0.33",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -2516,7 +2516,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px 16px;flex-wrap:wrap;gap:10px;">
               <div>
                 <div class="formfonttitle" style="padding:0 !important;">STORM ASUS RT-87U - ЦЕНТР УПРАВЛЕНИЯ</div>
-                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.32 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
+                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.33 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>

@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.32";
+  var STORM_VERSION = "1.0.33";
   var domObs = null;
   var domObsTargets = [];
   var switchObservers = [];

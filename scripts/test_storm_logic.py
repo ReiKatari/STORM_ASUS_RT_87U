@@ -76,6 +76,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
     def test_brand_assets_exist_and_valid(self):
         for fn in (
+            "icon.png",
             "storm_rt87u_icon_512.png",
             "storm_rt87u_icon_180.png",
             "storm_rt87u_icon_64.png",
@@ -88,6 +89,22 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         ):
             p = os.path.join(PROJECT_ROOT, "assets", fn)
             self.assertTrue(os.path.exists(p) and os.path.getsize(p) > 200, f"Missing/empty asset: {fn}")
+        with open(os.path.join(PROJECT_ROOT, "assets", "storm_logo.svg"), "rb") as fh:
+            svg_raw = fh.read()
+        self.assertNotIn(b"\r", svg_raw, "CR byte in storm_logo.svg")
+        svg_txt = svg_raw.decode("utf-8")
+        self.assertIn("#00E5FF", svg_txt)
+        self.assertIn("#D946EF", svg_txt)
+        self.assertNotIn("#F59E0B", svg_txt)
+        try:
+            from PIL import Image
+            with Image.open(os.path.join(PROJECT_ROOT, "assets", "icon.png")) as im:
+                self.assertEqual(im.size, (1024, 1024))
+                self.assertEqual(im.mode, "RGBA")
+                self.assertEqual(im.getpixel((0, 0))[3], 0, "icon.png top-left corner must be transparent")
+                self.assertEqual(im.getpixel((1023, 1023))[3], 0, "icon.png bottom-right corner must be transparent")
+        except ImportError:
+            pass
 
     def test_network_map_tab_and_serif_fixes(self):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
@@ -228,7 +245,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         m_ver = re.search(r'STORM_VER\s*=\s*"([^"]+)"', ap)
         self.assertIsNotNone(m_ver)
         storm_ver = m_ver.group(1)
-        self.assertEqual(storm_ver, "1.0.32")
+        self.assertEqual(storm_ver, "1.0.33")
         for tok in [
             "STORM_DEFAULTS_PATCH_V3",
             '"storm_wifi_region", "all"',
@@ -506,8 +523,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
         js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
 
-        # 1. Version 1.0.32 & cache-busting ?v= tags
-        self.assertIn('STORM_VER = "1.0.32"', ap)
+        # 1. Version 1.0.33 & cache-busting ?v= tags
+        self.assertIn('STORM_VER = "1.0.33"', ap)
         self.assertIn("?v={STORM_VER}", ap)
         bsh = read_utf8(os.path.join(PROJECT_ROOT, "scripts/build_in_docker.sh"))
         self.assertIn("STORM_VER=", bsh)
@@ -745,7 +762,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         ib = load_mod("storm_ib_test", "integrate_382_blobs.py")
         vf = load_mod("storm_vf_test", "verify_firmware.py")
 
-        self.assertEqual(ap.STORM_VER, "1.0.32")
+        self.assertEqual(ap.STORM_VER, "1.0.33")
 
         # 1. Behavioral test: verify_firmware.py fails closed on missing STORM_VER & manifest.json
         with tempfile.TemporaryDirectory() as td:
@@ -894,10 +911,10 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                 qis_out = read_utf8(p_qis)
                 self.assertIn('id="storm-early-theme"', qis_out)
                 self.assertNotIn("storm-aurora.css", qis_out)
-                self.assertIn("storm-aurora.css?v=1.0.32", read_utf8(p_qst))
+                self.assertIn("storm-aurora.css?v=1.0.33", read_utf8(p_qst))
                 self.assertIn('id="storm-early-theme"', read_utf8(p_qst))
                 self.assertIn('id="storm-early-theme"', read_utf8(p_log))
-                self.assertIn("1.0.32", read_utf8(p_log))
+                self.assertIn("1.0.33", read_utf8(p_log))
                 ru_out = read_utf8(p_ru)
                 self.assertIn("Условие переключения Failover", ru_out)
                 self.assertIn("Нет клиентов", ru_out)
@@ -915,7 +932,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                 mk_out = read_utf8(p_mk)
                 self.assertIn("STORM_IMAGE_HOOK_V8", mk_out)
                 self.assertIn("storm-lib.sh", mk_out)
-                self.assertIn("1.0.32", mk_out)
+                self.assertIn("1.0.33", mk_out)
 
                 # Fail-closed assertion when anchor missing
                 wr("httpd/httpd.c", "int main(){}\n")
@@ -949,7 +966,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn("#7c2d12", css)
 
         js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
-        self.assertIn('var STORM_VERSION = "1.0.32";', js)
+        self.assertIn('var STORM_VERSION = "1.0.33";', js)
         self.assertIn("__STORM_REDRAW_TA_CHARTS", js)
         self.assertIn("enhanceTrafficAnalyzer", js)
         self.assertIn('"Весь трафик"', js)
@@ -1144,18 +1161,18 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         # 1. Zero user-visible Merlin/asuswrt-merlin in overlay files
         sc = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
-        self.assertIn("1.0.32", sc)
+        self.assertIn("1.0.33", sc)
         self.assertNotIn("merlin", sc.lower())
 
         ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
-        self.assertIn('var STORM_VERSION = "1.0.32";', ui_js)
+        self.assertIn('var STORM_VERSION = "1.0.33";', ui_js)
         for line in ui_js.splitlines():
             if any(k in line for k in ("Ядро ", "fw_note3", "Актуальные сборки STORM ASUS RT-87U основаны", "core-ver")):
                 self.assertNotIn("asuswrt-merlin", line.lower(), f"Merlin branding in storm-ui.js: {line}")
                 self.assertNotIn("merlin", line.lower(), f"Merlin branding in storm-ui.js: {line}")
 
         oc_boot = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-oc-boot"))
-        self.assertIn("1.0.32", oc_boot)
+        self.assertIn("1.0.33", oc_boot)
         self.assertNotIn("merlin", oc_boot.lower())
 
         adblock = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-adblock"))
@@ -1376,7 +1393,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("apply_storm_patches_v31", ap_path)
         ap = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ap)
-        self.assertEqual(ap.STORM_VER, "1.0.32")
+        self.assertEqual(ap.STORM_VER, "1.0.33")
 
         new_19_keys = (
             "storm_adblock_bl",
@@ -1612,14 +1629,14 @@ class TestStormAssetsAndLogic(unittest.TestCase):
     def test_v32_hardening_and_hygiene(self):
         import importlib.util, tempfile
 
-        # 1. All 14 scripts in overlay/usr/sbin/ have (1.0.32) in header line 2
+        # 1. All 14 scripts in overlay/usr/sbin/ have (1.0.33) in header line 2
         sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
         scripts = sorted(os.listdir(sbin))
         self.assertEqual(len(scripts), 14, f"Expected 14 scripts in overlay/usr/sbin, found {scripts}")
         for fn in scripts:
             lines = read_utf8(os.path.join(sbin, fn)).splitlines()
             self.assertGreaterEqual(len(lines), 2, fn)
-            self.assertIn("(1.0.32)", lines[1], f"Stale header version in {fn}: {lines[1]}")
+            self.assertIn("(1.0.33)", lines[1], f"Stale header version in {fn}: {lines[1]}")
             self.assertNotIn("(1.0.28)", lines[1], f"Stale 1.0.28 header in {fn}")
             self.assertNotIn("(1.0.31)", lines[1], f"Stale 1.0.31 header in {fn}")
 
@@ -1666,7 +1683,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("apply_storm_patches_v32", ap_path)
         ap = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ap)
-        self.assertEqual(ap.STORM_VER, "1.0.32")
+        self.assertEqual(ap.STORM_VER, "1.0.33")
 
         orig_src, orig_ov, orig_as = ap.SRC, ap.OVERLAY, ap.ASSETS
         with tempfile.TemporaryDirectory() as td:
