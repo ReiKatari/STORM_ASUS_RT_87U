@@ -1,6 +1,23 @@
-# STORM ASUS RT-87U
+<p align="center">
+  <img src="assets/icon.png" alt="STORM ASUS RT-87U" width="128" height="128"/>
+</p>
+
+<h1 align="center">STORM ASUS RT-87U</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Router-ASUS%20RT--AC87U-0EA5E9?style=for-the-badge" alt="Router"/>
+  <img src="https://img.shields.io/badge/SoC-BCM4709%20%2B%20Quantenna-2563EB?style=for-the-badge" alt="SoC"/>
+  <img src="https://img.shields.io/badge/UI-STORM%20AURORA%20FLUID-06B6D4?style=for-the-badge" alt="STORM AURORA FLUID"/>
+  <img src="https://img.shields.io/badge/Themes-9%20%2B%2013%20Accents-8B5CF6?style=for-the-badge" alt="Themes"/>
+  <img src="https://img.shields.io/badge/Wi--Fi-Unlocker%20ALL-10B981?style=for-the-badge" alt="Wi-Fi Unlocker"/>
+  <img src="https://img.shields.io/badge/Overclock-Safe%201200%2F800-EC4899?style=for-the-badge" alt="Safe Overclock"/>
+</p>
+
+## Описание
 
 Кастомная высокопроизводительная прошивка для маршрутизатора **ASUS RT-AC87U**, собранная из исходного кода на базе **Asuswrt-Merlin** с интеграцией актуальных бинарных драйверов из последней официальной сборки ASUS и современным интерфейсом **STORM AURORA FLUID**.
+
+Ссылки: [Страница на STORM GAMES WORLD](https://stormgamesworld.ru/programs?repo=STORM_ASUS_RT_87U) | [Репозиторий GitHub](https://github.com/ReiKatari/STORM_ASUS_RT_87U).
 
 ## Ключевые особенности
 

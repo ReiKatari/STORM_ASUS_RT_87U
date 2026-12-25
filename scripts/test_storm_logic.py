@@ -1661,9 +1661,9 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("Century Gothic", bba)
         self.assertIn('newline="\\n"', bba)
 
-        # 3. README.md synced (Century Gothic, 13 daemons + storm-lib.sh, storm-alerts, storm-ops, zero version numbers)
+        # 3. README.md synced (icon, badges, Century Gothic, 13 daemons + storm-lib.sh, storm-alerts, storm-ops, zero version numbers)
         readme = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
-        for tok in ("Century Gothic", "storm-alerts", "storm-ops", "storm-lib.sh", "/tmp/storm_adblock_dns.log", "sync-ks6"):
+        for tok in ('<img src="assets/icon.png"', '<h1 align="center">STORM ASUS RT-87U</h1>', "Century Gothic", "storm-alerts", "storm-ops", "storm-lib.sh", "/tmp/storm_adblock_dns.log", "sync-ks6"):
             self.assertIn(tok, readme, f"Missing in README.md: {tok}")
         self.assertNotIn("**Inter**", readme)
         self.assertNotIn("**JetBrains Mono**", readme)
