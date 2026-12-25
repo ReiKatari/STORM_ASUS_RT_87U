@@ -1,0 +1,324 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.32)
+# Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
+
+LOG_TAG="STORM-IOT-LED"
+STATUS_JSON="/tmp/storm_iot_led.json"
+TMP_JSON="/tmp/.storm_iot_led.json.$$"
+CMD="${1:-apply}"
+ARG="${2:-}"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_iot() {
+    rm -f "$TMP_JSON" 2>/dev/null
+    release_lock iot_led
+    release_lock iot_tc
+}
+trap cleanup_iot INT TERM EXIT
+
+clamp_hr() {
+    V="$1"
+    DEF="$2"
+    case "$V" in ''|*[!0-9]*) echo "$DEF"; return ;; esac
+    [ "$V" -lt 0 ] && V=0
+    [ "$V" -gt 23 ] && V=23
+    echo "$V"
+}
+
+apply_led_state() {
+    SCHED="$(nvram get storm_led_sched 2>/dev/null)"
+    OFF_HR="$(clamp_hr "$(nvram get storm_led_off_hr 2>/dev/null)" 23)"
+    ON_HR="$(clamp_hr "$(nvram get storm_led_on_hr 2>/dev/null)" 7)"
+    MANUAL="$(nvram get storm_led_manual 2>/dev/null)"
+    [ -z "$SCHED" ] && SCHED="0"
+    [ -z "$MANUAL" ] && MANUAL="auto"
+
+    cru d storm_led_off 2>/dev/null
+    cru d storm_led_on 2>/dev/null
+
+    WANT_OFF="0"
+    if [ "$MANUAL" = "off" ]; then
+        WANT_OFF="1"
+    elif [ "$MANUAL" = "on" ]; then
+        WANT_OFF="0"
+    elif [ "$SCHED" = "1" ]; then
+        cru a storm_led_off "0 ${OFF_HR} * * * /usr/sbin/storm-iot-led led_cron off" 2>/dev/null
+        cru a storm_led_on "0 ${ON_HR} * * * /usr/sbin/storm-iot-led led_cron on" 2>/dev/null
+        NTP_READY="$(nvram get ntp_ready 2>/dev/null)"
+        if [ "$NTP_READY" = "1" ]; then
+            NOW_HR="$(date '+%H' 2>/dev/null | sed 's/^0//')"
+            case "$NOW_HR" in ''|*[!0-9]*) NOW_HR=12 ;; esac
+            if [ "$OFF_HR" -gt "$ON_HR" ]; then
+                if [ "$NOW_HR" -ge "$OFF_HR" ] || [ "$NOW_HR" -lt "$ON_HR" ]; then
+                    WANT_OFF="1"
+                fi
+            elif [ "$OFF_HR" -lt "$ON_HR" ]; then
+                if [ "$NOW_HR" -ge "$OFF_HR" ] && [ "$NOW_HR" -lt "$ON_HR" ]; then
+                    WANT_OFF="1"
+                fi
+            fi
+        else
+            log_msg "LED schedule deferred: waiting for ntp_ready=1"
+        fi
+    fi
+
+    CUR_DIS="$(nvram get led_disable 2>/dev/null)"
+    if [ "$CUR_DIS" != "$WANT_OFF" ]; then
+        nvram set led_disable="$WANT_OFF"
+        case "$CMD" in
+            *_norc)
+                touch /tmp/.storm_led_need_rc 2>/dev/null
+                ;;
+            *)
+                service restart_leds >/dev/null 2>&1
+                ;;
+        esac
+    fi
+}
+
+apply_iot_isolation() {
+    IOT_EN="$1"
+    IOT_IF="$2"
+    IOT_ISO="$(nvram get storm_iot_isolate 2>/dev/null)"
+    [ "$IOT_ISO" = "0" ] || IOT_ISO="1"
+
+    # Always clean up existing STORM_IOT_* rules first (idempotent rebuild or disable cleanup)
+    if command -v ebtables >/dev/null 2>&1; then
+        ebtables -t broute -D BROUTING -j STORM_IOT_BROUTE 2>/dev/null
+        ebtables -t broute -F STORM_IOT_BROUTE 2>/dev/null
+        ebtables -t broute -X STORM_IOT_BROUTE 2>/dev/null
+        if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
+            LAN_IF="$(nvram get lan_ifname 2>/dev/null)"
+            [ -z "$LAN_IF" ] && LAN_IF="br0"
+            LAN_IP="$(nvram get lan_ipaddr 2>/dev/null)"
+            BR0_MAC="$(cat "/sys/class/net/${LAN_IF}/address" 2>/dev/null)"
+            ebtables -t broute -N STORM_IOT_BROUTE 2>/dev/null
+            ebtables -t broute -I BROUTING 1 -j STORM_IOT_BROUTE 2>/dev/null
+            [ -n "$BR0_MAC" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -d "$BR0_MAC" -p ipv6 -j DROP 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 53 -j RETURN 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 67:68 -j RETURN 2>/dev/null
+            [ -n "$LAN_IP" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst "$LAN_IP" -j DROP 2>/dev/null
+            [ -n "$LAN_IP" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dst "$LAN_IP" -j DROP 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst 239.255.255.250 -j DROP 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst 224.0.0.251 -j DROP 2>/dev/null
+        fi
+    fi
+
+    iptables -D INPUT -j STORM_IOT_IN4 2>/dev/null
+    iptables -F STORM_IOT_IN4 2>/dev/null
+    iptables -X STORM_IOT_IN4 2>/dev/null
+    if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
+        iptables -N STORM_IOT_IN4 2>/dev/null
+        iptables -I INPUT 1 -j STORM_IOT_IN4 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp --dport 53 -j ACCEPT 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp --dport 53 -j ACCEPT 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp --dport 67:68 -j ACCEPT 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -m multiport --dports 80,443,22,23,8443,445 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -m multiport --dports 137,138,1900,5353 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -j DROP 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -j DROP 2>/dev/null
+    fi
+
+    if command -v ip6tables >/dev/null 2>&1; then
+        ip6tables -D INPUT -j STORM_IOT_IN6 2>/dev/null
+        ip6tables -F STORM_IOT_IN6 2>/dev/null
+        ip6tables -X STORM_IOT_IN6 2>/dev/null
+        if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
+            ip6tables -N STORM_IOT_IN6 2>/dev/null
+            ip6tables -I INPUT 1 -j STORM_IOT_IN6 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p ipv6-icmp -j ACCEPT 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p udp --dport 53 -j ACCEPT 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p tcp --dport 53 -j ACCEPT 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p udp --dport 546:547 -j ACCEPT 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p tcp -m multiport --dports 80,443,22,23,8443 -j DROP 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p tcp -j DROP 2>/dev/null
+            ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p udp -j DROP 2>/dev/null
+        fi
+    fi
+}
+
+apply_iot_tc() {
+    acquire_lock iot_tc 50
+    IOT_EN="$(nvram get storm_iot_en 2>/dev/null)"
+    IOT_BW="$(nvram get storm_iot_bw 2>/dev/null)"
+    IOT_IF="$(nvram get wl0.1_ifname 2>/dev/null)"
+    [ -z "$IOT_IF" ] && IOT_IF="wl0.1"
+    case "$IOT_BW" in ''|*[!0-9]*) IOT_BW=0 ;; esac
+
+    apply_iot_isolation "$IOT_EN" "$IOT_IF"
+
+    if ip link show dev "$IOT_IF" >/dev/null 2>&1; then
+        if [ "$IOT_EN" = "1" ] && [ "$IOT_BW" -gt 0 ]; then
+            tc qdisc del dev "$IOT_IF" root 2>/dev/null
+            if ! (modprobe sch_tbf >/dev/null 2>&1 && tc qdisc replace dev "$IOT_IF" root tbf rate "${IOT_BW}mbit" burst 64kbit latency 50ms 2>/dev/null); then
+                tc qdisc add dev "$IOT_IF" root handle 1: htb default 10 2>/dev/null && \
+                tc class add dev "$IOT_IF" parent 1: classid 1:10 htb rate "${IOT_BW}mbit" ceil "${IOT_BW}mbit" 2>/dev/null || true
+            fi
+        else
+            tc qdisc del dev "$IOT_IF" root 2>/dev/null || true
+        fi
+    fi
+    release_lock iot_tc
+}
+
+apply_iot_wizard() {
+    IOT_EN="$(nvram get storm_iot_en 2>/dev/null)"
+    IOT_SSID="$(nvram get storm_iot_ssid 2>/dev/null)"
+    IOT_KEY="$(nvram get storm_iot_key 2>/dev/null)"
+    IOT_BW="$(nvram get storm_iot_bw 2>/dev/null)"
+    [ -z "$IOT_EN" ] && IOT_EN="0"
+    [ -z "$IOT_SSID" ] && IOT_SSID="STORM_IoT_2.4G"
+    case "$IOT_BW" in ''|*[!0-9]*) IOT_BW=0 ;; esac
+
+    CHANGED=0
+    if [ "$IOT_EN" = "1" ]; then
+        if [ -z "$IOT_KEY" ] || [ "${#IOT_KEY}" -lt 8 ]; then
+            log_msg "IoT Wi-Fi rejected: password must be at least 8 characters (refusing open network)"
+            apply_iot_tc
+            return 1
+        fi
+        [ "$(nvram get wl0.1_bss_enabled 2>/dev/null)" != "1" ] && { nvram set wl0.1_bss_enabled="1"; CHANGED=1; }
+        [ "$(nvram get wl0.1_ssid 2>/dev/null)" != "$IOT_SSID" ] && { nvram set wl0.1_ssid="$IOT_SSID"; CHANGED=1; }
+        [ "$(nvram get wl0.1_lanaccess 2>/dev/null)" != "off" ] && { nvram set wl0.1_lanaccess="off"; CHANGED=1; }
+        [ "$(nvram get wl0.1_ap_isolate 2>/dev/null)" != "1" ] && { nvram set wl0.1_ap_isolate="1"; CHANGED=1; }
+        nvram set wl0.1_expire="0"
+        nvram set storm_iot_managed="1"
+        [ "$(nvram get wl0.1_auth_mode_x 2>/dev/null)" != "psk2" ] && { nvram set wl0.1_auth_mode_x="psk2"; CHANGED=1; }
+        [ "$(nvram get wl0.1_crypto 2>/dev/null)" != "aes" ] && { nvram set wl0.1_crypto="aes"; CHANGED=1; }
+        [ "$(nvram get wl0.1_wpa_psk 2>/dev/null)" != "$IOT_KEY" ] && { nvram set wl0.1_wpa_psk="$IOT_KEY"; CHANGED=1; }
+        if [ "$IOT_BW" -gt 0 ]; then
+            KBPS=$((IOT_BW * 1024))
+            [ "$(nvram get wl0.1_bw_enabled 2>/dev/null)" != "1" ] && { nvram set wl0.1_bw_enabled="1"; CHANGED=1; }
+            [ "$(nvram get wl0.1_bw_dl 2>/dev/null)" != "$KBPS" ] && { nvram set wl0.1_bw_dl="$KBPS"; CHANGED=1; }
+            [ "$(nvram get wl0.1_bw_ul 2>/dev/null)" != "$KBPS" ] && { nvram set wl0.1_bw_ul="$KBPS"; CHANGED=1; }
+        else
+            [ "$(nvram get wl0.1_bw_enabled 2>/dev/null)" != "0" ] && { nvram set wl0.1_bw_enabled="0"; CHANGED=1; }
+        fi
+    else
+        if [ "$(nvram get storm_iot_managed 2>/dev/null)" = "1" ] || [ "$(nvram get wl0.1_ssid 2>/dev/null)" = "$IOT_SSID" ]; then
+            if [ "$(nvram get wl0.1_bss_enabled 2>/dev/null)" = "1" ]; then
+                nvram set wl0.1_bss_enabled="0"
+                CHANGED=1
+            fi
+            if [ "$(nvram get wl0.1_bw_enabled 2>/dev/null)" != "0" ]; then
+                nvram set wl0.1_bw_enabled="0"
+                CHANGED=1
+            fi
+            nvram set storm_iot_managed="0"
+        fi
+    fi
+
+    if [ "$CHANGED" = "1" ]; then
+        nvram commit >/dev/null 2>&1
+        case "$CMD" in
+            *_norc)
+                touch /tmp/.storm_iot_need_wl 2>/dev/null
+                ;;
+            iot_apply|apply)
+                release_lock iot_led
+                service restart_wireless >/dev/null 2>&1
+                sleep 2
+                service restart_firewall >/dev/null 2>&1
+                acquire_lock iot_led 50
+                ;;
+        esac
+    fi
+    apply_iot_tc
+}
+
+write_status() {
+    LED_DIS="$(nvram get led_disable 2>/dev/null)"
+    SCHED="$(nvram get storm_led_sched 2>/dev/null)"
+    OFF_HR="$(clamp_hr "$(nvram get storm_led_off_hr 2>/dev/null)" 23)"
+    ON_HR="$(clamp_hr "$(nvram get storm_led_on_hr 2>/dev/null)" 7)"
+    MANUAL="$(nvram get storm_led_manual 2>/dev/null)"
+    IOT_EN="$(nvram get wl0.1_bss_enabled 2>/dev/null)"
+    IOT_SSID="$(nvram get wl0.1_ssid 2>/dev/null)"
+    IOT_BW="$(nvram get storm_iot_bw 2>/dev/null)"
+    [ -z "$MANUAL" ] && MANUAL="auto"
+    [ -z "$IOT_SSID" ] && IOT_SSID="STORM_IoT_2.4G"
+    case "$IOT_BW" in ''|*[!0-9]*) IOT_BW=0 ;; esac
+
+    MANUAL_ESC="$(json_esc "$MANUAL")"
+    SSID_ESC="$(json_esc "$IOT_SSID")"
+
+    cat > "$TMP_JSON" <<EOF
+{"led_off":$( [ "$LED_DIS" = "1" ] && echo "true" || echo "false" ),"led_sched":$( [ "$SCHED" = "1" ] && echo "true" || echo "false" ),"led_off_hr":${OFF_HR},"led_on_hr":${ON_HR},"led_manual":"${MANUAL_ESC}","iot_active":$( [ "$IOT_EN" = "1" ] && echo "true" || echo "false" ),"iot_ssid":"${SSID_ESC}","iot_bw":${IOT_BW}}
+EOF
+    mv -f "$TMP_JSON" "$STATUS_JSON" 2>/dev/null
+}
+
+case "$CMD" in
+    led)
+        acquire_lock iot_led 50
+        case "$ARG" in
+            on|off|auto)
+                if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
+                    nvram set storm_led_manual="$ARG"
+                    nvram commit >/dev/null 2>&1
+                fi
+                apply_led_state
+                ;;
+        esac
+        write_status
+        ;;
+    led_cron)
+        acquire_lock iot_led 50
+        if [ "$ARG" = "off" ]; then
+            nvram set led_disable="1"
+            service restart_leds >/dev/null 2>&1
+        else
+            nvram set led_disable="0"
+            service restart_leds >/dev/null 2>&1
+        fi
+        write_status
+        ;;
+    led_apply|led_apply_norc)
+        acquire_lock iot_led 50
+        apply_led_state
+        write_status
+        ;;
+    led_toggle)
+        acquire_lock iot_led 50
+        case "$ARG" in
+            on|off|auto)
+                if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
+                    nvram set storm_led_manual="$ARG"
+                    nvram commit >/dev/null 2>&1
+                fi
+                apply_led_state
+                ;;
+            *)
+                if [ "$(nvram get led_disable 2>/dev/null)" = "1" ]; then
+                    nvram set storm_led_manual="on"
+                else
+                    nvram set storm_led_manual="off"
+                fi
+                nvram commit >/dev/null 2>&1
+                apply_led_state
+                ;;
+        esac
+        write_status
+        ;;
+    iot_apply|iot_apply_norc|apply|apply_norc)
+        acquire_lock iot_led 50
+        apply_iot_wizard
+        apply_led_state
+        write_status
+        ;;
+    iot_tc)
+        apply_iot_tc
+        ;;
+    *)
+        echo "Usage: $0 {apply|apply_norc|iot_apply|iot_apply_norc|iot_tc|led <on|off|auto>|led_cron <on|off>|led_apply|led_apply_norc|led_toggle [on|off|auto]}" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

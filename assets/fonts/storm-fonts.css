@@ -1,0 +1,16 @@
+/* Century Gothic Regular (400-500) - Full Cyrillic & Latin WOFF2 */
+@font-face {
+  font-family: 'Century Gothic';
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  src: url(/storm/fonts/century-gothic-regular.woff2) format('woff2');
+}
+/* Century Gothic Bold (600-900) - Full Cyrillic & Latin WOFF2 */
+@font-face {
+  font-family: 'Century Gothic';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src: url(/storm/fonts/century-gothic-bold.woff2) format('woff2');
+}

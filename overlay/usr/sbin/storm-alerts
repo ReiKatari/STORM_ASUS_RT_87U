@@ -1,0 +1,288 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.32)
+# Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
+
+LOG_TAG="STORM-ALERTS"
+OUT_JSON="/tmp/storm_alerts.json"
+STATE_FILE="/tmp/storm_alerts_state"
+CFG_TMP="/tmp/.storm_tg_cfg.$$"
+JSON_TMP="/tmp/.storm_alerts.json.$$"
+STATE_TMP="/tmp/.storm_alerts_state.$$"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_alerts() {
+    rm -f "$CFG_TMP" "$JSON_TMP" "$STATE_TMP" 2>/dev/null
+    release_lock storm_alerts_cd
+}
+trap cleanup_alerts INT TERM EXIT
+
+valid_token() {
+    case "$1" in
+        ''|*"$STORM_NL"*|*[!A-Za-z0-9:_-]*) return 1 ;;
+    esac
+    printf '%s\n' "$1" | grep -Eq '^[0-9]{6,15}:[A-Za-z0-9_-]{20,64}$'
+}
+
+valid_chat() {
+    case "$1" in
+        ''|*"$STORM_NL"*|*[!0-9-]*) return 1 ;;
+    esac
+    printf '%s\n' "$1" | grep -Eq '^-?[0-9]{5,20}$'
+}
+
+clean_msg_text() {
+    _CM="$(printf '%s' "$1" | tr '\r\n\t' '   ' | tr -d '\001-\037')"
+    if [ -n "${TOKEN:-}" ]; then
+        case "$_CM" in
+            *"$TOKEN"*) _CM="[сообщение скрыто]" ;;
+        esac
+    fi
+    printf '%s' "$_CM"
+}
+
+load_state() {
+    LAST_TS="--"
+    LAST_EV=""
+    LAST_OK="false"
+    LAST_MSG=""
+    if [ -r "$STATE_FILE" ]; then
+        _S1="$(sed -n '1p' "$STATE_FILE" 2>/dev/null)"
+        _S2="$(sed -n '2p' "$STATE_FILE" 2>/dev/null)"
+        _S3="$(sed -n '3p' "$STATE_FILE" 2>/dev/null)"
+        _S4="$(sed -n '4p' "$STATE_FILE" 2>/dev/null)"
+        [ -n "$_S1" ] && LAST_TS="$_S1"
+        LAST_EV="$_S2"
+        if [ "$_S3" = "true" ]; then
+            LAST_OK="true"
+        else
+            LAST_OK="false"
+        fi
+        LAST_MSG="$_S4"
+    fi
+}
+
+save_state() {
+    LAST_TS="$1"
+    LAST_EV="$2"
+    if [ "$3" = "true" ]; then
+        LAST_OK="true"
+    else
+        LAST_OK="false"
+    fi
+    LAST_MSG="$(clean_msg_text "$4")"
+    (
+        umask 022
+        printf '%s\n%s\n%s\n%s\n' "$LAST_TS" "$LAST_EV" "$LAST_OK" "$LAST_MSG" > "$STATE_TMP" 2>/dev/null
+    )
+    chmod 644 "$STATE_TMP" 2>/dev/null
+    mv -f "$STATE_TMP" "$STATE_FILE" 2>/dev/null
+}
+
+read_cfg() {
+    TG_EN="$(nvram get storm_tg_en 2>/dev/null)"
+    TOKEN="$(nvram get storm_tg_token 2>/dev/null | tr -d '\r\n')"
+    CHAT="$(nvram get storm_tg_chat 2>/dev/null | tr -d '\r\n')"
+    TOKEN_OK=0
+    CHAT_OK=0
+    valid_token "$TOKEN" && TOKEN_OK=1
+    valid_chat "$CHAT" && CHAT_OK=1
+}
+
+write_status() {
+    _EN_J="false"
+    [ "$TG_EN" = "1" ] && _EN_J="true"
+    _TK_J="false"
+    [ "$TOKEN_OK" = "1" ] && _TK_J="true"
+    _CH_J="false"
+    [ "$CHAT_OK" = "1" ] && _CH_J="true"
+    _TS_ESC="$(json_esc "$LAST_TS")"
+    _EV_ESC="$(json_esc "$LAST_EV")"
+    _MSG_ESC="$(json_esc "$(clean_msg_text "$LAST_MSG")")"
+    (
+        umask 022
+        cat > "$JSON_TMP" <<EOF
+{"enabled":${_EN_J},"token_set":${_TK_J},"chat_set":${_CH_J},"last_ts":"${_TS_ESC}","last_event":"${_EV_ESC}","last_ok":${LAST_OK},"last_msg":"${_MSG_ESC}"}
+EOF
+    )
+    chmod 644 "$JSON_TMP" 2>/dev/null
+    mv -f "$JSON_TMP" "$OUT_JSON" 2>/dev/null
+}
+
+event_allowed() {
+    _EV="$1"
+    case "$_EV" in
+        test)
+            return 0
+            ;;
+        boot|rollback|reboot)
+            [ "$TG_EN" = "1" ] && [ "$(nvram get storm_tg_ev_boot 2>/dev/null)" = "1" ]
+            return $?
+            ;;
+        wan)
+            [ "$TG_EN" = "1" ] && [ "$(nvram get storm_tg_ev_wan 2>/dev/null)" = "1" ]
+            return $?
+            ;;
+        new_mac)
+            [ "$TG_EN" = "1" ] && [ "$(nvram get storm_tg_ev_mac 2>/dev/null)" = "1" ]
+            return $?
+            ;;
+        thermal)
+            [ "$TG_EN" = "1" ] && [ "$(nvram get storm_tg_ev_temp 2>/dev/null)" = "1" ]
+            return $?
+            ;;
+        vpn)
+            [ "$TG_EN" = "1" ] && [ "$(nvram get storm_tg_ev_vpn 2>/dev/null)" = "1" ]
+            return $?
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+event_cooldown_sec() {
+    case "$1" in
+        thermal) echo 120 ;;
+        wan) echo 60 ;;
+        vpn) echo 30 ;;
+        new_mac) echo 10 ;;
+        *) echo 0 ;;
+    esac
+}
+
+do_send() {
+    _EV="$1"
+    _RAW_MSG="$2"
+    _TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+    [ -z "$_TS_NOW" ] && _TS_NOW="--"
+
+    case "$_EV" in
+        boot|rollback|reboot|wan|new_mac|thermal|vpn|test) ;;
+        *)
+            log_msg "Rejected unknown alert event"
+            write_status
+            return 1
+            ;;
+    esac
+
+    if ! event_allowed "$_EV"; then
+        write_status
+        return 0
+    fi
+
+    if [ "$TOKEN_OK" != "1" ] || [ "$CHAT_OK" != "1" ]; then
+        save_state "$_TS_NOW" "$_EV" "false" "Неверный формат токена или Chat ID"
+        write_status
+        log_msg "Alert skipped (${_EV}): invalid token or chat format"
+        return 1
+    fi
+
+    _CD_SEC="$(event_cooldown_sec "$_EV")"
+    if [ "$_CD_SEC" -gt 0 ]; then
+        acquire_lock storm_alerts_cd 10
+        _CD_FILE="/tmp/storm_alert_cd_${_EV}"
+        _NOW_EP="$(date +%s 2>/dev/null)"
+        case "$_NOW_EP" in ''|*[!0-9]*) _NOW_EP=0 ;; esac
+        if [ "$_NOW_EP" -gt 0 ] && [ -r "$_CD_FILE" ]; then
+            _LAST_EP="$(cat "$_CD_FILE" 2>/dev/null | tr -dc '0-9')"
+            if [ -n "$_LAST_EP" ] && [ "$_NOW_EP" -ge "$_LAST_EP" ]; then
+                _ELAPSED=$((_NOW_EP - _LAST_EP))
+                if [ "$_ELAPSED" -lt "$_CD_SEC" ]; then
+                    release_lock storm_alerts_cd
+                    write_status
+                    return 0
+                fi
+            fi
+        fi
+        if [ "$_NOW_EP" -gt 0 ]; then
+            printf '%s\n' "$_NOW_EP" > "$_CD_FILE" 2>/dev/null
+        fi
+        release_lock storm_alerts_cd
+    fi
+
+    _CLEAN_MSG="$(clean_msg_text "$_RAW_MSG")"
+    [ -z "$_CLEAN_MSG" ] && _CLEAN_MSG="Уведомление STORM ASUS RT-87U (${_EV})"
+    _FULL_MSG="[${_TS_NOW}] ${_CLEAN_MSG}"
+
+    _CA_ARG=""
+    if [ -r /etc/ssl/certs/ca-certificates.crt ]; then
+        _CA_ARG="--cacert /etc/ssl/certs/ca-certificates.crt"
+    elif [ -r /rom/etc/ssl/certs/ca-certificates.crt ]; then
+        _CA_ARG="--cacert /rom/etc/ssl/certs/ca-certificates.crt"
+    fi
+
+    (
+        umask 077
+        printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" > "$CFG_TMP"
+    )
+    chmod 600 "$CFG_TMP" 2>/dev/null
+
+    if curl -fsS --connect-timeout 6 --max-time 10 $_CA_ARG -K "$CFG_TMP" \
+        --data-urlencode "chat_id=${CHAT}" \
+        --data-urlencode "text=${_FULL_MSG}" >/dev/null 2>&1; then
+        rm -f "$CFG_TMP" 2>/dev/null
+        save_state "$_TS_NOW" "$_EV" "true" "$_CLEAN_MSG"
+        write_status
+        log_msg "Alert sent (${_EV})"
+        return 0
+    else
+        rm -f "$CFG_TMP" 2>/dev/null
+        save_state "$_TS_NOW" "$_EV" "false" "Ошибка отправки в Telegram (${_EV})"
+        write_status
+        log_msg "Alert send failed (${_EV})"
+        return 1
+    fi
+}
+
+CMD="${1:-status}"
+load_state
+read_cfg
+
+case "$CMD" in
+    status)
+        write_status
+        exit 0
+        ;;
+    test)
+        _TS_T="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+        do_send "test" "Тестовое оповещение STORM ASUS RT-87U (${_TS_T})"
+        exit $?
+        ;;
+    send)
+        _EV_ARG="${2:-}"
+        _MSG_ARG="${3:-}"
+        do_send "$_EV_ARG" "$_MSG_ARG"
+        exit $?
+        ;;
+    boot)
+        if [ "$TG_EN" != "1" ] || [ "$(nvram get storm_tg_ev_boot 2>/dev/null)" != "1" ]; then
+            write_status
+            exit 0
+        fi
+        _WAITED=0
+        while [ "$_WAITED" -lt 25 ]; do
+            _YR="$(date +%Y 2>/dev/null)"
+            case "$_YR" in ''|*[!0-9]*) _YR=0 ;; esac
+            if [ "$_YR" -ge 2024 ] || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+                break
+            fi
+            sleep 5
+            _WAITED=$((_WAITED + 5))
+        done
+        _TS_B="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+        _CLK="$(nvram get clkfreq 2>/dev/null | cut -d',' -f1 | tr -dc '0-9')"
+        [ -z "$_CLK" ] && _CLK="1200"
+        do_send "boot" "STORM ASUS RT-87U запущен (${_TS_B}, профиль ${_CLK} МГц)"
+        exit $?
+        ;;
+    *)
+        echo "Usage: $0 {send <event> <message>|test|boot|status}" >&2
+        exit 1
+        ;;
+esac

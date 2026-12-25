@@ -1,0 +1,182 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.32)
+# Ensures default safe 1200,800 OC with automatic rollback to 1000,800 on instability.
+
+LOG_TAG="STORM-OC-BOOT"
+STORM_VER="1.0.32"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+# Write STORM SSH MOTD into writable RAM /etc/motd (unlink RO /rom/etc/motd symlink first)
+rm -f /etc/motd 2>/dev/null
+cat > /etc/motd 2>/dev/null <<EOF
+
+==========================================================
+  STORM ASUS RT-87U ${STORM_VER} (STORM OS + 382.52545)
+  Thermal Guard | Safe 1200,800 OC | Dual WAN | Wi-Fi ALL Unlocker
+==========================================================
+
+EOF
+
+read_cpu_temp() {
+    if [ -r /proc/dmu/temperature ]; then
+        # BCM4709 outputs "CPU temperature : 68C"
+        awk '{
+            if (match($0, /[0-9]+(\.[0-9]+)?/)) {
+                v = substr($0, RSTART, RLENGTH) + 0
+                if (v > 10 && v < 140) { printf "%d\n", v + 0.5; exit }
+            }
+        }' /proc/dmu/temperature 2>/dev/null
+    else
+        echo "0"
+    fi
+}
+
+# Initialize default STORM NVRAM settings on first boot
+INIT_DONE="$(nvram get storm_oc_initialized 2>/dev/null)"
+if [ "$INIT_DONE" != "1" ]; then
+    [ -z "$(nvram get storm_thermal_guard 2>/dev/null)" ] && nvram set storm_thermal_guard="1"
+    [ -z "$(nvram get storm_thermal_warn 2>/dev/null)" ] && nvram set storm_thermal_warn="82"
+    [ -z "$(nvram get storm_thermal_crit 2>/dev/null)" ] && nvram set storm_thermal_crit="88"
+    [ -z "$(nvram get storm_thermal_emerg 2>/dev/null)" ] && nvram set storm_thermal_emerg="93"
+    [ -z "$(nvram get storm_net_tune 2>/dev/null)" ] && nvram set storm_net_tune="1"
+    [ -z "$(nvram get storm_dw_guard 2>/dev/null)" ] && nvram set storm_dw_guard="1"
+    [ -z "$(nvram get storm_dw_flush 2>/dev/null)" ] && nvram set storm_dw_flush="1"
+    [ -z "$(nvram get storm_dw_probes 2>/dev/null)" ] && nvram set storm_dw_probes="1.1.1.1, 8.8.8.8, 77.88.8.8"
+    [ -z "$(nvram get storm_ui_theme 2>/dev/null)" ] && nvram set storm_ui_theme="midnight"
+    [ -z "$(nvram get storm_ui_accent 2>/dev/null)" ] && nvram set storm_ui_accent="violet"
+    [ -z "$(nvram get storm_ui_anim 2>/dev/null)" ] && nvram set storm_ui_anim="full"
+    [ -z "$(nvram get storm_wifi_region 2>/dev/null)" ] && nvram set storm_wifi_region="all"
+    [ -z "$(nvram get storm_wifi_force40 2>/dev/null)" ] && nvram set storm_wifi_force40="0"
+
+    CUR_CLK="$(nvram get clkfreq 2>/dev/null)"
+    CPU_T="$(read_cpu_temp)"
+    case "$CPU_T" in ''|*[!0-9]*) CPU_T=0 ;; esac
+    X_SET="$(nvram get x_Setting 2>/dev/null)"
+
+    nvram set storm_oc_initialized="1"
+    nvram set storm_oc_rollback_reason=""
+
+    if [ "$CUR_CLK" != "1200,800" ] && [ "$CPU_T" -lt 82 ]; then
+        nvram set storm_oc_profile="1200"
+        nvram set clkfreq="1200,800"
+        nvram set storm_oc_boot_pending="1"
+        nvram set storm_oc_boot_fails="0"
+        nvram commit
+        if [ "$X_SET" = "1" ]; then
+            log_msg "First boot upgrade: staged clkfreq=1200,800 (temp=${CPU_T}C), waiting for QTN/JFFS ready before activation reboot"
+            (
+                WAIT_SEC=0
+                # Wait up to 130s for Quantenna 5 GHz (qtn_ready=1, MAX_TOTAL_TIME=120s) + 10s settle grace
+                while [ "$WAIT_SEC" -lt 130 ]; do
+                    if [ "$WAIT_SEC" -ge 45 ] && [ "$(nvram get qtn_ready 2>/dev/null)" = "1" ]; then
+                        sleep 10
+                        break
+                    fi
+                    sleep 5
+                    WAIT_SEC=$((WAIT_SEC + 5))
+                done
+                log_msg "Activating default 1200,800 profile via clean reboot"
+                reboot
+            ) </dev/null >/dev/null 2>&1 &
+            exit 0
+        else
+            log_msg "Fresh setup (QIS active): staged clkfreq=1200,800 - will activate on first reboot after setup without interrupting QIS"
+            exit 0
+        fi
+    else
+        if [ "$CUR_CLK" = "1200,800" ]; then
+            nvram set storm_oc_profile="1200"
+        elif [ "$CUR_CLK" = "1400,800" ]; then
+            nvram set storm_oc_profile="1400"
+        else
+            nvram set storm_oc_profile="1000"
+        fi
+        nvram set storm_oc_boot_pending="0"
+        nvram set storm_oc_boot_fails="0"
+        nvram commit
+        log_msg "First boot initialized (clkfreq=${CUR_CLK}, temp=${CPU_T}C)"
+    fi
+fi
+
+# Safety guard: strictly enforce valid CPU (1000/1200/1400) and locked RAM (800 MHz)
+CUR_CLK="$(nvram get clkfreq 2>/dev/null)"
+case "$CUR_CLK" in
+    1000,800|1200,800|1400,800)
+        ;;
+    *)
+        CPU_PART="$(printf '%s' "$CUR_CLK" | cut -d',' -f1)"
+        case "$CPU_PART" in
+            1000|1200|1400) ;;
+            *) CPU_PART="1000" ;;
+        esac
+        log_msg "SAFETY OVERRIDE: detected invalid/unsafe clkfreq=$CUR_CLK, forcing ${CPU_PART},800"
+        nvram set clkfreq="${CPU_PART},800"
+        nvram set storm_oc_profile="${CPU_PART}"
+        nvram commit
+        ;;
+esac
+
+# Check pending overclock stability verification
+PENDING="$(nvram get storm_oc_boot_pending 2>/dev/null)"
+if [ "$PENDING" = "1" ]; then
+    FAILS="$(nvram get storm_oc_boot_fails 2>/dev/null)"
+    case "$FAILS" in ''|*[!0-9]*) FAILS=0 ;; esac
+    FAILS=$((FAILS + 1))
+
+    if [ "$FAILS" -ge 2 ]; then
+        log_msg "Boot rollback triggered (fails=$FAILS) - reverting clkfreq to safe stock 1000,800"
+        nvram set clkfreq="1000,800"
+        nvram set storm_oc_profile="1000"
+        nvram set storm_oc_boot_pending="0"
+        nvram set storm_oc_boot_fails="0"
+        nvram set storm_oc_rollback_reason="Auto-rollback to 1000 MHz after unstable boot"
+        nvram commit
+        [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send rollback "Автооткат разгона STORM на 1000 МГц: нестабильная загрузка (попытка ${FAILS})" </dev/null >/dev/null 2>&1 &
+        (sleep 5; reboot) </dev/null >/dev/null 2>&1 &
+        exit 0
+    fi
+
+    nvram set storm_oc_boot_fails="$FAILS"
+    nvram commit
+    log_msg "Overclock boot verification armed (attempt $FAILS, confirming in 90s)"
+
+    (
+        sleep 90
+        T_NOW="$(read_cpu_temp)"
+        case "$T_NOW" in ''|*[!0-9]*) T_NOW=0 ;; esac
+        if [ "$T_NOW" -le 0 ]; then
+            sleep 5
+            T_NOW="$(read_cpu_temp)"
+            case "$T_NOW" in ''|*[!0-9]*) T_NOW=0 ;; esac
+        fi
+        EMERG="$(nvram get storm_thermal_emerg 2>/dev/null)"
+        case "$EMERG" in ''|*[!0-9]*) EMERG=93 ;; esac
+        if [ "$T_NOW" -le 0 ]; then
+            log_msg "WARNING: CPU temperature sensor unavailable (T_NOW=0) after grace period; keeping storm_oc_boot_pending=1"
+        elif [ "$T_NOW" -lt "$EMERG" ]; then
+            nvram set storm_oc_boot_pending="0"
+            nvram set storm_oc_boot_fails="0"
+            nvram commit
+            log_msg "Overclock profile verified stable at ${T_NOW}C after 90s uptime"
+        else
+            log_msg "High temperature (${T_NOW}C >= ${EMERG}C) during boot verify - reverting to 1000,800"
+            nvram set clkfreq="1000,800"
+            nvram set storm_oc_profile="1000"
+            nvram set storm_oc_boot_pending="0"
+            nvram set storm_oc_boot_fails="0"
+            nvram set storm_oc_rollback_reason="Thermal rollback at ${T_NOW}C during boot verification"
+            nvram commit
+            [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send rollback "Автооткат разгона STORM на 1000 МГц: перегрев ${T_NOW}C при проверке загрузки" </dev/null >/dev/null 2>&1 &
+            sleep 2
+            reboot
+        fi
+    ) </dev/null >/dev/null 2>&1 &
+fi
+
+exit 0

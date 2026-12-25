@@ -1,0 +1,19 @@
+# Heavy firmware archives and built images (publish .trx in Releases)
+FW_RT_AC87U_*.zip
+*.trx
+release/*.trx
+WORK/
+
+# Python / OS / IDE artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets (STORM Autonomous Git Mandate)
+.storm-secrets/
+*storm_git_token*
+.env
+.env.*

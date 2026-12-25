@@ -1,0 +1,596 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.32)
+# Firewall-hook invariant: 'restore-blocks' makes 0 service calls, 0 nvram commit calls, and 0 JFFS writes.
+
+LOG_TAG="STORM-NETTOOLS"
+CLIENTS_JSON="/tmp/storm_clients.json"
+DIAG_JSON="/tmp/storm_diag.json"
+WOL_LAST_FILE="/tmp/storm_wol_last"
+PAUSED_TMP=""
+CMD="${1:-clients}"
+ARG="${2:-}"
+ARG2="${3:-}"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_nt() {
+    rm -f "/tmp/.storm_clients.json.$$" "/tmp/.storm_diag.json.$$" "/tmp/.storm_wol_last.$$" 2>/dev/null
+    [ -n "$PAUSED_TMP" ] && rm -f "$PAUSED_TMP" 2>/dev/null
+    release_lock net_tools_block
+}
+trap cleanup_nt INT TERM EXIT
+
+strip_zeros() {
+    _V="$1"
+    while [ "${#_V}" -gt 1 ]; do
+        case "$_V" in
+            0*) _V="${_V#0}" ;;
+            *) break ;;
+        esac
+    done
+    case "$_V" in ''|*[!0-9]*) _V=0 ;; esac
+    echo "$_V"
+}
+
+fmt_epoch_ts() {
+    _TS="$1"
+    case "$_TS" in ''|*[!0-9]*) return 1 ;; esac
+    date -d "@$_TS" '+%d.%m.%Y %H:%M' 2>/dev/null || \
+        date -D "%s" -d "$_TS" '+%d.%m.%Y %H:%M' 2>/dev/null || \
+        awk -v t="$_TS" 'BEGIN{print strftime("%d.%m.%Y %H:%M", t)}' 2>/dev/null
+}
+
+calc_morning_epoch() {
+    _NOW="$(date +%s 2>/dev/null)"
+    _H="$(strip_zeros "$(date +%H 2>/dev/null)")"
+    _M="$(strip_zeros "$(date +%M 2>/dev/null)")"
+    _S="$(strip_zeros "$(date +%S 2>/dev/null)")"
+    _CUR_SEC=$(( (_H * 3600) + (_M * 60) + _S ))
+    _TGT_SEC=$(( 8 * 3600 ))
+    if [ "$_CUR_SEC" -lt "$_TGT_SEC" ]; then
+        _DELTA=$(( _TGT_SEC - _CUR_SEC ))
+    else
+        _DELTA=$(( 86400 - _CUR_SEC + _TGT_SEC ))
+    fi
+    echo $(( _NOW + _DELTA ))
+}
+
+get_paused_file_ro() {
+    if [ -r /jffs/storm/paused_macs ]; then
+        echo "/jffs/storm/paused_macs"
+    elif [ -r /tmp/storm_paused_macs ]; then
+        echo "/tmp/storm_paused_macs"
+    fi
+}
+
+get_paused_file_rw() {
+    if [ -d /jffs ] && [ -w /jffs ]; then
+        mkdir -p /jffs/storm 2>/dev/null
+        if [ -d /jffs/storm ] && [ -w /jffs/storm ]; then
+            echo "/jffs/storm/paused_macs"
+            return
+        fi
+    fi
+    echo "/tmp/storm_paused_macs"
+}
+
+get_active_paused_list() {
+    _PF="$(get_paused_file_ro)"
+    [ -z "$_PF" ] && return 0
+    _NOW="$(date +%s 2>/dev/null)"
+    case "$_NOW" in ''|*[!0-9]*) _NOW=0 ;; esac
+    awk -F'|' -v now="$_NOW" '
+        NF >= 2 {
+            m = toupper($1);
+            gsub(/[ \t\r]/, "", m);
+            e = $2;
+            gsub(/[^0-9]/, "", e);
+            if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && e != "" && (e + 0) > now) {
+                if (!(m in maxe) || (e + 0) > maxe[m]) maxe[m] = e + 0;
+            }
+        }
+        END {
+            for (m in maxe) printf "%s|%d\n", m, maxe[m];
+        }' "$_PF" 2>/dev/null
+}
+
+valid_host() {
+    case "$1" in
+        ''|*"$STORM_NL"*|*[!A-Za-z0-9.-]*|*..*|-*|*-|.*|*.) return 1 ;;
+    esac
+    [ "${#1}" -gt 63 ] && return 1
+    printf '%s\n' "$1" | awk '
+    /^[0-9.]+$/ {
+        if (split($0, o, ".") != 4) exit 1;
+        for (i = 1; i <= 4; i++) {
+            if (o[i] !~ /^(0|[1-9][0-9]*)$/ || o[i] + 0 > 255) exit 1;
+        }
+        exit 0;
+    }
+    /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/ {
+        exit 0;
+    }
+    { exit 1 }'
+}
+
+is_router_mac() {
+    _CMAC="$(printf '%s' "$1" | tr 'a-f' 'A-F')"
+    _LAN_IF="$(nvram get lan_ifname 2>/dev/null)"
+    [ -z "$_LAN_IF" ] && _LAN_IF="br0"
+    for _KEY in lan_hwaddr et0macaddr wl0_hwaddr 1:macaddr wl1_hwaddr; do
+        _RM="$(nvram get "$_KEY" 2>/dev/null | tr 'a-f' 'A-F' | tr -d ' \t\r\n')"
+        [ -n "$_RM" ] && [ "$_RM" = "$_CMAC" ] && return 0
+    done
+    if [ -r "/sys/class/net/${_LAN_IF}/address" ]; then
+        _RM="$(cat "/sys/class/net/${_LAN_IF}/address" 2>/dev/null | tr 'a-f' 'A-F' | tr -d ' \t\r\n')"
+        [ -n "$_RM" ] && [ "$_RM" = "$_CMAC" ] && return 0
+    fi
+    return 1
+}
+
+flush_mac_conntrack() {
+    _FMAC="$1"
+    command -v conntrack >/dev/null 2>&1 || return 0
+    _F_IPS=""
+    if [ -r /proc/net/arp ]; then
+        _F_IPS="$(awk -v m="$_FMAC" 'NR > 1 && toupper($4) == m { print $1 }' /proc/net/arp 2>/dev/null)"
+    fi
+    if [ -r /var/lib/misc/dnsmasq.leases ]; then
+        _L_IPS="$(awk -v m="$_FMAC" 'toupper($2) == m { print $3 }' /var/lib/misc/dnsmasq.leases 2>/dev/null)"
+        _F_IPS="${_F_IPS} ${_L_IPS}"
+    fi
+    _SEEN_C=" "
+    for _CIP in $_F_IPS; do
+        valid_ip "$_CIP" || continue
+        case "$_SEEN_C" in *" ${_CIP} "*) continue ;; esac
+        _SEEN_C="${_SEEN_C}${_CIP} "
+        conntrack -D -s "$_CIP" >/dev/null 2>&1 || true
+    done
+}
+
+restore_blocks() {
+    iptables -D FORWARD -j STORM_BLOCK 2>/dev/null
+    iptables -F STORM_BLOCK 2>/dev/null
+    iptables -X STORM_BLOCK 2>/dev/null
+    iptables -N STORM_BLOCK 2>/dev/null
+    iptables -I FORWARD 1 -j STORM_BLOCK 2>/dev/null
+
+    HAS_IP6=0
+    if command -v ip6tables >/dev/null 2>&1; then
+        HAS_IP6=1
+        ip6tables -D FORWARD -j STORM_BLOCK 2>/dev/null
+        ip6tables -F STORM_BLOCK 2>/dev/null
+        ip6tables -X STORM_BLOCK 2>/dev/null
+        ip6tables -N STORM_BLOCK 2>/dev/null
+        ip6tables -I FORWARD 1 -j STORM_BLOCK 2>/dev/null
+    fi
+
+    LIST="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ')"
+    PAUSED_ACTIVE="$(get_active_paused_list | cut -d'|' -f1)"
+    SEEN_BLK=" "
+    for M in $LIST $PAUSED_ACTIVE; do
+        UP="$(printf '%s' "$M" | tr 'a-f' 'A-F')"
+        valid_mac "$UP" || continue
+        case "$SEEN_BLK" in *" ${UP} "*) continue ;; esac
+        SEEN_BLK="${SEEN_BLK}${UP} "
+        if is_router_mac "$UP"; then
+            log_msg "Skipped router own MAC $UP in STORM_BLOCK"
+            continue
+        fi
+        iptables -A STORM_BLOCK -m mac --mac-source "$UP" -j DROP 2>/dev/null
+        if [ "$HAS_IP6" = "1" ]; then
+            ip6tables -A STORM_BLOCK -m mac --mac-source "$UP" -j DROP 2>/dev/null
+        fi
+        flush_mac_conntrack "$UP"
+    done
+}
+
+qtn_rpc() {
+    if [ -n "$QTN_RPC_SERVER" ]; then
+        export QCSAPI_RPC_TARGET="$QTN_RPC_SERVER"
+        run_timeout 2 qcsapi_sockrpc --host "$QTN_RPC_SERVER" "$@" 2>/dev/null
+    else
+        run_timeout 2 qcsapi_sockrpc "$@" 2>/dev/null
+    fi
+}
+
+snapshot_clients() {
+    BLOCKED="$(nvram get storm_blocked_macs 2>/dev/null | tr 'a-f,;' 'A-F  ')"
+    WL0_IF="$(nvram get wl0_ifname 2>/dev/null)"
+    [ -z "$WL0_IF" ] && WL0_IF="eth1"
+    WL01_IF="$(nvram get wl0.1_ifname 2>/dev/null)"
+    [ -z "$WL01_IF" ] && WL01_IF="wl0.1"
+    W24_MACS="$(wl -i "$WL0_IF" assoclist 2>/dev/null | awk '{print toupper($2)}')"
+    W24_IOT_MACS="$(wl -i "$WL01_IF" assoclist 2>/dev/null | awk '{print toupper($2)}')"
+    [ -n "$W24_IOT_MACS" ] && W24_MACS="${W24_MACS} ${W24_IOT_MACS}"
+
+    W5_MACS=""
+    if [ "$(nvram get qtn_ready 2>/dev/null)" = "1" ] && command -v qcsapi_sockrpc >/dev/null 2>&1; then
+        QTN_RPC_SERVER="$(nvram get QTN_RPC_SERVER 2>/dev/null)"
+        Q_CNT="$(qtn_rpc get_count_assoc wifi0 | tr -dc '0-9')"
+        if [ -n "$Q_CNT" ] && [ "$Q_CNT" -gt 0 ] 2>/dev/null; then
+            IDX=0
+            while [ "$IDX" -lt "$Q_CNT" ] && [ "$IDX" -lt 24 ]; do
+                SMAC="$(qtn_rpc get_station_mac_addr wifi0 "$IDX" | grep -Eo '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' | tr 'a-f' 'A-F')"
+                [ -n "$SMAC" ] && W5_MACS="${W5_MACS} ${SMAC}"
+                IDX=$((IDX + 1))
+            done
+        fi
+    fi
+
+    PAUSED_MAP=""
+    for _PE in $(get_active_paused_list); do
+        _PM="${_PE%%|*}"
+        _PEXP="${_PE##*|}"
+        _PFMT="$(fmt_epoch_ts "$_PEXP")"
+        [ -z "$_PFMT" ] && _PFMT=""
+        PAUSED_MAP="${PAUSED_MAP}${PAUSED_MAP:+;}${_PM}|${_PEXP}|${_PFMT}"
+    done
+
+    LEASES="/var/lib/misc/dnsmasq.leases"
+    [ -r "$LEASES" ] || LEASES="/dev/null"
+    ARP="/proc/net/arp"
+    [ -r "$ARP" ] || ARP="/dev/null"
+    TMP="/tmp/.storm_clients.json.$$"
+
+    awk -v blk="$BLOCKED" -v pmap="$PAUSED_MAP" -v w24="$W24_MACS" -v w5="$W5_MACS" -v lf="$LEASES" '
+    BEGIN {
+        nb = split(blk, ba, /[ \t]+/); for (i=1; i<=nb; i++) if (ba[i]!="") is_blk[ba[i]] = 1;
+        np = split(pmap, pa, /;/);
+        for (i=1; i<=np; i++) {
+            if (pa[i] == "") continue;
+            if (split(pa[i], pf, /\|/) == 3 && pf[1] != "") {
+                p_ts[pf[1]] = pf[2] + 0;
+                p_until[pf[1]] = pf[3];
+            }
+        }
+        n2 = split(w24, a2, /[ \t\n]+/); for (i=1; i<=n2; i++) if (a2[i]!="") is_24[a2[i]] = 1;
+        n5 = split(w5, a5, /[ \t\n]+/); for (i=1; i<=n5; i++) if (a5[i]!="") is_5[a5[i]] = 1;
+    }
+    FILENAME == lf && lf != "/dev/null" {
+        # dnsmasq.leases: exp mac ip host id
+        m = toupper($2);
+        if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/) {
+            ip[m] = $3;
+            h = $4;
+            gsub(/[\001-\037"\\]/, "", h);
+            if (h == "" || h == "*") h = "Устройство";
+            host[m] = h;
+            seen[m] = 1;
+        }
+        next;
+    }
+    FNR > 1 {
+        # /proc/net/arp: ip hwtype flags mac mask dev
+        m = toupper($4);
+        if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != "00:00:00:00:00:00" && $6 ~ /^br/) {
+            if (!(m in ip)) ip[m] = $1;
+            if (!(m in host)) host[m] = "Клиент LAN";
+            if ($3 != "0x0") online[m] = 1;
+            seen[m] = 1;
+        }
+    }
+    END {
+        printf "[";
+        first = 1;
+        for (m in seen) {
+            band = "LAN";
+            if (m in is_5) band = "5 ГГц";
+            else if (m in is_24) band = "2.4 ГГц";
+            isp = (m in p_ts) ? "true" : "false";
+            pu = (m in p_until) ? p_until[m] : "";
+            pts = (m in p_ts) ? p_ts[m] : 0;
+            if (!first) printf ",";
+            first = 0;
+            printf "{\"mac\":\"%s\",\"ip\":\"%s\",\"name\":\"%s\",\"band\":\"%s\",\"online\":%s,\"blocked\":%s,\"paused\":%s,\"pause_until\":\"%s\",\"pause_until_ts\":%d}", \
+                m, ip[m], host[m], band, (m in online ? "true" : "false"), (m in is_blk ? "true" : "false"), isp, pu, pts;
+        }
+        printf "]";
+    }' "$LEASES" "$ARP" 2>/dev/null > "$TMP"
+
+    [ ! -s "$TMP" ] && echo "[]" > "$TMP"
+    mv -f "$TMP" "$CLIENTS_JSON" 2>/dev/null
+    rm -f "$TMP" 2>/dev/null
+}
+
+run_diag() {
+    HOST="$1"
+    valid_host "$HOST" || HOST="1.1.1.1"
+    TMP="/tmp/.storm_diag.json.$$"
+    TS="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+
+    cat > "$TMP" <<EOF
+{"running":true,"host":"${HOST}","timestamp":"${TS}","ping_avg":0,"ping_min":0,"ping_max":0,"loss_pct":0,"mtu":0,"dns_ok":false,"dns_fallback_ok":false,"wan0_ok":false,"wan1_ok":false,"log":"Запуск диагностики до ${HOST}..."}
+EOF
+    mv -f "$TMP" "$DIAG_JSON" 2>/dev/null
+
+    # 1. Ping test (5 packets)
+    PING_OUT="$(ping -c 5 -W 2 "$HOST" 2>&1)"
+    LOSS="$(printf '%s\n' "$PING_OUT" | awk '/packet loss/{ if (match($0, /[0-9]+%[ \t]*packet loss/)) { s=substr($0, RSTART, RLENGTH); sub(/%.*/, "", s); print s+0; exit } }')"
+    RTT_LINE="$(printf '%s\n' "$PING_OUT" | awk -F'=' '/round-trip|rtt/{print $2; exit}' | awk '{print $1}')"
+    P_MIN="$(printf '%s' "$RTT_LINE" | cut -d'/' -f1)"
+    P_AVG="$(printf '%s' "$RTT_LINE" | cut -d'/' -f2)"
+    P_MAX="$(printf '%s' "$RTT_LINE" | cut -d'/' -f3)"
+    [ -z "$LOSS" ] && LOSS="100"
+    [ -z "$P_MIN" ] && P_MIN="0"
+    [ -z "$P_AVG" ] && P_AVG="0"
+    [ -z "$P_MAX" ] && P_MAX="0"
+
+    # 2. Separate target DNS resolution and fallback resolver check (4s timeout each)
+    DNS_OK="false"
+    DNS_FALLBACK_OK="false"
+    if run_timeout 4 nslookup "$HOST" 127.0.0.1 >/dev/null 2>&1; then
+        DNS_OK="true"
+    fi
+    if run_timeout 4 nslookup cloudflare.com 127.0.0.1 >/dev/null 2>&1; then
+        DNS_FALLBACK_OK="true"
+    fi
+
+    # 3. Path MTU discovery (payload + 28 bytes IP/ICMP header)
+    BEST_MTU=0
+    for SZ in 1472 1464 1452 1420 1400 1360; do
+        if ping -c 1 -W 2 -M do -s "$SZ" "$HOST" >/dev/null 2>&1; then
+            BEST_MTU=$((SZ + 28))
+            break
+        fi
+    done
+
+    # 4. Dual WAN reachability check
+    W0_OK="false"
+    W1_OK="false"
+    W0_IF="$(nvram get wan0_gw_ifname 2>/dev/null)"
+    W1_IF="$(nvram get wan1_gw_ifname 2>/dev/null)"
+    [ -n "$W0_IF" ] && ping -c 2 -W 2 -I "$W0_IF" 1.1.1.1 >/dev/null 2>&1 && W0_OK="true"
+    [ -n "$W1_IF" ] && ping -c 2 -W 2 -I "$W1_IF" 1.1.1.1 >/dev/null 2>&1 && W1_OK="true"
+
+    # Sanitize numeric values and escape log cleanly while preserving UTF-8 Cyrillic
+    P_AVG="$(printf '%s' "$P_AVG" | awk '{v=$1+0; printf "%.2f", v}')"
+    P_MIN="$(printf '%s' "$P_MIN" | awk '{v=$1+0; printf "%.2f", v}')"
+    P_MAX="$(printf '%s' "$P_MAX" | awk '{v=$1+0; printf "%.2f", v}')"
+    LOSS="$(printf '%s' "$LOSS" | awk '{v=int($1+0); if(v<0)v=0; if(v>100)v=100; printf "%d", v}')"
+    [ -z "$P_AVG" ] && P_AVG="0"
+    [ -z "$P_MIN" ] && P_MIN="0"
+    [ -z "$P_MAX" ] && P_MAX="0"
+    [ -z "$LOSS" ] && LOSS="100"
+    LOG_ESC="$(printf '%s\n' "$PING_OUT" | tr '\t' ' ' | tr -d '\r\001-\011\013-\037\177' | head -n 12 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}')"
+
+    cat > "$TMP" <<EOF
+{"running":false,"host":"${HOST}","timestamp":"${TS}","ping_avg":${P_AVG},"ping_min":${P_MIN},"ping_max":${P_MAX},"loss_pct":${LOSS},"mtu":${BEST_MTU},"dns_ok":${DNS_OK},"dns_fallback_ok":${DNS_FALLBACK_OK},"wan0_ok":${W0_OK},"wan1_ok":${W1_OK},"log":"${LOG_ESC}"}
+EOF
+    mv -f "$TMP" "$DIAG_JSON" 2>/dev/null
+    rm -f "$TMP" 2>/dev/null
+}
+
+case "$CMD" in
+    clients)
+        snapshot_clients
+        ;;
+    restore-blocks)
+        restore_blocks
+        snapshot_clients
+        ;;
+    block|unblock)
+        UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
+        if valid_mac "$UP"; then
+            if [ "$CMD" = "block" ] && is_router_mac "$UP"; then
+                log_msg "Refused to block router own MAC $UP (self-lockout protection)"
+                exit 0
+            fi
+            acquire_lock net_tools_block 50
+            CUR="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ' | tr 'a-f' 'A-F')"
+            if [ "$CMD" = "block" ]; then
+                NEW="$(printf '%s' "$CUR $UP" | awk '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
+            else
+                NEW="$(printf '%s' "$CUR" | awk -v rm="$UP" '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m!=rm && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
+            fi
+            nvram set storm_blocked_macs="$NEW"
+            nvram commit >/dev/null 2>&1
+            restore_blocks
+            snapshot_clients
+            log_msg "${CMD}ed internet access for MAC $UP"
+            release_lock net_tools_block
+        fi
+        ;;
+    pause)
+        UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
+        DUR="$ARG2"
+        if ! valid_mac "$UP"; then
+            exit 0
+        fi
+        case "$DUR" in
+            15m|60m|morning|perm) ;;
+            *)
+                log_msg "Invalid pause duration: $DUR"
+                exit 1
+                ;;
+        esac
+        if is_router_mac "$UP"; then
+            log_msg "Refused to pause router own MAC $UP (self-lockout protection)"
+            exit 0
+        fi
+        acquire_lock net_tools_block 50
+        NOW_EP="$(date +%s 2>/dev/null)"
+        case "$NOW_EP" in ''|*[!0-9]*) NOW_EP=0 ;; esac
+
+        if [ "$DUR" = "perm" ]; then
+            CUR="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ' | tr 'a-f' 'A-F')"
+            NEW="$(printf '%s' "$CUR $UP" | awk '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
+            nvram set storm_blocked_macs="$NEW"
+            nvram commit >/dev/null 2>&1
+            _P_REM=0
+            for _PF_CHK in /jffs/storm/paused_macs /tmp/storm_paused_macs; do
+                if [ -r "$_PF_CHK" ]; then
+                    PAUSED_TMP="${_PF_CHK}.$$"
+                    awk -F'|' -v rm="$UP" -v now="$NOW_EP" '
+                        NF >= 2 {
+                            m = toupper($1); gsub(/[ \t\r]/, "", m);
+                            e = $2; gsub(/[^0-9]/, "", e);
+                            if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != rm && e != "" && (e + 0) > now && !s[m]++) {
+                                printf "%s|%d\n", m, e + 0;
+                            }
+                        }' "$_PF_CHK" 2>/dev/null > "$PAUSED_TMP"
+                    if [ -s "$PAUSED_TMP" ]; then
+                        chmod 600 "$PAUSED_TMP" 2>/dev/null
+                        mv -f "$PAUSED_TMP" "$_PF_CHK" 2>/dev/null
+                        _P_REM=1
+                    else
+                        rm -f "$PAUSED_TMP" "$_PF_CHK" 2>/dev/null
+                    fi
+                    PAUSED_TMP=""
+                fi
+            done
+            [ "$_P_REM" = "0" ] && cru d storm_pause_tick >/dev/null 2>&1
+            restore_blocks
+            snapshot_clients
+            log_msg "Permanently blocked internet access for MAC $UP"
+        else
+            PFILE="$(get_paused_file_rw)"
+            PAUSED_TMP="${PFILE}.$$"
+            case "$DUR" in
+                15m) EXP_TS=$((NOW_EP + 900)) ;;
+                60m) EXP_TS=$((NOW_EP + 3600)) ;;
+                morning) EXP_TS="$(calc_morning_epoch)" ;;
+            esac
+            if [ -r "$PFILE" ]; then
+                awk -F'|' -v rm="$UP" -v now="$NOW_EP" '
+                    NF >= 2 {
+                        m = toupper($1); gsub(/[ \t\r]/, "", m);
+                        e = $2; gsub(/[^0-9]/, "", e);
+                        if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != rm && e != "" && (e + 0) > now && !s[m]++) {
+                            printf "%s|%d\n", m, e + 0;
+                        }
+                    }' "$PFILE" 2>/dev/null > "$PAUSED_TMP"
+            else
+                : > "$PAUSED_TMP"
+            fi
+            printf '%s|%d\n' "$UP" "$EXP_TS" >> "$PAUSED_TMP"
+            chmod 600 "$PAUSED_TMP" 2>/dev/null
+            mv -f "$PAUSED_TMP" "$PFILE" 2>/dev/null
+            PAUSED_TMP=""
+            cru a storm_pause_tick "*/2 * * * * /usr/sbin/storm-net-tools pause-tick" >/dev/null 2>&1
+            restore_blocks
+            snapshot_clients
+            log_msg "Paused internet access for MAC $UP (${DUR}, until ${EXP_TS})"
+        fi
+        release_lock net_tools_block
+        ;;
+    unpause)
+        UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
+        if valid_mac "$UP"; then
+            acquire_lock net_tools_block 50
+            PFILE="$(get_paused_file_ro)"
+            if [ -n "$PFILE" ] && [ -r "$PFILE" ]; then
+                PAUSED_TMP="${PFILE}.$$"
+                awk -F'|' -v rm="$UP" '
+                    NF >= 2 {
+                        m = toupper($1); gsub(/[ \t\r]/, "", m);
+                        e = $2; gsub(/[^0-9]/, "", e);
+                        if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != rm && e != "" && !s[m]++) {
+                            printf "%s|%d\n", m, e + 0;
+                        }
+                    }' "$PFILE" 2>/dev/null > "$PAUSED_TMP"
+                if [ -s "$PAUSED_TMP" ]; then
+                    chmod 600 "$PAUSED_TMP" 2>/dev/null
+                    mv -f "$PAUSED_TMP" "$PFILE" 2>/dev/null
+                else
+                    rm -f "$PAUSED_TMP" "$PFILE" 2>/dev/null
+                    cru d storm_pause_tick >/dev/null 2>&1
+                fi
+                PAUSED_TMP=""
+            fi
+            CUR="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ' | tr 'a-f' 'A-F')"
+            HAS_BLK=0
+            for _BM in $CUR; do
+                if [ "$_BM" = "$UP" ]; then
+                    HAS_BLK=1
+                    break
+                fi
+            done
+            if [ "$HAS_BLK" = "1" ]; then
+                NEW="$(printf '%s' "$CUR" | awk -v rm="$UP" '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m!=rm && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
+                nvram set storm_blocked_macs="$NEW"
+                nvram commit >/dev/null 2>&1
+            fi
+            restore_blocks
+            snapshot_clients
+            log_msg "Unpaused internet access for MAC $UP"
+            release_lock net_tools_block
+        fi
+        ;;
+    pause-tick)
+        acquire_lock net_tools_block 50 nowait || exit 0
+        PFILE="$(get_paused_file_ro)"
+        if [ -z "$PFILE" ] || [ ! -r "$PFILE" ]; then
+            cru d storm_pause_tick >/dev/null 2>&1
+            release_lock net_tools_block
+            exit 0
+        fi
+        NOW_EP="$(date +%s 2>/dev/null)"
+        case "$NOW_EP" in ''|*[!0-9]*) NOW_EP=0 ;; esac
+        PAUSED_TMP="${PFILE}.$$"
+        EXPIRED="$(awk -F'|' -v now="$NOW_EP" -v out="$PAUSED_TMP" '
+            BEGIN { exp_cnt = 0; }
+            NF >= 1 {
+                line = $0; gsub(/[ \t\r]/, "", line);
+                if (line == "") next;
+                m = toupper($1); gsub(/[ \t\r]/, "", m);
+                e = $2; gsub(/[^0-9]/, "", e);
+                if (NF >= 2 && m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && e != "" && (e + 0) > now) {
+                    if (!s[m]++) printf "%s|%d\n", m, e + 0 > out;
+                } else {
+                    exp_cnt++;
+                }
+            }
+            END {
+                close(out);
+                print exp_cnt;
+            }' "$PFILE" 2>/dev/null)"
+        case "$EXPIRED" in ''|*[!0-9]*) EXPIRED=0 ;; esac
+        if [ "$EXPIRED" -gt 0 ]; then
+            if [ -s "$PAUSED_TMP" ]; then
+                chmod 600 "$PAUSED_TMP" 2>/dev/null
+                mv -f "$PAUSED_TMP" "$PFILE" 2>/dev/null
+            else
+                rm -f "$PAUSED_TMP" "$PFILE" 2>/dev/null
+                cru d storm_pause_tick >/dev/null 2>&1
+            fi
+            PAUSED_TMP=""
+            restore_blocks
+            snapshot_clients
+            log_msg "Pruned ${EXPIRED} expired timed device pause entries"
+        else
+            rm -f "$PAUSED_TMP" 2>/dev/null
+            PAUSED_TMP=""
+        fi
+        release_lock net_tools_block
+        ;;
+    wol)
+        UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
+        if valid_mac "$UP"; then
+            LAN_IF="$(nvram get lan_ifname 2>/dev/null)"
+            [ -z "$LAN_IF" ] && LAN_IF="br0"
+            /usr/sbin/ether-wake -b -i "$LAN_IF" "$UP" 2>/dev/null
+            printf '%s|%s\n' "$UP" "$(date '+%d.%m.%Y %H:%M' 2>/dev/null)" > "/tmp/.storm_wol_last.$$" 2>/dev/null && \
+                chmod 644 "/tmp/.storm_wol_last.$$" 2>/dev/null && \
+                mv -f "/tmp/.storm_wol_last.$$" "$WOL_LAST_FILE" 2>/dev/null
+            if [ -x /usr/sbin/storm-ops ]; then
+                /usr/sbin/storm-ops status >/dev/null 2>&1 || true
+            fi
+            log_msg "Sent Wake-on-LAN magic packet to $UP on $LAN_IF"
+        fi
+        ;;
+    diag)
+        run_diag "$ARG"
+        ;;
+    *)
+        echo "Usage: $0 {clients|restore-blocks|block <MAC>|unblock <MAC>|pause <MAC> <15m|60m|morning|perm>|unpause <MAC>|pause-tick|wol <MAC>|diag <host>}" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

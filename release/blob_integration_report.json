@@ -1,0 +1,29 @@
+{
+  "swapped": [
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/tntfs.ko",
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/tfat.ko",
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/thfsplus.ko",
+    "/usr/bwdpi/tdts.ko",
+    "/usr/bwdpi/tdts_udb.ko",
+    "/usr/bwdpi/tdts_udbfw.ko"
+  ],
+  "identical": [
+    "/rom/qtn/boot/topaz-linux.lzma.img",
+    "/rom/qtn/boot/u-boot.bin",
+    "/usr/bwdpi/rule.trf",
+    "/usr/bwdpi/ntdasus2014.cert"
+  ],
+  "kept_built": [],
+  "verified_sha256": {
+    "/rom/qtn/boot/topaz-linux.lzma.img": "c05bab747045faf0a0683c74af9278d8b08b939dd2d3a43adda4b85a9628a911",
+    "/rom/qtn/boot/u-boot.bin": "ee33ae258d828d0c684287cf89f08aef0b0dd6cfa7ae812d437ad4f6ac08e45c",
+    "/usr/bwdpi/rule.trf": "a5087ca204550ef1e8163732aba4f0cbb1deaf2a525709901850030ce7ff0f84",
+    "/usr/bwdpi/ntdasus2014.cert": "4e915f652d5948fc195310e32d9ea012d03b8acaafdc2f32c80cda35807a3d1e",
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/tntfs.ko": "a31e5b09e19fde68c4b42b835d36ee66b80f3af0e53266c41dffccfd5c426362",
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/tfat.ko": "5da307346324a9039cabef7b231aefa8761aa98273bb361c4d3bbbaedabd0cfb",
+    "/lib/modules/2.6.36.4brcmarm/kernel/fs/thfsplus.ko": "01649dd7189a54591b4ea31407645544af922276482aad5bcd3de76f538c14a7",
+    "/usr/bwdpi/tdts.ko": "ca47cdcaaff891875f31fd8391b813929ac5b2503fd3e49b2ca27f866290f358",
+    "/usr/bwdpi/tdts_udb.ko": "082e843b975be9e833cce6fea9ceba46c1661bef0b6625fde11d7d9fb04c71c1",
+    "/usr/bwdpi/tdts_udbfw.ko": "951c797cb143ed54cc709b7f5a5c20176f4af8ccdce11ebedb5e6f4e67e679b0"
+  }
+}

@@ -1,0 +1,825 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.32)
+# Safe for 256 MB RAM (capped domain budgets + checksum-guarded gzipped JFFS cache).
+
+LOG_TAG="STORM-ADBLOCK"
+HOSTS_TMP="/tmp/storm_adblock.hosts"
+HOSTS_JFFS="/jffs/storm/adblock.hosts"
+HOSTS_JFFS_GZ="/jffs/storm/adblock.hosts.gz"
+PROF_TMP="/tmp/.storm_ab_last_prof"
+PROF_JFFS="/jffs/storm/adblock.prof"
+STATUS_JSON="/tmp/storm_adblock.json"
+TMP_JSON="/tmp/.storm_adblock.json.$$"
+LOCK_DIR="/var/run/storm_adblock.lock"
+DNS_LOG_DEFAULT="/tmp/storm_adblock_dns.log"
+DNS_LOG_MAX_BYTES="${STORM_DNS_LOG_MAX_BYTES:-262144}"
+DNS_LOG_KEEP_LINES=1500
+CMD="${1:-init}"
+
+OUT_TMP="${HOSTS_TMP}.$$"
+CACHE_TMP="/tmp/.storm_ab_cache.$$"
+INIT_TMP="/tmp/.storm_ab_init.$$"
+RAW_TMP="/tmp/.storm_ab_raw.$$"
+NORM_TMP="/tmp/.storm_ab_norm.$$"
+WL_TMP="/tmp/.storm_ab_wl.$$"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_ab() {
+    rm -f "$TMP_JSON" "$OUT_TMP" "$CACHE_TMP" "$INIT_TMP" "$RAW_TMP" "$NORM_TMP" "$WL_TMP" \
+        "${HOSTS_JFFS_GZ}.tmp.$$" "${DNS_LOG_DEFAULT}.rot.$$" "${STORM_DNS_LOG_PATH:-$DNS_LOG_DEFAULT}.rot.$$" 2>/dev/null
+    release_lock adblock
+}
+trap cleanup_ab INT TERM EXIT
+
+file_sum() {
+    [ -r "$1" ] || { echo ""; return; }
+    if command -v md5sum >/dev/null 2>&1; then
+        md5sum "$1" 2>/dev/null | awk '{print $1}'
+    else
+        cksum "$1" 2>/dev/null | awk '{print $1 ":" $2}'
+    fi
+}
+
+write_builtin_hosts() {
+    OUT="$1"
+    cat > "$OUT" <<'EOF'
+0.0.0.0 doubleclick.net
+0.0.0.0 ad.doubleclick.net
+0.0.0.0 googleads.g.doubleclick.net
+0.0.0.0 pagead2.googlesyndication.com
+0.0.0.0 tpc.googlesyndication.com
+0.0.0.0 adservice.google.com
+0.0.0.0 adservice.google.ru
+0.0.0.0 partner.googleadservices.com
+0.0.0.0 www.googleadservices.com
+0.0.0.0 ssl.google-analytics.com
+0.0.0.0 www.google-analytics.com
+0.0.0.0 analytics.google.com
+0.0.0.0 an.yandex.ru
+0.0.0.0 yabs.yandex.ru
+0.0.0.0 mc.yandex.ru
+0.0.0.0 adfox.ru
+0.0.0.0 ads.adfox.ru
+0.0.0.0 banners.adfox.ru
+0.0.0.0 top-fwz1.mail.ru
+0.0.0.0 ad.mail.ru
+0.0.0.0 r.mradx.net
+0.0.0.0 target.my.com
+0.0.0.0 ads.vk.com
+0.0.0.0 stats.vk-portal.net
+0.0.0.0 pixel.facebook.com
+0.0.0.0 an.facebook.com
+0.0.0.0 graph.instagram.com
+0.0.0.0 ads.tiktok.com
+0.0.0.0 analytics.tiktok.com
+0.0.0.0 log-va.tiktokv.com
+0.0.0.0 ads.twitter.com
+0.0.0.0 analytics.twitter.com
+0.0.0.0 ads.youtube.com
+0.0.0.0 s.youtube.com
+0.0.0.0 telemetry.microsoft.com
+0.0.0.0 vortex.data.microsoft.com
+0.0.0.0 settings-win.data.microsoft.com
+0.0.0.0 watson.telemetry.microsoft.com
+0.0.0.0 app-measurement.com
+0.0.0.0 firebaselogging-pa.googleapis.com
+0.0.0.0 crashlyticsreports-pa.googleapis.com
+0.0.0.0 data.flurry.com
+0.0.0.0 events.adjust.com
+0.0.0.0 app.adjust.com
+0.0.0.0 api.mixpanel.com
+0.0.0.0 api.amplitude.com
+0.0.0.0 api2.branch.io
+0.0.0.0 events.appsflyer.com
+0.0.0.0 launches.appsflyer.com
+0.0.0.0 ad.turn.com
+0.0.0.0 ads.pubmatic.com
+0.0.0.0 ib.adnxs.com
+0.0.0.0 secure.adnxs.com
+0.0.0.0 rubiconproject.com
+0.0.0.0 fastlane.rubiconproject.com
+0.0.0.0 openx.net
+0.0.0.0 casalemedia.com
+0.0.0.0 criteo.com
+0.0.0.0 static.criteo.net
+0.0.0.0 bidder.criteo.com
+0.0.0.0 taboola.com
+0.0.0.0 trc.taboola.com
+0.0.0.0 outbrain.com
+0.0.0.0 widgets.outbrain.com
+0.0.0.0 mgid.com
+0.0.0.0 jsc.mgid.com
+0.0.0.0 ad.adriver.ru
+0.0.0.0 content.adriver.ru
+0.0.0.0 counter.yadro.ru
+0.0.0.0 counter.rambler.ru
+0.0.0.0 kraken.rambler.ru
+0.0.0.0 ssp.rambler.ru
+0.0.0.0 ads.smartadserver.com
+0.0.0.0 aax.amazon-adsystem.com
+0.0.0.0 fls-na.amazon.com
+0.0.0.0 device-metrics-us.amazon.com
+0.0.0.0 ads.samsung.com
+0.0.0.0 samsungads.com
+0.0.0.0 config.samsungads.com
+0.0.0.0 events.samsungads.com
+0.0.0.0 lgad.cjpowercast.com
+0.0.0.0 ad.lgappstv.com
+0.0.0.0 yumenetworks.com
+0.0.0.0 tracking.miui.com
+0.0.0.0 data.mistat.xiaomi.com
+0.0.0.0 api.ad.xiaomi.com
+0.0.0.0 metrics.icloud.com
+0.0.0.0 iadsdk.apple.com
+0.0.0.0 metrics.mzstatic.com
+0.0.0.0 ads.mopub.com
+0.0.0.0 ads.inmobi.com
+0.0.0.0 unityads.unity3d.com
+0.0.0.0 config.unityads.unity3d.com
+0.0.0.0 applovin.com
+0.0.0.0 d.applovin.com
+0.0.0.0 rt.applovin.com
+0.0.0.0 vungle.com
+0.0.0.0 ads.api.vungle.com
+0.0.0.0 ironsrc.com
+0.0.0.0 outcome-ssp.supersonicads.com
+0.0.0.0 chartboost.com
+0.0.0.0 live.chartboost.com
+0.0.0.0 scorecardresearch.com
+0.0.0.0 sb.scorecardresearch.com
+0.0.0.0 quantserve.com
+0.0.0.0 pixel.quantserve.com
+0.0.0.0 hotjar.com
+0.0.0.0 script.hotjar.com
+0.0.0.0 fullstory.com
+0.0.0.0 rs.fullstory.com
+0.0.0.0 sentry.io
+0.0.0.0 browser.sentry-cdn.com
+0.0.0.0 bugsnag.com
+0.0.0.0 notify.bugsnag.com
+0.0.0.0 newrelic.com
+0.0.0.0 bam.nr-data.net
+0.0.0.0 popads.net
+0.0.0.0 popcash.net
+0.0.0.0 exoclick.com
+0.0.0.0 juicyads.com
+EOF
+}
+
+sanitize_domain_list() {
+    printf '%s' "$1" | tr ',;\r\n\t' '     ' | tr -d '\\'
+}
+
+count_domain_list() {
+    _RAW="$(sanitize_domain_list "$1")"
+    _REJECT_RES="${2:-0}"
+    if [ -z "$(strip_spaces "$_RAW")" ]; then
+        echo "0"
+        return
+    fi
+    awk -v raw="$_RAW" -v reject_res="$_REJECT_RES" '
+    function is_reserved(d) {
+        return (d == "localhost" || d == "localhost.localdomain" || d == "broadcasthost" || d == "router.asus.com" || d == "0.0.0.0");
+    }
+    function valid_dom(d) {
+        if (length(d) == 0 || length(d) > 253 || d ~ /\.\./) return 0;
+        return (d ~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/);
+    }
+    BEGIN {
+        cnt = 0;
+        n = split(raw, arr, /[ \t]+/);
+        for (i = 1; i <= n; i++) {
+            d = tolower(arr[i]);
+            sub(/^\*\./, "", d);
+            sub(/^\.+/, "", d);
+            sub(/\.+$/, "", d);
+            if (!valid_dom(d)) continue;
+            if (reject_res == "1" && is_reserved(d)) continue;
+            if (!(d in seen)) {
+                seen[d] = 1;
+                cnt++;
+            }
+        }
+        print cnt;
+    }'
+}
+
+apply_whitelist() {
+    IN_FILE="$1"
+    OUT_FILE="$2"
+    WL="$(sanitize_domain_list "$(nvram get storm_adblock_wl 2>/dev/null)")"
+    BL="$(sanitize_domain_list "$(nvram get storm_adblock_bl 2>/dev/null)")"
+    if [ -z "$(strip_spaces "$WL")" ] && [ -z "$(strip_spaces "$BL")" ]; then
+        cp -f "$IN_FILE" "$OUT_FILE"
+        return
+    fi
+    awk -v wl="$WL" -v bl="$BL" '
+    function is_reserved(d) {
+        return (d == "localhost" || d == "localhost.localdomain" || d == "broadcasthost" || d == "router.asus.com" || d == "0.0.0.0");
+    }
+    function valid_dom(d) {
+        if (length(d) == 0 || length(d) > 253 || d ~ /\.\./) return 0;
+        return (d ~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/);
+    }
+    function is_whitelisted(dom,    d) {
+        if (dom in skip) return 1;
+        d = dom;
+        while (index(d, ".") > 0) {
+            d = substr(d, index(d, ".") + 1);
+            if (d in skip) return 1;
+        }
+        return 0;
+    }
+    BEGIN {
+        nw = split(wl, warr, /[ \t]+/);
+        for (i = 1; i <= nw; i++) {
+            d = tolower(warr[i]);
+            sub(/^\*\./, "", d);
+            sub(/^\.+/, "", d);
+            sub(/\.+$/, "", d);
+            if (valid_dom(d)) skip[d] = 1;
+        }
+        bl_cnt = 0;
+        nb = split(bl, barr, /[ \t]+/);
+        for (i = 1; i <= nb; i++) {
+            d = tolower(barr[i]);
+            sub(/^\*\./, "", d);
+            sub(/^\.+/, "", d);
+            sub(/\.+$/, "", d);
+            if (!valid_dom(d) || is_reserved(d)) continue;
+            if (!(d in bl_seen)) {
+                bl_seen[d] = 1;
+                bl_cnt++;
+                bl_ord[bl_cnt] = d;
+            }
+        }
+    }
+    {
+        dom = tolower($2);
+        sub(/\r$/, "", dom);
+        if (dom != "" && !is_whitelisted(dom) && !(dom in seen)) {
+            seen[dom] = 1;
+            print $0;
+        }
+    }
+    END {
+        for (j = 1; j <= bl_cnt; j++) {
+            d = bl_ord[j];
+            if (!is_whitelisted(d) && !(d in seen)) {
+                seen[d] = 1;
+                print "0.0.0.0 " d;
+            }
+        }
+    }' "$IN_FILE" > "$OUT_FILE"
+}
+
+rotate_dns_log() {
+    _LOG="${1:-${STORM_DNS_LOG_PATH:-$DNS_LOG_DEFAULT}}"
+    _MAX="$DNS_LOG_MAX_BYTES"
+    case "$_MAX" in ''|*[!0-9]*) _MAX=262144 ;; esac
+    [ -r "$_LOG" ] || return 0
+    _SZ="$(wc -c < "$_LOG" 2>/dev/null | tr -d ' ')"
+    case "$_SZ" in ''|*[!0-9]*) _SZ=0 ;; esac
+    if [ "$_SZ" -gt "$_MAX" ]; then
+        _ROT_TMP="${_LOG}.rot.$$"
+        if tail -n "$DNS_LOG_KEEP_LINES" "$_LOG" > "$_ROT_TMP" 2>/dev/null; then
+            chmod 666 "$_ROT_TMP" 2>/dev/null
+            mv -f "$_ROT_TMP" "$_LOG" 2>/dev/null
+            if [ "${STORM_TEST_NO_SIGNAL:-0}" != "1" ] && [ -r /var/run/dnsmasq.pid ]; then
+                _DPID=""
+                read -r _DPID < /var/run/dnsmasq.pid 2>/dev/null
+                case "$_DPID" in
+                    ''|*[!0-9]*) ;;
+                    *) kill -USR2 "$_DPID" 2>/dev/null || true ;;
+                esac
+            fi
+        else
+            rm -f "$_ROT_TMP" 2>/dev/null
+        fi
+    fi
+}
+
+collect_top_blocked() {
+    STATS_EN="$(nvram get storm_adblock_stats 2>/dev/null)"
+    [ "$STATS_EN" = "1" ] || STATS_EN="0"
+    BLOCKED_HITS=0
+    TOP_JSON="[]"
+    DNS_LOG=""
+    _ROTATE_TARGET=0
+    if [ -n "${STORM_DNS_LOG_PATH:-}" ]; then
+        DNS_LOG="$STORM_DNS_LOG_PATH"
+        _ROTATE_TARGET=1
+    elif [ -r "$DNS_LOG_DEFAULT" ]; then
+        DNS_LOG="$DNS_LOG_DEFAULT"
+        _ROTATE_TARGET=1
+    elif [ -n "${STORM_SYSLOG_PATH:-}" ]; then
+        DNS_LOG="$STORM_SYSLOG_PATH"
+    else
+        DNS_LOG="/tmp/syslog.log"
+    fi
+    if [ "$STATS_EN" = "1" ] && [ -r "$DNS_LOG" ]; then
+        [ "$_ROTATE_TARGET" = "1" ] && rotate_dns_log "$DNS_LOG"
+        _TOP_OUT="$(tail -n 2000 "$DNS_LOG" 2>/dev/null | awk '
+        /dnsmasq/ && (index($0, "storm_adblock.hosts") > 0 || index($0, "config ") > 0) {
+            pos = index($0, " is 0.0.0.0");
+            if (pos <= 1) next;
+            tail_str = substr($0, pos + 11);
+            if (tail_str != "" && tail_str !~ /^[ \t\r]/) next;
+            left = substr($0, 1, pos - 1);
+            sub(/[ \t]+$/, "", left);
+            n = split(left, parts, /[ \t]+/);
+            if (n < 1) next;
+            dom = tolower(parts[n]);
+            gsub(/[^a-z0-9.-]/, "", dom);
+            sub(/^\.+/, "", dom);
+            sub(/\.+$/, "", dom);
+            if (dom == "" || dom == "0.0.0.0" || dom == "localhost" || index(dom, ".") == 0) next;
+            cnt[dom]++;
+            total++;
+        }
+        END {
+            print total + 0;
+            out = "[";
+            emitted = 0;
+            while (emitted < 10) {
+                best_d = "";
+                best_c = 0;
+                for (d in cnt) {
+                    if (cnt[d] > best_c || (cnt[d] == best_c && (best_d == "" || d < best_d))) {
+                        best_c = cnt[d];
+                        best_d = d;
+                    }
+                }
+                if (best_d == "" || best_c <= 0) break;
+                if (emitted > 0) out = out ",";
+                out = out "{\"domain\":\"" best_d "\",\"hits\":" best_c "}";
+                delete cnt[best_d];
+                emitted++;
+            }
+            print out "]";
+        }')"
+        BLOCKED_HITS="$(printf '%s\n' "$_TOP_OUT" | sed -n '1p')"
+        TOP_JSON="$(printf '%s\n' "$_TOP_OUT" | sed -n '2p')"
+        case "$BLOCKED_HITS" in ''|*[!0-9]*) BLOCKED_HITS=0 ;; esac
+        [ -z "$TOP_JSON" ] && TOP_JSON="[]"
+    fi
+}
+
+load_jffs_cache() {
+    CACHE_OUT="$1"
+    rm -f "$CACHE_OUT" 2>/dev/null
+    if [ -s "$HOSTS_JFFS_GZ" ]; then
+        zcat "$HOSTS_JFFS_GZ" > "$CACHE_OUT" 2>/dev/null || rm -f "$CACHE_OUT" 2>/dev/null
+    fi
+    if [ ! -s "$CACHE_OUT" ] && [ -s "$HOSTS_JFFS" ]; then
+        cp -f "$HOSTS_JFFS" "$CACHE_OUT" 2>/dev/null
+    fi
+}
+
+# Sets HOSTS_CHANGED=1 only if active RAM hosts file content actually changed
+rebuild_hosts_active() {
+    HOSTS_CHANGED=0
+    OLD_SUM="$(file_sum "$HOSTS_TMP")"
+    load_jffs_cache "$CACHE_TMP"
+    CACHE_CNT=0
+    [ -s "$CACHE_TMP" ] && CACHE_CNT="$(wc -l < "$CACHE_TMP" 2>/dev/null | tr -d ' ')"
+    case "$CACHE_CNT" in ''|*[!0-9]*) CACHE_CNT=0 ;; esac
+
+    if [ "$CACHE_CNT" -ge 50 ]; then
+        apply_whitelist "$CACHE_TMP" "$OUT_TMP"
+    else
+        write_builtin_hosts "$INIT_TMP"
+        apply_whitelist "$INIT_TMP" "$OUT_TMP"
+        rm -f "$INIT_TMP"
+    fi
+    NEW_SUM="$(file_sum "$OUT_TMP")"
+    if [ "$OLD_SUM" != "$NEW_SUM" ] || [ ! -s "$HOSTS_TMP" ]; then
+        mv -f "$OUT_TMP" "$HOSTS_TMP" 2>/dev/null
+        HOSTS_CHANGED=1
+    else
+        rm -f "$OUT_TMP" 2>/dev/null
+    fi
+    rm -f "$CACHE_TMP" "$INIT_TMP" "$OUT_TMP" 2>/dev/null
+}
+
+apply_dot_preset() {
+    DOT_CHANGED=0
+    PRESET="$(nvram get storm_dot_preset 2>/dev/null)"
+    [ -z "$PRESET" ] && PRESET="off"
+    MANAGED="$(nvram get storm_dot_managed 2>/dev/null)"
+    OLD_EN="$(nvram get dnspriv_enable 2>/dev/null)"
+    OLD_PROF="$(nvram get dnspriv_profile 2>/dev/null)"
+    OLD_LIST="$(nvram get dnspriv_rulelist 2>/dev/null)"
+    NEW_EN="$OLD_EN"
+    NEW_PROF="$OLD_PROF"
+    NEW_LIST="$OLD_LIST"
+
+    # Preserve native DoT on boot if user configured it outside STORM Center
+    case "$CMD" in
+        init|init_norc)
+            if [ "$PRESET" = "off" ] && [ "$OLD_EN" = "1" ] && [ "$MANAGED" != "1" ]; then
+                log_msg "Preserving native DoT configuration (storm_dot_preset=custom)"
+                nvram set storm_dot_preset="custom"
+                nvram commit >/dev/null 2>&1
+                return 0
+            fi
+            ;;
+        apply|apply_norc)
+            if [ "$MANAGED" != "1" ]; then
+                nvram set storm_dot_managed="1"
+                [ "$PRESET" = "custom" ] && nvram commit >/dev/null 2>&1
+            fi
+            ;;
+    esac
+
+    case "$PRESET" in
+        off)
+            NEW_EN="0"
+            ;;
+        cloudflare)
+            NEW_EN="1"
+            NEW_PROF="1"
+            NEW_LIST="<1.1.1.1>853>cloudflare-dns.com><1.0.0.1>853>cloudflare-dns.com>"
+            ;;
+        adguard)
+            NEW_EN="1"
+            NEW_PROF="1"
+            NEW_LIST="<94.140.14.14>853>dns.adguard-dns.com><94.140.15.15>853>dns.adguard-dns.com>"
+            ;;
+        quad9)
+            NEW_EN="1"
+            NEW_PROF="1"
+            NEW_LIST="<9.9.9.9>853>dns.quad9.net><149.112.112.112>853>dns.quad9.net>"
+            ;;
+        google)
+            NEW_EN="1"
+            NEW_PROF="1"
+            NEW_LIST="<8.8.8.8>853>dns.google><8.8.4.4>853>dns.google>"
+            ;;
+        nextdns)
+            NEW_EN="1"
+            NEW_PROF="1"
+            NEW_LIST="<45.90.28.0>853>dns.nextdns.io><45.90.30.0>853>dns.nextdns.io>"
+            ;;
+        custom)
+            return 0
+            ;;
+    esac
+
+    if [ "$NEW_EN" != "${OLD_EN:-0}" ]; then nvram set dnspriv_enable="$NEW_EN"; DOT_CHANGED=1; fi
+    if [ "$NEW_PROF" != "$OLD_PROF" ]; then nvram set dnspriv_profile="$NEW_PROF"; DOT_CHANGED=1; fi
+    if [ "$NEW_LIST" != "$OLD_LIST" ]; then nvram set dnspriv_rulelist="$NEW_LIST"; DOT_CHANGED=1; fi
+    if [ "$DOT_CHANGED" = "1" ]; then
+        nvram commit >/dev/null 2>&1
+    fi
+}
+
+write_status() {
+    UPDATING="${1:-0}"
+    EN="$(nvram get storm_adblock_en 2>/dev/null)"
+    PROF="$(nvram get storm_adblock_profile 2>/dev/null)"
+    DOT="$(nvram get storm_dot_preset 2>/dev/null)"
+    DOT_EN="$(nvram get dnspriv_enable 2>/dev/null)"
+    [ -z "$EN" ] && EN="0"
+    [ -z "$PROF" ] && PROF="balanced"
+    [ -z "$DOT" ] && DOT="off"
+
+    CNT=0
+    LAST_UPD="--"
+    if [ "$EN" = "1" ] && [ -s "$HOSTS_TMP" ]; then
+        CNT="$(wc -l < "$HOSTS_TMP" 2>/dev/null | tr -d ' ')"
+        [ -z "$CNT" ] && CNT=0
+        LAST_UPD="$(date -r "$HOSTS_TMP" '+%d.%m.%Y %H:%M' 2>/dev/null)"
+        [ -z "$LAST_UPD" ] && LAST_UPD="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+    fi
+
+    PROF_ESC="$(json_esc "$PROF")"
+    DOT_ESC="$(json_esc "$DOT")"
+    LAST_ESC="$(json_esc "$LAST_UPD")"
+
+    WL_COUNT="$(count_domain_list "$(nvram get storm_adblock_wl 2>/dev/null)" 0)"
+    BL_COUNT="$(count_domain_list "$(nvram get storm_adblock_bl 2>/dev/null)" 1)"
+    case "$WL_COUNT" in ''|*[!0-9]*) WL_COUNT=0 ;; esac
+    case "$BL_COUNT" in ''|*[!0-9]*) BL_COUNT=0 ;; esac
+    collect_top_blocked
+
+    cat > "$TMP_JSON" <<EOF
+{"enabled":$( [ "$EN" = "1" ] && echo "true" || echo "false" ),"profile":"${PROF_ESC}","domains":${CNT},"dot_preset":"${DOT_ESC}","dot_active":$( [ "$DOT_EN" = "1" ] && echo "true" || echo "false" ),"last_update":"${LAST_ESC}","updating":$( [ "$UPDATING" = "1" ] && echo "true" || echo "false" ),"stats_enabled":$( [ "$STATS_EN" = "1" ] && echo "true" || echo "false" ),"wl_count":${WL_COUNT},"bl_count":${BL_COUNT},"blocked_hits":${BLOCKED_HITS},"top_blocked":${TOP_JSON}}
+EOF
+    mv -f "$TMP_JSON" "$STATUS_JSON" 2>/dev/null
+}
+
+update_lists() {
+    if [ "$(nvram get storm_adblock_en 2>/dev/null)" != "1" ]; then
+        rm -f "$HOSTS_TMP" 2>/dev/null
+        write_status 0
+        return 0
+    fi
+
+    acquire_lock adblock 0 nowait || return 0
+
+    write_status 1
+    PROF="$(nvram get storm_adblock_profile 2>/dev/null)"
+    [ -z "$PROF" ] && PROF="balanced"
+
+    case "$PROF" in
+        lite)
+            LIMIT=25000
+            URLS="https://adaway.org/hosts.txt"
+            ;;
+        strict)
+            LIMIT=85000
+            URLS="https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts https://adaway.org/hosts.txt"
+            ;;
+        *)
+            LIMIT=55000
+            URLS="https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+            ;;
+    esac
+
+    write_builtin_hosts "$RAW_TMP"
+    CA_ARG=""
+    [ -r /etc/ssl/certs/ca-certificates.crt ] && CA_ARG="--cacert /etc/ssl/certs/ca-certificates.crt"
+    FETCHED=0
+    for U in $URLS; do
+        if curl -fsSL $CA_ARG --connect-timeout 8 --max-time 25 "$U" >> "$RAW_TMP" 2>/dev/null; then
+            FETCHED=$((FETCHED + 1))
+        fi
+    done
+
+    awk -v lim="$LIMIT" '
+    BEGIN { cnt = 0; }
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next; }
+    {
+        sub(/\r$/, "");
+        sub(/#.*/, "");
+        if (NF >= 2 && ($1 == "0.0.0.0" || $1 == "127.0.0.1")) {
+            d = tolower($2);
+            if (d == "localhost" || d == "localhost.localdomain" || d == "broadcasthost" || d == "0.0.0.0" || d == "router.asus.com") next;
+            if (d !~ /\.\./ && d ~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/ && d ~ /\.[a-z0-9-]{2,}$/ && !(d in seen)) {
+                seen[d] = 1;
+                print "0.0.0.0 " d;
+                cnt++;
+                if (cnt >= lim) exit;
+            }
+        }
+    }' "$RAW_TMP" > "$NORM_TMP"
+    rm -f "$RAW_TMP" 2>/dev/null
+
+    # When FETCHED=0, NEVER overwrite JFFS cache or PROF_TMP/PROF_JFFS
+    if [ "$FETCHED" -eq 0 ]; then
+        load_jffs_cache "$CACHE_TMP"
+        OLD_SUM="$(file_sum "$HOSTS_TMP")"
+        if [ -s "$CACHE_TMP" ]; then
+            JFFS_CNT="$(wc -l < "$CACHE_TMP" 2>/dev/null | tr -d ' ')"
+            case "$JFFS_CNT" in ''|*[!0-9]*) JFFS_CNT=0 ;; esac
+            log_msg "AdBlock update skipped JFFS write: network/NTP unavailable (kept cached ${JFFS_CNT} domains)"
+            apply_whitelist "$CACHE_TMP" "$WL_TMP"
+        else
+            log_msg "AdBlock update skipped JFFS write: network/NTP unavailable (using built-in RAM fallback only)"
+            apply_whitelist "$NORM_TMP" "$WL_TMP"
+        fi
+        NEW_SUM="$(file_sum "$WL_TMP")"
+        if [ "$OLD_SUM" != "$NEW_SUM" ] || [ ! -s "$HOSTS_TMP" ]; then
+            mv -f "$WL_TMP" "$HOSTS_TMP" 2>/dev/null
+            service restart_dnsmasq >/dev/null 2>&1
+            service restart_updateresolv >/dev/null 2>&1
+        else
+            rm -f "$WL_TMP" 2>/dev/null
+        fi
+        rm -f "$CACHE_TMP" "$NORM_TMP" 2>/dev/null
+        write_status 0
+        return 0
+    fi
+
+    if [ "$(nvram get storm_adblock_en 2>/dev/null)" != "1" ]; then
+        rm -f "$NORM_TMP" "$HOSTS_TMP" 2>/dev/null
+        write_status 0
+        return 0
+    fi
+
+    OLD_ACTIVE_SUM="$(file_sum "$HOSTS_TMP")"
+    apply_whitelist "$NORM_TMP" "$WL_TMP"
+    NEW_ACTIVE_SUM="$(file_sum "$WL_TMP")"
+    ACTIVE_CHANGED=0
+    if [ "$OLD_ACTIVE_SUM" != "$NEW_ACTIVE_SUM" ] || [ ! -s "$HOSTS_TMP" ]; then
+        mv -f "$WL_TMP" "$HOSTS_TMP"
+        ACTIVE_CHANGED=1
+    else
+        rm -f "$WL_TMP" 2>/dev/null
+    fi
+
+    # Write JFFS cache only when content checksum differs (reduces NAND flash wear)
+    if [ -d /jffs ] && [ -w /jffs ]; then
+        mkdir -p /jffs/storm 2>/dev/null
+        NEW_RAW_SUM="$(file_sum "$NORM_TMP")"
+        OLD_JFFS_SUM=""
+        if [ -s "$HOSTS_JFFS_GZ" ] || [ -s "$HOSTS_JFFS" ]; then
+            load_jffs_cache "$CACHE_TMP"
+            [ -s "$CACHE_TMP" ] && OLD_JFFS_SUM="$(file_sum "$CACHE_TMP")"
+            rm -f "$CACHE_TMP" 2>/dev/null
+        fi
+        if [ -z "$OLD_JFFS_SUM" ] || [ "$NEW_RAW_SUM" != "$OLD_JFFS_SUM" ]; then
+            if gzip -c "$NORM_TMP" > "${HOSTS_JFFS_GZ}.tmp.$$" 2>/dev/null; then
+                mv -f "${HOSTS_JFFS_GZ}.tmp.$$" "$HOSTS_JFFS_GZ" 2>/dev/null
+                rm -f "$HOSTS_JFFS" 2>/dev/null
+            else
+                rm -f "${HOSTS_JFFS_GZ}.tmp.$$" 2>/dev/null
+            fi
+        else
+            log_msg "AdBlock JFFS cache unchanged (checksum $NEW_RAW_SUM); skipped flash write"
+        fi
+        CUR_JFFS_PROF=""
+        [ -r "$PROF_JFFS" ] && read -r CUR_JFFS_PROF < "$PROF_JFFS" 2>/dev/null
+        [ "$CUR_JFFS_PROF" != "$PROF" ] && printf '%s\n' "$PROF" > "$PROF_JFFS" 2>/dev/null
+    fi
+    printf '%s\n' "$PROF" > "$PROF_TMP" 2>/dev/null
+    rm -f "$NORM_TMP" 2>/dev/null
+
+    CNT="$(wc -l < "$HOSTS_TMP" 2>/dev/null | tr -d ' ')"
+    log_msg "Updated AdBlock list ($PROF, sources=$FETCHED, domains=${CNT:-0})"
+
+    if [ "$ACTIVE_CHANGED" = "1" ] && [ "$(nvram get storm_adblock_en 2>/dev/null)" = "1" ]; then
+        service restart_dnsmasq >/dev/null 2>&1
+        service restart_updateresolv >/dev/null 2>&1
+    fi
+    write_status 0
+}
+
+lock_held_by_live_pid() {
+    [ -d "$LOCK_DIR" ] || return 1
+    _OPID="$(cat "$LOCK_DIR/pid" 2>/dev/null)"
+    if [ -n "$_OPID" ] && kill -0 "$_OPID" 2>/dev/null; then
+        echo "$_OPID"
+        return 0
+    fi
+    rm -rf "$LOCK_DIR" 2>/dev/null
+    return 1
+}
+
+EN="$(nvram get storm_adblock_en 2>/dev/null)"
+[ -z "$EN" ] && EN="0"
+CUR_PROF="$(nvram get storm_adblock_profile 2>/dev/null)"
+[ -z "$CUR_PROF" ] && CUR_PROF="balanced"
+CUR_STATS="$(nvram get storm_adblock_stats 2>/dev/null)"
+[ "$CUR_STATS" = "1" ] || CUR_STATS="0"
+
+case "$CMD" in
+    init|init_norc)
+        DOT_CHANGED=0
+        HOSTS_CHANGED=0
+        apply_dot_preset
+        NEED_RELOAD="$DOT_CHANGED"
+        if [ "$EN" = "1" ]; then
+            rebuild_hosts_active
+            [ "$HOSTS_CHANGED" = "1" ] && NEED_RELOAD=1
+            if [ ! -s "$PROF_TMP" ]; then
+                if [ -s "$PROF_JFFS" ]; then
+                    cp -f "$PROF_JFFS" "$PROF_TMP" 2>/dev/null
+                else
+                    printf '%s\n' "$CUR_PROF" > "$PROF_TMP" 2>/dev/null
+                fi
+            fi
+            cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
+            if [ "$CUR_STATS" = "1" ]; then
+                cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
+            else
+                cru d storm_adblock_log 2>/dev/null
+                rm -f "$DNS_LOG_DEFAULT" 2>/dev/null
+            fi
+            if [ -r /etc/dnsmasq.conf ]; then
+                if ! grep -q "storm_adblock.hosts" /etc/dnsmasq.conf 2>/dev/null; then
+                    NEED_RELOAD=1
+                fi
+                if [ "$CUR_STATS" = "1" ]; then
+                    grep -q '^log-queries$' /etc/dnsmasq.conf 2>/dev/null || NEED_RELOAD=1
+                    grep -q '^log-facility=/tmp/storm_adblock_dns\.log$' /etc/dnsmasq.conf 2>/dev/null || NEED_RELOAD=1
+                else
+                    grep -q '^log-queries$' /etc/dnsmasq.conf 2>/dev/null && NEED_RELOAD=1
+                    grep -q '^log-facility=/tmp/storm_adblock_dns\.log$' /etc/dnsmasq.conf 2>/dev/null && NEED_RELOAD=1
+                fi
+            fi
+        else
+            if [ -e "$HOSTS_TMP" ]; then
+                rm -f "$HOSTS_TMP"
+                NEED_RELOAD=1
+            fi
+            cru d storm_adblock 2>/dev/null
+            cru d storm_adblock_log 2>/dev/null
+            rm -f "$DNS_LOG_DEFAULT" 2>/dev/null
+            if [ -r /etc/dnsmasq.conf ] && (grep -q "storm_adblock.hosts" /etc/dnsmasq.conf 2>/dev/null || grep -q "log-facility=/tmp/storm_adblock_dns\.log" /etc/dnsmasq.conf 2>/dev/null); then
+                NEED_RELOAD=1
+            fi
+        fi
+        if [ "$NEED_RELOAD" = "1" ]; then
+            if [ "$CMD" = "init_norc" ]; then
+                touch /tmp/.storm_dns_need_rc 2>/dev/null
+            else
+                service restart_dnsmasq >/dev/null 2>&1
+                service restart_updateresolv >/dev/null 2>&1
+            fi
+        fi
+        write_status 0
+        ;;
+    apply|apply_norc)
+        if LIVE_PID="$(lock_held_by_live_pid)"; then
+            # Never stall 30s waiting on a background download
+            log_msg "AdBlock update active (pid=$LIVE_PID); applying DoT only and deferring rebuild"
+            DOT_CHANGED=0
+            apply_dot_preset
+            if [ "$DOT_CHANGED" = "1" ]; then
+                if [ "$CMD" = "apply_norc" ]; then
+                    touch /tmp/.storm_dns_need_rc 2>/dev/null
+                else
+                    service restart_dnsmasq >/dev/null 2>&1
+                    service restart_updateresolv >/dev/null 2>&1
+                fi
+            fi
+            write_status 1
+            exit 0
+        fi
+        DOT_CHANGED=0
+        HOSTS_CHANGED=0
+        apply_dot_preset
+        NEED_RELOAD="$DOT_CHANGED"
+        SPAWNED_UPD=0
+        if [ "$EN" = "1" ]; then
+            rebuild_hosts_active
+            [ "$HOSTS_CHANGED" = "1" ] && NEED_RELOAD=1
+            cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
+            if [ "$CUR_STATS" = "1" ]; then
+                cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
+            else
+                cru d storm_adblock_log 2>/dev/null
+                rm -f "$DNS_LOG_DEFAULT" 2>/dev/null
+            fi
+            if [ -r /etc/dnsmasq.conf ]; then
+                if ! grep -q "storm_adblock.hosts" /etc/dnsmasq.conf 2>/dev/null; then
+                    NEED_RELOAD=1
+                fi
+                if [ "$CUR_STATS" = "1" ]; then
+                    grep -q '^log-queries$' /etc/dnsmasq.conf 2>/dev/null || NEED_RELOAD=1
+                    grep -q '^log-facility=/tmp/storm_adblock_dns\.log$' /etc/dnsmasq.conf 2>/dev/null || NEED_RELOAD=1
+                else
+                    grep -q '^log-queries$' /etc/dnsmasq.conf 2>/dev/null && NEED_RELOAD=1
+                    grep -q '^log-facility=/tmp/storm_adblock_dns\.log$' /etc/dnsmasq.conf 2>/dev/null && NEED_RELOAD=1
+                fi
+            fi
+            LAST_PROF=""
+            if [ -s "$PROF_TMP" ]; then
+                read -r LAST_PROF < "$PROF_TMP" 2>/dev/null
+            elif [ -s "$PROF_JFFS" ]; then
+                read -r LAST_PROF < "$PROF_JFFS" 2>/dev/null
+            fi
+            if [ "$CUR_PROF" != "$LAST_PROF" ]; then
+                # Do NOT update PROF_TMP until update_lists succeeds with FETCHED > 0
+                write_status 1
+                AB_BIN="/usr/sbin/storm-adblock"
+                [ -x "$AB_BIN" ] || AB_BIN="$0"
+                ("$AB_BIN" update) </dev/null >/dev/null 2>&1 &
+                SPAWNED_UPD=1
+            fi
+        else
+            if [ -e "$HOSTS_TMP" ]; then
+                rm -f "$HOSTS_TMP"
+                NEED_RELOAD=1
+            fi
+            cru d storm_adblock 2>/dev/null
+            cru d storm_adblock_log 2>/dev/null
+            rm -f "$DNS_LOG_DEFAULT" 2>/dev/null
+            if [ -r /etc/dnsmasq.conf ] && (grep -q "storm_adblock.hosts" /etc/dnsmasq.conf 2>/dev/null || grep -q "log-facility=/tmp/storm_adblock_dns\.log" /etc/dnsmasq.conf 2>/dev/null); then
+                NEED_RELOAD=1
+            fi
+        fi
+        if [ "$NEED_RELOAD" = "1" ]; then
+            if [ "$CMD" = "apply_norc" ]; then
+                touch /tmp/.storm_dns_need_rc 2>/dev/null
+            else
+                service restart_dnsmasq >/dev/null 2>&1
+                service restart_updateresolv >/dev/null 2>&1
+            fi
+        fi
+        [ "$SPAWNED_UPD" = "1" ] || write_status 0
+        ;;
+    update)
+        update_lists
+        ;;
+    log-rotate)
+        rotate_dns_log "${STORM_DNS_LOG_PATH:-$DNS_LOG_DEFAULT}"
+        ;;
+    status|stats)
+        write_status 0
+        ;;
+    *)
+        echo "Usage: $0 {init|init_norc|apply|apply_norc|update|log-rotate|status|stats}" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

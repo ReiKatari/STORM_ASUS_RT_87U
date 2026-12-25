@@ -1,0 +1,2057 @@
+/* ============================================================================
+ * STORM ASUS RT-87U - Universal AURORA FLUID Shell Enhancer
+ * Runs on every router page: theme/accent engine, full RU localization,
+ * unique semantic 3D SVG icons, live top telemetry bar, modern Network Map
+ * & System Monitor widgets, and smooth transitions.
+ * ============================================================================ */
+(function () {
+  "use strict";
+  if (window.__STORM_UI_BOOTED) return;
+  window.__STORM_UI_BOOTED = true;
+
+  var STORM_VERSION = "1.0.32";
+  var domObs = null;
+  var domObsTargets = [];
+  var switchObservers = [];
+  var scorebarObs = null;
+  var lastNetData = null;
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function pad2(n) {
+    var v = parseInt(n, 10);
+    return (v < 10 ? "0" : "") + String(v);
+  }
+
+  function toDateObj(d) {
+    if (d instanceof Date) return d;
+    if (typeof d === "number") return new Date(d < 1e12 ? d * 1000 : d);
+    return new Date(d);
+  }
+
+  function formatDate(d) {
+    var dt = toDateObj(d);
+    if (!dt || isNaN(dt.getTime())) return "";
+    return pad2(dt.getDate()) + "." + pad2(dt.getMonth() + 1) + "." + dt.getFullYear();
+  }
+
+  function formatDateTime(d) {
+    var dt = toDateObj(d);
+    if (!dt || isNaN(dt.getTime())) return "";
+    return formatDate(dt) + " " + pad2(dt.getHours()) + ":" + pad2(dt.getMinutes());
+  }
+
+  var EN_MONTHS = {
+    jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+    jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+  };
+
+  function isValidDateParts(y, m, d) {
+    return y >= 1970 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  }
+
+  function isValidTimeParts(h, mi) {
+    return h >= 0 && h <= 23 && mi >= 0 && mi <= 59;
+  }
+
+  function normalizeDateTimeText(str) {
+    if (str == null) return "";
+    var out = String(str);
+    if (!out) return "";
+    var curYear = String(new Date().getFullYear());
+
+    // 0. Localize leading English "Updated:" prefix (preserves leading whitespace/nbsp)
+    out = out.replace(/^([\s\u00a0]*)Updated\s*:/i, "$1Обновлено:");
+
+    // 1. "Since YYYY/MM/DD HH:mm(:ss)?" or "Since YYYY-MM-DD HH:mm(:ss)?" -> "С DD.MM.YYYY HH:mm"
+    out = out.replace(
+      /\bSince\s+(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[^\d:])/gi,
+      function (full, y, m, d, hh, mm) {
+        var yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+        var hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!isValidDateParts(yi, mi, di) || !isValidTimeParts(hhi, mmi)) return full;
+        return "С " + pad2(di) + "." + pad2(mi) + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 2. "Since DD.MM.YYYY HH:mm(:ss)?" -> "С DD.MM.YYYY HH:mm"
+    out = out.replace(
+      /\bSince\s+(\d{1,2})\.(\d{1,2})\.(\d{4})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[^\d:])/gi,
+      function (full, d, m, y, hh, mm) {
+        var yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+        var hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!isValidDateParts(yi, mi, di) || !isValidTimeParts(hhi, mmi)) return full;
+        return "С " + pad2(di) + "." + pad2(mi) + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 3. English Date strings: "Sun, Dec 20 16:21:42 2026" / "Sun Dec 20 16:21:42 UTC 2026"
+    out = out.replace(
+      /(^|[\s(,])(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?(?:\s+(?:UTC|GMT|[A-Z]{2,5}(?:[+-]\d{1,2}(?::?\d{2})?)?))?\s+(\d{4})(?=$|[\s),.;])/gi,
+      function (full, pre, mon, d, hh, mm, y) {
+        var mo = EN_MONTHS[mon.toLowerCase().slice(0, 3)];
+        var yi = parseInt(y, 10), di = parseInt(d, 10), hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!mo || !isValidDateParts(yi, parseInt(mo, 10), di) || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + pad2(di) + "." + mo + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 4. English Date strings: "Dec 20, 2026 16:21:42" / "Sun, Dec 20 2026 16:21"
+    out = out.replace(
+      /(^|[\s(,])(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[\s),.;])/gi,
+      function (full, pre, mon, d, y, hh, mm) {
+        var mo = EN_MONTHS[mon.toLowerCase().slice(0, 3)];
+        var yi = parseInt(y, 10), di = parseInt(d, 10), hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!mo || !isValidDateParts(yi, parseInt(mo, 10), di) || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + pad2(di) + "." + mo + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 5. English Date strings: "20 Dec 2026 16:21:42"
+    out = out.replace(
+      /(^|[\s(,])(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[\s),.;])/gi,
+      function (full, pre, d, mon, y, hh, mm) {
+        var mo = EN_MONTHS[mon.toLowerCase().slice(0, 3)];
+        var yi = parseInt(y, 10), di = parseInt(d, 10), hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!mo || !isValidDateParts(yi, parseInt(mo, 10), di) || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + pad2(di) + "." + mo + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 6. "YYYY/MM/DD HH:mm(:ss)?" or "YYYY-MM-DD HH:mm(:ss)?" -> "DD.MM.YYYY HH:mm"
+    out = out.replace(
+      /(^|[^\d.])(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[^\d:])/g,
+      function (full, pre, y, m, d, hh, mm) {
+        var yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+        var hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!isValidDateParts(yi, mi, di) || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + pad2(di) + "." + pad2(mi) + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 7. "DD.MM.YYYY HH:mm(:ss)?" -> "DD.MM.YYYY HH:mm" (strip seconds, normalize whitespace)
+    out = out.replace(
+      /(^|[^\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})[\s\u00a0]+(\d{1,2}):(\d{2})(?::\d{2})?(?=$|[^\d:])/g,
+      function (full, pre, d, m, y, hh, mm) {
+        var yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+        var hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (!isValidDateParts(yi, mi, di) || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + pad2(di) + "." + pad2(mi) + "." + y + " " + pad2(hhi) + ":" + mm;
+      }
+    );
+
+    // 8. Standalone "YYYY-MM-DD" or "YYYY/MM/DD" -> "DD.MM.YYYY"
+    out = out.replace(
+      /(^|[^\d.\/])(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?=$|[^\d.\/-])/g,
+      function (full, pre, y, m, d) {
+        var yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+        if (!isValidDateParts(yi, mi, di)) return full;
+        return pre + pad2(di) + "." + pad2(mi) + "." + y;
+      }
+    );
+
+    // 9. "DD.MM HH:mm(:ss)?" -> pad with current year -> "DD.MM.YYYY HH:mm"
+    out = out.replace(
+      /(^|[^\d.])(\d{2})\.(\d{2})[\s\u00a0]+(\d{2}):(\d{2})(?::\d{2})?(?=$|[^\d:.])/g,
+      function (full, pre, d, m, hh, mm) {
+        var mi = parseInt(m, 10), di = parseInt(d, 10);
+        var hhi = parseInt(hh, 10), mmi = parseInt(mm, 10);
+        if (mi < 1 || mi > 12 || di < 1 || di > 31 || !isValidTimeParts(hhi, mmi)) return full;
+        return pre + d + "." + m + "." + curYear + " " + hh + ":" + mm;
+      }
+    );
+
+    // 10. Standalone "Since " right before a normalized dd.MM.yyyy
+    out = out.replace(/(^|[\s\u00a0])Since\s+(?=\d{2}\.\d{2}\.\d{4})/g, "$1С ");
+
+    return out;
+  }
+
+  function looksLikeDateCandidate(s) {
+    if (!s || s.length < 10) return false;
+    // Skip pure IPv4, MAC, or dotted firmware version strings (e.g. 3.0.0.4.382.52545)
+    if (/^\d{1,3}(?:\.\d{1,3}){2,5}(?:[_\-][A-Za-z0-9]+)?$/.test(s)) return false;
+    if (/^(?:[0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2}$/.test(s)) return false;
+    return /\b(?:Since\s+)?(?:\d{4}[\/-]\d{1,2}[\/-]\d{1,2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}|\d{2}\.\d{2}\s+\d{2}:\d{2}|\d{1,2}\.\d{1,2}\.\d{4}\s+\d{1,2}:\d{2})/i.test(s);
+  }
+
+  function withDomObsPaused(fn) {
+    if (domObs) {
+      try { domObs.disconnect(); } catch (e) {}
+    }
+    try {
+      fn();
+    } finally {
+      if (domObs && domObsTargets.length) {
+        for (var i = 0; i < domObsTargets.length; i++) {
+          if (domObsTargets[i]) {
+            try { domObs.observe(domObsTargets[i], { childList: true, subtree: true }); } catch (e) {}
+          }
+        }
+      }
+    }
+  }
+  var IN_IFRAME = false;
+  try { IN_IFRAME = (window.self !== window.top); } catch (e) { IN_IFRAME = true; }
+  if (IN_IFRAME) {
+    document.documentElement.classList.add("storm-in-iframe");
+  }
+
+  var THEMES = [
+    { id: "midnight",  label: "ПОЛНОЧЬ" },
+    { id: "night",     label: "НОЧЬ" },
+    { id: "dark",      label: "ТЕМНАЯ" },
+    { id: "day",       label: "ДЕНЬ" },
+    { id: "fantasy",   label: "ФЭНТЕЗИ" },
+    { id: "cyberpunk", label: "КИБЕРПАНК" },
+    { id: "warhammer", label: "ИМПЕРИУМ" },
+    { id: "elemental", label: "СТИХИЯ" },
+    { id: "storm",     label: "ШТОРМ" }
+  ];
+
+  var ACCENTS = [
+    { id: "violet",  hex: "#8b5cf6", label: "Фиолетовый" },
+    { id: "cyan",    hex: "#06b6d4", label: "Бирюзовый" },
+    { id: "blue",    hex: "#3b82f6", label: "Синий" },
+    { id: "emerald", hex: "#10b981", label: "Изумрудный" },
+    { id: "lime",    hex: "#84cc16", label: "Лайм" },
+    { id: "yellow",  hex: "#eab308", label: "Желтый" },
+    { id: "gold",    hex: "#d4af37", label: "Золотой" },
+    { id: "amber",   hex: "#f59e0b", label: "Янтарный" },
+    { id: "orange",  hex: "#f97316", label: "Оранжевый" },
+    { id: "crimson", hex: "#ef4444", label: "Алый" },
+    { id: "pink",    hex: "#ec4899", label: "Розовый" },
+    { id: "magenta", hex: "#d946ef", label: "Пурпурный" },
+    { id: "silver",  hex: "#cbd5e1", label: "Серебро" }
+  ];
+
+  // Unique colorful semantic 3D glass SVG icons per menu section (zero duplicates)
+  var MENU_ICONS = {
+    "menu_StormCenter":  { bg: "linear-gradient(135deg,#8b5cf6,#06b6d4)", path: "M13 2L4 14h6l-1 8 9-12h-6z" },
+    "menu_QIS":          { bg: "linear-gradient(135deg,#f59e0b,#ec4899)", path: "M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" },
+    "menu_Index":        { bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", path: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 016.9 6H15a11 11 0 00-1.5-5.6A7 7 0 0112 5z" },
+    "menu_GuestNetwork": { bg: "linear-gradient(135deg,#10b981,#14b8a6)", path: "M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" },
+    "menu_AiProtection": { bg: "linear-gradient(135deg,#3b82f6,#06b6d4)", path: "M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3zm-1 14l-3-3 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6z" },
+    "menu_QoS":          { bg: "linear-gradient(135deg,#f59e0b,#ef4444)", path: "M12 3a9 9 0 00-9 9h2a7 7 0 1114 0h2a9 9 0 00-9-9zm0 5l-4 7h8l-4-7z" },
+    "menu_TrafficAnalyzer": { bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", path: "M3 17h3v4H3v-4zm5-6h3v10H8V11zm5-4h3v14h-3V7zm5-4h3v18h-3V3z" },
+    "menu_APP":          { bg: "linear-gradient(135deg,#f97316,#eab308)", path: "M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.1a2 2 0 10-2 0V13a2 2 0 002 2h3v3.1a2 2 0 102 0V15h3a2 2 0 002-2v-2h1V7h-4z" },
+    "menu_AiCloud":      { bg: "linear-gradient(135deg,#38bdf8,#818cf8)", path: "M19 18H6a4 4 0 01-.5-7.97A6 6 0 0117.3 8.2 4.5 4.5 0 0119 18z" },
+    "menu_Wireless":     { bg: "linear-gradient(135deg,#06b6d4,#10b981)", path: "M12 18a2 2 0 100 4 2 2 0 000-4zm-4.9-2.8a7 7 0 019.8 0l-1.5 1.5a5 5 0 00-6.8 0l-1.5-1.5zm-3.5-3.5a12 12 0 0116.8 0l-1.5 1.5a10 10 0 00-13.8 0l-1.5-1.5z" },
+    "menu_LAN":          { bg: "linear-gradient(135deg,#6366f1,#3b82f6)", path: "M4 5h16v4H4V5zm2 6h4v8H6v-8zm8 0h4v8h-4v-8z" },
+    "menu_WAN":          { bg: "linear-gradient(135deg,#22c55e,#0ea5e9)", path: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm6.9 6h-2.9a15 15 0 00-1.4-3.6A8 8 0 0118.9 8zM12 4.1c.8 1.2 1.5 2.5 1.9 3.9h-3.8c.4-1.4 1.1-2.7 1.9-3.9z" },
+    "menu_IPv6":         { bg: "linear-gradient(135deg,#a855f7,#ec4899)", path: "M4 7h4v10H4V7zm6 0h4l2 5-2 5h-4l2-5-2-5zm8 0h2v10h-2V7z" },
+    "menu_VPN":          { bg: "linear-gradient(135deg,#14b8a6,#059669)", path: "M12 1L3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4zm0 6a3 3 0 013 3v2h1v5H8v-5h1v-2a3 3 0 013-3z" },
+    "menu_Firewall":     { bg: "linear-gradient(135deg,#ef4444,#f97316)", path: "M13.5 2s.5 3-2 5.5S8 12 8 15a4 4 0 008 0c0-2-1-3.5-2-5 0 1.5-.8 2.5-1.5 2.5S11 11.5 11 10c0-2.5 2.5-5 2.5-8z" },
+    "menu_Administration": { bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", path: "M19.4 13a7.7 7.7 0 000-2l2-1.5-2-3.5-2.3.9a7.3 7.3 0 00-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 00-1.7 1L6.6 6l-2 3.5 2 1.5a7.7 7.7 0 000 2l-2 1.5 2 3.5 2.3-.9a7.3 7.3 0 001.7 1L11 21h4l.4-2.9a7.3 7.3 0 001.7-1l2.3.9 2-3.5-2-1.5zM13 15a3 3 0 110-6 3 3 0 010 6z" },
+    "menu_Syslog":       { bg: "linear-gradient(135deg,#eab308,#f59e0b)", path: "M4 4h16v16H4V4zm3 4v2h10V8H7zm0 4v2h10v-2H7zm0 4v2h7v-2H7z" },
+    "menu_NetTools":     { bg: "linear-gradient(135deg,#06b6d4,#6366f1)", path: "M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.7-3.7a6 6 0 01-7.9 7.9l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 017.9-7.9l-3.7 3.7z" },
+    "menu_Tools":        { bg: "linear-gradient(135deg,#10b981,#84cc16)", path: "M7 7h10v10H7V7zm-3 2H2v2h2V9zm0 4H2v2h2v-2zm18-4h-2v2h2V9zm0 4h-2v2h2v-2zM9 2v2h2V2H9zm4 0v2h2V2h-2zM9 20v2h2v-2H9zm4 0v2h2v-2h-2z" }
+  };
+
+  // Comprehensive Russian localization map for upstream hardcoded English labels
+  var RU_LABELS = {
+    "STORM CENTER": "Центр STORM",
+    "Tools": "Инструменты",
+    "AiProtection": "Защита сети",
+    "AiCloud 2.0": "Облако AiCloud",
+    "AiCloud Sync": "Синхронизация AiCloud",
+    "Sync Server": "Сервер синхронизации",
+    "Temperature": "Температуры",
+    "Privacy": "Приватность",
+    "Site Survey": "Обзор эфира",
+    "NAT Passthrough": "Проброс NAT",
+    "System Information": "Сведения о системе",
+    "Sysinfo": "Сведения о системе",
+    "Other Settings": "Прочие настройки",
+    "Wireless Log": "Журнал Wi-Fi",
+    "DHCP Leases": "Аренда DHCP",
+    "Routing Table": "Таблица маршрутов",
+    "Active Connections": "Активные соединения",
+    "Traffic Limiter": "Ограничитель трафика",
+    "Classification": "Классификация",
+    "Roaming Block List": "Блокировка роуминга",
+    "Switch Control": "Управление свитчем",
+    "VPN Status": "Статус VPN",
+    "Wake On LAN": "Пробуждение по сети",
+    "Notification": "Уведомления",
+    "NFS Exports": "Общие папки NFS",
+    "Ad Blocking": "Блокировка рекламы",
+    "Captive Portal": "Гостевой портал",
+    "Captive Portal Connection Log": "Журнал гостевого портала",
+    "Free Wi-Fi": "Свободный Wi-Fi",
+    "Game Boost": "Ускорение игр",
+    "Wi-Fi Radar": "Радар Wi-Fi",
+    "Wi-Fi Proxy": "Прокси Wi-Fi",
+    "Spectrum": "Анализатор спектра",
+    "LAN IP": "IP локальной сети",
+    "DNSFilter": "DNS-фильтр",
+    "Persistent JFFS2 partition": "Постоянный раздел JFFS2",
+    "Format JFFS partition at next boot": "Форматировать раздел JFFS при перезагрузке",
+    "Enable JFFS custom scripts and configs": "Включить скрипты и конфигурации JFFS",
+    "Enable local NTP server": "Включить локальный сервер времени (NTP)",
+    "Secondary NTP Server": "Резервный сервер времени (NTP)",
+    "Redirect webui access to router.asus.com": "Переадресация панели на домен роутера",
+    "2.4GHz": "2.4 ГГц",
+    "5GHz": "5 ГГц",
+    "5GHz-2": "5 ГГц-2",
+    "60GHz": "60 ГГц",
+    "20 MHz": "20 МГц",
+    "40 MHz": "40 МГц",
+    "80 MHz": "80 МГц",
+    "20/40 MHz": "20/40 МГц",
+    "20/40/80 MHz": "20/40/80 МГц",
+    "N Only": "Только N",
+    "N only": "Только N",
+    "Legacy": "Устаревший (Legacy)",
+    "Open System": "Открытая сеть",
+    "Shared Key": "Общий ключ",
+    "Above": "Выше",
+    "Below": "Ниже",
+    "Wireless Clients (5 GHz-1)": "Клиенты Wi-Fi (5 ГГц)",
+    "ROG First": "Игровой приоритет",
+    "Port": "Порт",
+    "Download": "Загрузка",
+    "Upload": "Отдача",
+    "Display Options": "Параметры отображения",
+    "Proto": "Протокол",
+    "Source IP": "Исходный IP",
+    "Destination IP": "IP назначения",
+    "Host": "Узел",
+    "Destination": "Назначение",
+    "Total": "Всего",
+    "Date range": "Период",
+    "Application": "Приложение",
+    "Connected Clients": "Подключенные клиенты",
+    "Username": "Имя пользователя",
+    "Remote IP": "Удаленный IP",
+    "Statistics": "Статистика",
+    "Service state": "Состояние службы",
+    "Keys and Certificates": "Ключи и сертификаты",
+    "Username/Password Authentication": "Авторизация по логину и паролю",
+    "Cipher Negotiation": "Согласование шифра",
+    "Negotiable ciphers": "Допустимые шифры",
+    "Legacy/fallback cipher": "Резервный шифр",
+    "Certificate Authority": "Центр сертификации (CA)",
+    "Client Certificate": "Сертификат клиента",
+    "Client Key": "Ключ клиента",
+    "Description": "Описание",
+    "Metric": "Метрика",
+    "Iface": "Интерфейс",
+    "Flags": "Флаги",
+    "Redirect to": "Перенаправить на",
+    "Local Port": "Локальный порт",
+    "Queue Discipline": "Дисциплина очереди",
+    "WAN packet overhead": "Оверхед пакетов WAN",
+    "Customize": "Настроить",
+    "Class": "Класс",
+    "Rate": "Скорость",
+    "Packet rate": "Пакетов в сек.",
+    "Generate a new certificate": "Создать новый сертификат",
+    "Additional Certificate SANs": "Дополнительные имена SAN",
+    "Accept Default Route": "Принимать маршрут по умолчанию",
+    "Show subnet totals": "Итоги по подсети",
+    "Display hostnames": "Показывать имена хостов",
+    "Display IPs with no traffic": "Показывать IP без трафика",
+    "Display advanced filter options": "Расширенные параметры фильтра",
+    "Charts": "Графики",
+    "Automatically refresh data every": "Автообновление каждые",
+    "Enable Block Notification page": "Страница уведомления о блокировке",
+    "Telecommunications Standards": "Стандарты связи",
+    "List of IPs to exclude (comma-separated):": "Исключить IP (через запятую):",
+    "List of IPs to display (comma-separated):": "Показать IP (через запятую):",
+    "R/W": "Чт/Зап",
+    "Hardware": "Оборудование",
+    "Model": "Модель",
+    "Firmware Version": "Версия прошивки",
+    "Firmware Build": "Сборка прошивки",
+    "Bootloader (CFE)": "Загрузчик (CFE)",
+    "Driver version": "Версия драйвера",
+    "Features": "Функции",
+    "CPU": "Процессор",
+    "CPU Model": "Модель процессора",
+    "CPU Frequency": "Частота процессора",
+    "CPU Load Average (1, 5, 15 mins)": "Средняя нагрузка (1, 5, 15 мин)",
+    "Memory": "Память",
+    "Free": "Свободно",
+    "Buffers": "Буферы",
+    "Cache": "Кэш",
+    "Swap": "Файл подкачки",
+    "Internal Storage": "Внутреннее хранилище",
+    "NVRAM usage": "Использование NVRAM",
+    "JFFS": "Раздел JFFS",
+    "Network": "Сеть",
+    "HW acceleration": "Аппаратное ускорение",
+    "Connections": "Соединения",
+    "Ethernet Ports": "Порты Ethernet",
+    "Wireless Clients (2.4 GHz)": "Клиенты Wi-Fi (2.4 ГГц)",
+    "Wireless Clients (5 GHz)": "Клиенты Wi-Fi (5 ГГц)",
+    "Temperatures": "Температуры",
+    "General": "Общие",
+    "System": "Система",
+    "Uptime": "Время работы",
+    "Current Time": "Текущее время",
+    "Tools - System Information": "Инструменты - Сведения о системе",
+    "Router": "Роутер",
+    "Select preset:": "Выберите профиль:",
+    "Auto refresh": "Автообновление",
+    "Show passwords": "Показать пароли",
+    "Server instance": "Экземпляр сервера",
+    "Server 1": "Сервер 1",
+    "Server 2": "Сервер 2",
+    "Client will use VPN to access": "Доступ клиентов через VPN",
+    "LAN only": "Только LAN",
+    "Internet only": "Только Интернет",
+    "Both": "LAN и Интернет",
+    "Export Current Certification": "Экспорт сертификатов",
+    "Import Original Certification": "Импорт сертификатов",
+    "Hide DHCP/RA queries": "Скрыть запросы DHCP/RA",
+    "Advertise router's IP in addition to user-specified DNS": "Передавать IP роутера вместе с указанным DNS",
+    "DNS Server 1": "DNS-сервер 1",
+    "DNS Server 2": "DNS-сервер 2",
+    "Default message log level": "Уровень журналирования",
+    "Log only messages more urgent than": "Записывать события важнее чем",
+    "Remote IP/CIDR": "Удаленный IP / маска",
+    "OpenVPN Client Settings": "Настройки клиента OpenVPN",
+    "Client control": "Управление клиентом",
+    "Select client instance": "Выбор экземпляра клиента",
+    "Automatic start at boot time": "Автозапуск при загрузке роутера",
+    "Network Settings": "Сетевые настройки",
+    "Server Address and Port": "Адрес и порт сервера",
+    "Accept DNS Configuration": "Принимать настройки DNS",
+    "Create NAT on tunnel": "Включить NAT для туннеля",
+    "Inbound Firewall": "Входящий брандмауэр",
+    "Authentication Settings": "Настройки аутентификации",
+    "Crypto Settings": "Настройки шифрования",
+    "TLS control channel security(tls-auth / tls-crypt)": "Защита канала управления TLS (tls-auth / tls-crypt)",
+    "Auth digest": "Алгоритм подписи (HMAC)",
+    "Advanced Settings": "Дополнительные настройки",
+    "TLS Renegotiation Time(in seconds, -1 for default)": "Интервал пересогласования TLS (сек., -1 по умолчанию)",
+    "Connection Retry attempts(-1 for infinite)": "Попытки переподключения (-1 без ограничений)",
+    "Verify Server Certificate": "Проверка сертификата сервера",
+    "Force Internet traffic through tunnel": "Направлять интернет-трафик через туннель",
+    "Enable UPnP IPv6 pinhole support": "Поддержка UPnP IPv6 pinhole",
+    "Enable secure UPnP mode": "Безопасный режим UPnP",
+    "UPNP: Allowed internal port range": "UPnP: разрешенный диапазон внутренних портов",
+    "UPNP: Allowed external port range": "UPnP: разрешенный диапазон внешних портов",
+    "Forward local domain queries to upstream DNS": "Пересылать локальные DNS-запросы провайдеру",
+    "Enable DNS Rebind protection": "Защита от подмены DNS (DNS Rebind)",
+    "Internet Detection": "Проверка подключения к Интернету",
+    "PPP Echo Interval": "Интервал PPP Echo",
+    "PPP Echo Max Failures": "Максимум ошибок PPP Echo",
+    "DNS Probe Max Failures": "Максимум ошибок DNS-проверки",
+    "WAN MTU": "Размер пакета WAN MTU",
+    "Manual clientid (Option 61)": "Ручной идентификатор клиента (DHCP Option 61)",
+    "Manual Vendor class (Option 60)": "Ручной класс поставщика (DHCP Option 60)",
+    "Disable LEDs": "Отключить светодиоды",
+    "Allow SSH Port Forwarding": "Разрешить переадресацию портов SSH",
+    "Allow Password Login": "Разрешить вход по паролю",
+    "Enable SSH Brute Force Protection": "Защита от подбора пароля SSH",
+    "Authorized Keys": "Авторизованные ключи SSH",
+    "WDS": "Мост WDS",
+    "Bluetooth Coexistence": "Совместимость с Bluetooth",
+    "AMPDU RTS": "Управление AMPDU RTS",
+    "Turbo QAM": "Модуляция Turbo QAM (256-QAM)",
+    "Universal Beamforming": "Универсальный Beamforming",
+    "Scheduled check for new firmware availability": "Автопроверка наличия новой прошивки",
+    "TLS control channel security": "Защита канала управления TLS",
+    "TLS control channel security (tls-auth / tls-crypt)": "Защита канала управления TLS (tls-auth / tls-crypt)",
+    "(tls-auth / tls-crypt)": "(tls-auth / tls-crypt)",
+    "TLS Renegotiation Time": "Интервал пересогласования TLS",
+    "TLS Renegotiation Time (in seconds, -1 for default)": "Интервал пересогласования TLS (сек., -1 по умолчанию)",
+    "(in seconds, -1 for default)": "(в секундах, -1 по умолчанию)",
+    "Connection Retry attempts": "Попытки переподключения",
+    "Connection Retry attempts (-1 for infinite)": "Попытки переподключения (-1 без ограничений)",
+    "(-1 for infinite)": "(-1 без ограничений)",
+    "Address:": "Адрес:",
+    "Port:": "Порт:",
+    "Edit...": "Изменить...",
+    "Block": "Блокировать",
+    "Allow": "Разрешить",
+    "Routes must be configured manually.": "Маршруты настраиваются вручную.",
+    "Before starting the service make sure you properly configure it, including the required keys, otherwise you will be unable to turn it on.": "Перед запуском службы настройте параметры и ключи, иначе подключение не запустится.",
+    "In case of problem, see the": "При возникновении проблем откройте",
+    "for any error message related to openvpn.": "для просмотра сообщений об ошибках OpenVPN.",
+    "System Log": "Системный журнал",
+    "Server is on the same subnet": "Сервер находится в той же подсети",
+    "Warning: Cannot bridge distinct subnets. Will default to routed mode.": "Внимание: невозможно объединить разные подсети в мост. Будет использован режим маршрутизации.",
+    "Local/remote endpoint addresses": "Локальный / удаленный адреса туннеля",
+    "Tunnel address/netmask": "Адрес и маска туннеля",
+    "Password": "Пароль",
+    "Log verbosity": "Подробность журнала",
+    "(0-6, default=3)": "(0-6, по умолчанию = 3)",
+    "Log verbosity (0-6, default=3)": "Подробность журнала (0-6, по умолчанию = 3)",
+    "Block routed clients if tunnel goes down": "Блокировать клиентов при обрыве туннеля (Kill Switch)",
+    "Auto select channel including channel 12, 13": "Автовыбор каналов, включая 12 и 13",
+    "DoS Protection FAQ": "Справка по защите от DoS-атак",
+    "Router settings": "Настройки роутера",
+    "Backup JFFS partition": "Резервная копия раздела JFFS",
+    "Restore JFFS partition": "Восстановление раздела JFFS",
+    "Click on this checkbox if you want to share the config file for debugging. This will remove sensitive information such as passwords and keys.": "Установите этот флажок, если нужно поделиться файлом настроек для отладки (пароли будут очищены).",
+    "You can leave the IP fields empty to allow traffic from/to any remote host.": "Можно оставить поля IP пустыми, чтобы разрешить трафик с любых удаленных адресов.",
+    "Зкспорт": "Экспорт",
+    "List of connected Wireless clients": "Список подключенных Wi-Fi клиентов",
+    "Automatically refresh list every": "Автообновление списка каждые",
+    "Display low level details": "Показать подробные параметры сигнала",
+    "Wireless 2.4 GHz is disabled.": "Модуль Wi-Fi 2.4 ГГц отключен.",
+    "Wireless 5 GHz is disabled.": "Модуль Wi-Fi 5 ГГц отключен.",
+    "Open": "Открыть",
+    "Wireless - Visible Networks": "Беспроводная сеть - Видимые сети",
+    "Band": "Диапазон",
+    "Radio": "Радиомодуль",
+    "2.4 GHz radio is disabled - cannot scan that band!": "Радиомодуль 2.4 ГГц отключен - сканирование невозможно.",
+    "5 GHz radio is disabled - cannot scan that band!": "Радиомодуль 5 ГГц отключен - сканирование невозможно.",
+    "Please to port forwarding list for USB Disk access properly on FTP service.": "Настройте переадресацию портов для корректного доступа к USB-диску по FTP.",
+    "Release prefix on exit": "Освобождать префикс IPv6 при отключении",
+    "Stateless": "Без сохранения состояния (Stateless)",
+    "Stateful": "С сохранением состояния (Stateful)",
+    "Clients": "Клиенты",
+    "Apps": "Приложения",
+    "Uninstall": "Удалить",
+    "Check update": "Проверить обновления",
+    "Wireless is setting...": "Применение настроек Wi-Fi...",
+    "Before starting the service make sure you properly configure it, including the required keys,": "Перед запуском службы настройте параметры и необходимые ключи,",
+    "otherwise you will be unable to turn it on.": "иначе подключение не сможет запуститься.",
+    "Беспроводная сеть - Visible Networks": "Беспроводная сеть - Видимые сети",
+    "JFFS Partition": "Раздел JFFS",
+    "FAQ": "Частые вопросы",
+    "Static Key": "Статический ключ",
+    "Common name:": "Общее имя (CN):",
+    "Common name": "Общее имя (CN)",
+    "Gateway:": "Шлюз:",
+    "Gateway": "Шлюз",
+    "Limit: 7999 characters per field": "Ограничение: до 7999 символов на поле",
+    "Warning: You must define a Certificate Authority.": "Внимание: необходимо задать центр сертификации (CA).",
+    "Auto Upgrade Setting": "Настройки автообновления",
+    "Instal Newer Ofiicial Firmware Automatically": "Автоматически устанавливать новую официальную прошивку",
+    "Install Newer Official Firmware Automatically": "Автоматически устанавливать новую официальную прошивку",
+    "Day To Install": "День установки",
+    "Time To Install": "Время установки",
+    "Provide your own certificate": "Указать собственный сертификат",
+    "Server Certificate": "Сертификат сервера",
+    "Installed Server Certificate": "Установленный сертификат сервера",
+    "Issued to :": "Выдан кому:",
+    "Issued to:": "Выдан кому:",
+    "Issued by :": "Кем выдан:",
+    "Issued by:": "Кем выдан:",
+    "Expires on :": "Действителен до:",
+    "Expires on:": "Действителен до:",
+    "Import your own certificate": "Импорт собственного сертификата",
+    "Private Key :": "Закрытый ключ:",
+    "Private Key:": "Закрытый ключ:",
+    "SSL Certificate :": "SSL-сертификат:",
+    "SSL Certificate:": "SSL-сертификат:",
+    "DDNS Service": "Служба DDNS",
+    "DDNS status": "Статус DDNS",
+    "Method to retrieve WAN IP": "Способ определения WAN IP",
+    "Forced update interval (in days)": "Принудительное обновление (в днях)",
+    "Webui SSL Certificate": "SSL-сертификат веб-интерфейса",
+    "Server Port": "Порт сервера",
+    "HMAC Authentication": "Проверка HMAC",
+    "Allowed Clients": "Разрешенные клиенты",
+    "Common Name(CN)": "Общее имя (CN)",
+    "Common Name (CN)": "Общее имя (CN)",
+    "Mask": "Маска",
+    "Send": "Отправить",
+    "Import Cert file": "Импорт файла сертификата",
+    "Import Key file": "Импорт файла ключа",
+    "Import Static file": "Импорт статического ключа",
+    "Static Key (Optional)": "Статический ключ (необязательно)",
+    "Certificate Revocation List (Optional)": "Список отзыва сертификатов (необязательно)",
+    "Diffile-Hellman Groups": "Группы Диффи-Хеллмана (DH)",
+    "Diffie-Hellman Groups": "Группы Диффи-Хеллмана (DH)",
+    "Encrypt Channel": "Шифровать канал",
+    "Encrypt channel": "Шифровать канал",
+    "Enable (with fallback)": "Включено (с откатом)",
+    "Bi-directional Auth": "Двусторонняя проверка",
+    "Incoming Auth (0)": "Входящая (0)",
+    "Outgoing Auth (1)": "Исходящая (1)",
+    "The IP address can be a simple IP (1.2.3.4), or use the CIDR format (1.2.3.4/24) to handle a whole subnet.": "IP-адрес можно указать одиночным (1.2.3.4) или в формате CIDR (1.2.3.4/24) для всей подсети.",
+    "Transfer ASUS DDNS name": "Перенести имя ASUS DDNS",
+    "DNS Privacy Protocol": "Протокол шифрования DNS",
+    "Hostname": "Имя узла",
+    "Pressing the reset button resets the network name (SSID) and WPA encryption key.": "Нажатие кнопки сброса возвращает заводское имя сети (SSID) и ключ шифрования WPA.",
+    "Click HERE to disable NAT Acceleration.": "Нажмите здесь, чтобы отключить аппаратное ускорение NAT.",
+    "HERE": "здесь",
+    "You can enter up to 128 static DHCP reservations.": "Можно добавить до 128 статических DHCP-записей. Поле «Имя» передается клиенту как имя хоста.",
+    "LAN Port 1": "Порт LAN 1",
+    "LAN Port 2": "Порт LAN 2",
+    "LAN Port 3": "Порт LAN 3",
+    "LAN Port 4": "Порт LAN 4",
+    "WAN Port": "Порт WAN",
+    "Sip Server": "SIP-сервер",
+    "SIP Server": "SIP-сервер",
+    "Mb/s": "Мбит/с",
+    "Kb/s": "Кбит/с",
+    "Gb/s": "Гбит/с",
+    "Facebook WiFi": "Facebook Wi-Fi",
+    "Facebok WiFi": "Facebook Wi-Fi",
+    "Quantenna Firmware": "Прошивка Quantenna (5 ГГц)",
+    "No swap configured": "Не настроен",
+    "Link State": "Состояние",
+    "Last Device Seen": "Последнее устройство",
+    "Enabled (CTF + FA)": "Активно (CTF + FA)"
+  };
+
+  var RU_OPTIONS = {
+    "Disabled": "Отключено",
+    "Relaxed": "Мягкий",
+    "Strict": "Строгий",
+    "Exclusive": "Эксклюзивный",
+    "Enable": "Включено",
+    "Yes": "Да",
+    "No": "Нет",
+    "Policy Rules": "Правила маршрутизации",
+    "Policy Rules (strict)": "Правила маршрутизации (строгий)",
+    "None": "Нет",
+    "Internal": "Внутренний",
+    "Native": "Нативный (Native)",
+    "External": "Внешний",
+    "5GHz-1": "5 ГГц-1",
+    "Кабinet": "Кабинет"
+  };
+
+  function ensureStormCssLoaded() {
+    if (document.getElementById("storm-aurora-link")) return;
+    var links = document.querySelectorAll('link[rel="stylesheet"]');
+    var isQis = /QIS_/i.test(window.location.pathname);
+    for (var i = 0; i < links.length; i++) {
+      var h = (links[i].getAttribute("href") || "").toLowerCase();
+      if (h.indexOf("storm-aurora.css") !== -1) return;
+      if (!isQis && h.indexOf("index_style.css") !== -1) return;
+    }
+    var lnk = document.createElement("link");
+    lnk.id = "storm-aurora-link";
+    lnk.rel = "stylesheet";
+    lnk.type = "text/css";
+    lnk.href = "/storm/storm-aurora.css?v=" + STORM_VERSION;
+    (document.head || document.documentElement).appendChild(lnk);
+  }
+  ensureStormCssLoaded();
+
+  function getSaved(key, fallback) {
+    try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+  }
+
+  function setSaved(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function syncChildIframesTheme(themeId, accentId, animMode) {
+    try {
+      var frames = document.querySelectorAll("iframe");
+      for (var i = 0; i < frames.length; i++) {
+        try {
+          var doc = frames[i].contentDocument || (frames[i].contentWindow && frames[i].contentWindow.document);
+          if (!doc || !doc.documentElement) continue;
+          if (themeId) doc.documentElement.setAttribute("data-storm-theme", themeId);
+          if (accentId) doc.documentElement.setAttribute("data-storm-accent", accentId);
+          if (animMode) doc.documentElement.setAttribute("data-storm-anim", animMode);
+          if (doc.body) doc.body.classList.add("storm-in-iframe");
+        } catch (ie) {}
+      }
+    } catch (e) {}
+  }
+
+  function applyTheme(themeId, accentId, animMode) {
+    var html = document.documentElement;
+    if (themeId) {
+      html.setAttribute("data-storm-theme", themeId);
+      setSaved("storm_ui_theme", themeId);
+    }
+    if (accentId) {
+      html.setAttribute("data-storm-accent", accentId);
+      setSaved("storm_ui_accent", accentId);
+    }
+    if (animMode) {
+      html.setAttribute("data-storm-anim", animMode);
+      setSaved("storm_ui_anim", animMode);
+    }
+    syncDrawerActive();
+    syncChildIframesTheme(
+      html.getAttribute("data-storm-theme"),
+      html.getAttribute("data-storm-accent"),
+      html.getAttribute("data-storm-anim")
+    );
+    if (typeof window.__STORM_REDRAW_TA_CHARTS === "function") {
+      try { window.__STORM_REDRAW_TA_CHARTS(); } catch (e) {}
+    }
+    if (typeof window.__STORM_REDRAW_TM_CHARTS === "function") {
+      try { window.__STORM_REDRAW_TM_CHARTS(); } catch (e) {}
+    }
+  }
+
+  // Apply saved theme immediately before first paint to prevent FOUC
+  applyTheme(
+    getSaved("storm_ui_theme", "midnight"),
+    getSaved("storm_ui_accent", "violet"),
+    getSaved("storm_ui_anim", "full")
+  );
+
+  function showToast(msg) {
+    var el = document.getElementById("storm-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "storm-toast";
+      el.className = "storm-toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () { el.classList.remove("show"); }, 3200);
+  }
+
+  function syncDrawerActive() {
+    var curT = document.documentElement.getAttribute("data-storm-theme") || "midnight";
+    var curA = document.documentElement.getAttribute("data-storm-accent") || "violet";
+    var curM = document.documentElement.getAttribute("data-storm-anim") || getSaved("storm_ui_anim", "full");
+    var chips = document.querySelectorAll(".storm-theme-chip");
+    for (var i = 0; i < chips.length; i++) {
+      var tActive = chips[i].getAttribute("data-theme") === curT;
+      chips[i].classList.toggle("active", tActive);
+      chips[i].setAttribute("aria-pressed", tActive ? "true" : "false");
+    }
+    var gems = document.querySelectorAll(".storm-gem");
+    for (var j = 0; j < gems.length; j++) {
+      var gActive = gems[j].getAttribute("data-accent") === curA;
+      gems[j].classList.toggle("active", gActive);
+      gems[j].setAttribute("aria-pressed", gActive ? "true" : "false");
+    }
+    var animBtns = document.querySelectorAll(".storm-anim-chip");
+    for (var k = 0; k < animBtns.length; k++) {
+      var mActive = animBtns[k].getAttribute("data-anim") === curM;
+      animBtns[k].classList.toggle("active", mActive);
+      animBtns[k].setAttribute("aria-pressed", mActive ? "true" : "false");
+    }
+  }
+
+  function setDrawerOpen(open) {
+    var d = document.getElementById("storm-theme-drawer");
+    if (!d) return;
+    d.classList.toggle("open", !!open);
+    var btn = document.getElementById("sp-theme-btn");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function buildThemeDrawer() {
+    if (IN_IFRAME || document.getElementById("storm-theme-drawer")) return;
+    var box = document.createElement("div");
+    box.id = "storm-theme-drawer";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Оформление STORM");
+
+    var html = '<div class="storm-drawer-title"><span>Оформление STORM</span>' +
+      '<button type="button" id="storm-drawer-close" aria-label="Закрыть панель тем" style="background:none;border:none;color:var(--storm-text-muted);font-size:18px;cursor:pointer;">&times;</button></div>' +
+      '<div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">9 тем оформления</div>' +
+      '<div class="storm-theme-grid">';
+    THEMES.forEach(function (t) {
+      html += '<button type="button" class="storm-theme-chip" data-theme="' + t.id + '" aria-label="Тема ' + escHtml(t.label) + '" aria-pressed="false">' + escHtml(t.label) + '</button>';
+    });
+    html += '</div><div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">13 акцентов</div><div class="storm-gem-strip storm-gem-grid">';
+    ACCENTS.forEach(function (a) {
+      html += '<button type="button" class="storm-gem" data-accent="' + a.id + '" title="' + escHtml(a.label) + '" aria-label="Акцент ' + escHtml(a.label) + '" aria-pressed="false" style="background:' + a.hex + ';"></button>';
+    });
+    html += '</div><div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">Анимации</div>' +
+      '<div class="storm-anim-row">' +
+      '<button type="button" class="storm-anim-chip" data-anim="full" aria-pressed="false">Полные</button>' +
+      '<button type="button" class="storm-anim-chip" data-anim="minimal" aria-pressed="false">Минимум</button>' +
+      '</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">' +
+      '<a href="/STORM_Center.asp" class="storm-pill">Открыть Центр STORM</a>' +
+      '<span style="font-size:10.5px;color:var(--storm-text-dim);font-family:var(--storm-mono);">' + STORM_VERSION + '</span></div>';
+
+    box.innerHTML = html;
+    document.body.appendChild(box);
+
+    document.getElementById("storm-drawer-close").addEventListener("click", function () {
+      setDrawerOpen(false);
+    });
+
+    box.addEventListener("click", function (ev) {
+      var tBtn = ev.target.closest(".storm-theme-chip");
+      if (tBtn) {
+        applyTheme(tBtn.getAttribute("data-theme"), null, null);
+        showToast("Тема: " + tBtn.textContent);
+        return;
+      }
+      var gBtn = ev.target.closest(".storm-gem");
+      if (gBtn) {
+        var aid = gBtn.getAttribute("data-accent");
+        applyTheme(null, aid, null);
+        showToast("Акцент: " + (gBtn.title || aid));
+        return;
+      }
+      var mBtn = ev.target.closest(".storm-anim-chip");
+      if (mBtn) {
+        var mid = mBtn.getAttribute("data-anim");
+        applyTheme(null, null, mid);
+        showToast("Анимации: " + (mid === "minimal" ? "минимум" : "полные"));
+      }
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && box.classList.contains("open")) {
+        setDrawerOpen(false);
+      }
+    });
+    document.addEventListener("click", function (ev) {
+      if (!box.classList.contains("open")) return;
+      if (box.contains(ev.target)) return;
+      if (ev.target.closest && (ev.target.closest("#sp-theme-btn") || ev.target.closest("#storm-float-theme-btn") || ev.target.closest(".storm-studio-compact"))) return;
+      setDrawerOpen(false);
+    });
+    syncDrawerActive();
+  }
+
+  function injectTopBar() {
+    if (IN_IFRAME) return;
+    if (document.getElementById("storm-topbar")) return;
+    if (/(Main_Login|Main_Password|Logout|Nologin|Restarting|Updating|Uploading|error_page|offline)/i.test(window.location.pathname)) {
+      injectFloatingThemeBtn();
+      return;
+    }
+    var bar = document.createElement("div");
+    bar.id = "storm-topbar";
+    bar.innerHTML =
+      '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="Центр управления STORM ASUS RT-87U">' +
+        '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
+        '<div class="storm-brand-text">' +
+          '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
+          '<span class="storm-brand-sub">ПРОШИВКА ' + STORM_VERSION + '</span>' +
+        '</div>' +
+      '</a>' +
+      '<div class="storm-pills">' +
+        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-cpu" title="Температура процессора Broadcom BCM4709"><span class="storm-dot" id="sd-cpu"></span>ЦП --°C</a>' +
+        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w24" title="Температура модуля 2.4 ГГц"><span class="storm-dot" id="sd-w24"></span>2.4 ГГц --°C</a>' +
+        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w5" title="Температура модуля 5 ГГц Quantenna"><span class="storm-dot" id="sd-w5"></span>5 ГГц --°C</a>' +
+        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-clk" title="Частота процессора">1200 МГц</a>' +
+        '<a class="storm-pill" href="/Advanced_WANPort_Content.asp" id="sp-wan" title="Состояние Двойного WAN"><span class="storm-dot" id="sd-wan"></span>СЕТЬ</a>' +
+        '<button type="button" class="storm-pill" id="sp-theme-btn" title="Темы и акценты оформления">Темы</button>' +
+        '<button type="button" class="storm-pill" id="sp-reboot-btn" title="Перезагрузить роутер">Перезагрузка</button>' +
+        '<button type="button" class="storm-pill" id="sp-logout-btn" title="Выйти из панели управления">Выход</button>' +
+      '</div>';
+
+    document.body.insertBefore(bar, document.body.firstChild);
+    buildThemeDrawer();
+    var themeBtn = document.getElementById("sp-theme-btn");
+    themeBtn.setAttribute("aria-expanded", "false");
+    themeBtn.setAttribute("aria-controls", "storm-theme-drawer");
+    themeBtn.addEventListener("click", function () {
+      var d = document.getElementById("storm-theme-drawer");
+      if (d) setDrawerOpen(!d.classList.contains("open"));
+    });
+    document.getElementById("sp-reboot-btn").addEventListener("click", function () {
+      if (typeof window.reboot === "function") window.reboot();
+    });
+    document.getElementById("sp-logout-btn").addEventListener("click", function () {
+      if (typeof window.logout === "function") window.logout();
+      else window.location.href = "/Logout.asp";
+    });
+  }
+
+  function neutralizeLegacyOffsets() {
+    if (IN_IFRAME) return;
+    var nodes = [];
+    var mm = document.getElementById("mainMenu");
+    if (mm && mm.firstElementChild) nodes.push(mm.firstElementChild);
+    var tm = document.getElementById("tabMenu");
+    if (tm && tm.parentNode && tm.parentNode.tagName === "DIV") nodes.push(tm.parentNode);
+    var nm = document.getElementById("NM_shift");
+    if (nm) nodes.push(nm);
+    var ft = document.getElementById("footer");
+    if (ft && ft.firstElementChild) nodes.push(ft.firstElementChild);
+    var divs = document.querySelectorAll('table.content td > div');
+    for (var d = 0; d < divs.length; d++) nodes.push(divs[d]);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || !el.style) continue;
+      if (el.style.marginTop && parseFloat(el.style.marginTop) < 0) {
+        el.style.marginTop = "0px";
+      }
+      if (el.parentNode && el.parentNode.id === "footer" && el.style.marginLeft) {
+        el.style.marginLeft = "auto";
+        el.style.marginRight = "auto";
+      }
+    }
+  }
+
+  function syncOneSwitch(container) {
+    if (!container) return;
+    var img = container.querySelector("img.iphone_switch");
+    if (!img) return;
+    container.setAttribute("data-storm-sw", "1");
+    var bp = img.style.backgroundPosition || "";
+    var isOff = bp.indexOf("-37") !== -1 || bp.indexOf("-38") !== -1 || bp.indexOf("-40") !== -1;
+    var src = (img.getAttribute("src") || "").toLowerCase();
+    if (src.indexOf("_off") !== -1) isOff = true;
+    container.setAttribute("data-storm-on", isOff ? "0" : "1");
+    if (!img.getAttribute("data-storm-obs") && typeof MutationObserver !== "undefined") {
+      img.setAttribute("data-storm-obs", "1");
+      var obs = new MutationObserver(function () { syncOneSwitch(container); });
+      obs.observe(img, { attributes: true, attributeFilter: ["style", "src"] });
+      switchObservers.push(obs);
+    }
+  }
+
+  function upgradeSwitches() {
+    var list = document.querySelectorAll(".iphone_switch_container");
+    for (var i = 0; i < list.length; i++) {
+      syncOneSwitch(list[i]);
+    }
+  }
+
+  function localizeDynamicSysinfo() {
+    var swap = document.getElementById("mem_swap_td");
+    var tblC = document.getElementById("tableContainer");
+    if (!swap && !tblC) return;
+    if (swap) {
+      var swEls = swap.querySelectorAll("span");
+      if (swEls.length) {
+        for (var i = 0; i < swEls.length; i++) {
+          var st = (swEls[i].textContent || "").trim();
+          if (RU_LABELS[st]) swEls[i].textContent = RU_LABELS[st];
+        }
+      } else {
+        var st0 = (swap.textContent || "").trim();
+        if (RU_LABELS[st0]) swap.textContent = RU_LABELS[st0];
+      }
+    }
+    if (tblC) {
+      var cells = tblC.querySelectorAll("th, td");
+      for (var j = 0; j < cells.length; j++) {
+        if (cells[j].children && cells[j].children.length > 0) continue;
+        var ct = (cells[j].textContent || "").trim();
+        if (RU_LABELS[ct]) cells[j].textContent = RU_LABELS[ct];
+      }
+    }
+  }
+
+  function localizeLegacyUi() {
+    // 1. Buttons & submit inputs
+    var btns = document.querySelectorAll('input[type="button"], input[type="submit"], button');
+    for (var b = 0; b < btns.length; b++) {
+      var bt = btns[b];
+      if (bt.tagName === "INPUT") {
+        var bv = (bt.value || "").trim();
+        if (RU_LABELS[bv]) bt.value = RU_LABELS[bv];
+      } else if (!bt.children || bt.children.length === 0) {
+        var btxt = (bt.textContent || "").trim();
+        if (RU_LABELS[btxt]) bt.textContent = RU_LABELS[btxt];
+      }
+    }
+
+    // 2. Sidebar items, top tabs, page titles, form headers, labels, descriptions, cells, and options
+    var targets = document.querySelectorAll(
+      "#mainMenu .menu_Desc, #tabMenu .tab span, #tabMenu .tabClicked span, " +
+      ".formfonttitle, .formfontdesc, p.formfontcontent, .formfontdesc p, .formfontdesc li, .formfontdesc div, .formfontdesc span, #fw_note3, .Quick_Setup_title, label, " +
+      ".FormTable thead td, .FormTable th, .FormTable th a, .FormTable th i, .FormTable th div, .FormTable th span, " +
+      ".FormTable td, .FormTable td span, .FormTable td a, .FormTable td div, " +
+      ".FormTable_table thead td, .FormTable_table th, .FormTable_table td, " +
+      ".tableApi_table th, .tableApi_table td, .addRuleText, .pureText, .actionButtonOK, .actionButtonCancel, " +
+      ".FormTable_NWM th, .FormTable_NWM td, .QIS_survey th, .QIS_survey td, #aplist_table th, #aplist_table td, " +
+      ".DescTable th, .DescTable td, .app_table th, .app_table td, .router_table th, .router_table td, div.static-text, " +
+      "a.hyperlink, a.hintstyle, span.hintstyle, .hintstyle, a#faq, [id^=\"faq\"], #acs_ch13_checkbox, " +
+      "#divSwitchMenu div, #switch_menu div, .block_filter, .block_filter_pressed, " +
+      "select option, #span0, #span1, #span2, #span3, #mali_time, #vp_time, #infected_time, #sig_update_date, #system_time, #buildinfo"
+    );
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      if (el.children && el.children.length > 0 && el.tagName !== "OPTION") {
+        var normFull = (el.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
+        if (el.id === "fw_note3" || (normFull.indexOf("Get the latest firmware version") === 0 && normFull.indexOf("download site") !== -1)) {
+          el.textContent = "Актуальные сборки STORM ASUS RT-87U проверяются локально перед установкой.";
+          continue;
+        }
+        if (normFull.indexOf("Click on this checkbox if you want to share the config file for debugging.") === 0) {
+          el.textContent = "Установите этот флажок, если нужно поделиться файлом настроек для отладки (пароли будут очищены).";
+          continue;
+        }
+        if (normFull.indexOf("You can enter up to 128 static DHCP reservations.") === 0) {
+          el.textContent = "Можно добавить до 128 статических DHCP-записей. Поле «Имя» передается клиенту как имя хоста.";
+          continue;
+        }
+        if (/Click (?:HERE|здесь) to disable NAT Acceleration\./.test(normFull)) {
+          var hereLink = el.querySelector("a");
+          if (hereLink) {
+            hereLink.textContent = "здесь";
+            for (var hn = 0; hn < el.childNodes.length; hn++) {
+              var hnd = el.childNodes[hn];
+              if (hnd.nodeType === 3) {
+                var hval = hnd.nodeValue || "";
+                if (/\bClick\s*$/.test(hval)) hnd.nodeValue = hval.replace(/\bClick\s*$/, "Нажмите ");
+                else if (/^\s*to disable NAT Acceleration\./.test(hval)) hnd.nodeValue = hval.replace(/^\s*to disable NAT Acceleration\./, ", чтобы отключить аппаратное ускорение NAT.");
+              }
+            }
+          } else {
+            el.textContent = normFull.replace("Click HERE to disable NAT Acceleration.", "Нажмите здесь, чтобы отключить аппаратное ускорение NAT.");
+          }
+          continue;
+        }
+        // Check normalized full text if element contains only passive formatting tags (<br>, <i>)
+        var onlyFmt = true;
+        for (var c = 0; c < el.children.length; c++) {
+          var ct = el.children[c].tagName;
+          if (ct !== "BR" && ct !== "I" && ct !== "B") { onlyFmt = false; break; }
+        }
+        if (onlyFmt) {
+          if (RU_LABELS[normFull]) {
+            el.textContent = RU_LABELS[normFull];
+            continue;
+          }
+        }
+        // Localize direct text nodes (e.g. radio labels Block/Allow, checkbox text, mixed <p><a> text)
+        for (var n = 0; n < el.childNodes.length; n++) {
+          var nd = el.childNodes[n];
+          if (nd.nodeType === 3) {
+            var rawVal = nd.nodeValue || "";
+            var nt = rawVal.replace(/[\s\u00a0]+/g, " ").trim();
+            if (RU_LABELS[nt]) {
+              var lead = /^[\s\u00a0]/.test(rawVal) ? " " : "";
+              var trail = /[\s\u00a0]$/.test(rawVal) ? " " : "";
+              nd.nodeValue = lead + RU_LABELS[nt] + trail;
+            } else if (/^ex:/i.test(nt)) {
+              nd.nodeValue = rawVal.replace(/^([\s\u00a0]*)ex:/i, "$1пример:");
+            }
+          }
+        }
+        continue;
+      }
+      var txt = (el.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
+      if (el.tagName === "OPTION" && el.parentNode && el.parentNode.id === "traffic_option" && el.value === "both") {
+        el.textContent = "Весь трафик";
+      } else if (el.tagName === "OPTION" && (RU_OPTIONS[txt] || RU_LABELS[txt])) {
+        el.textContent = RU_OPTIONS[txt] || RU_LABELS[txt];
+      } else if (el.id === "fw_note3" || (txt.indexOf("Get the latest firmware version") === 0 && txt.indexOf("download site") !== -1)) {
+        el.textContent = "Актуальные сборки STORM ASUS RT-87U проверяются локально перед установкой.";
+      } else if (txt.indexOf("Click on this checkbox if you want to share the config file for debugging.") === 0) {
+        el.textContent = "Установите этот флажок, если нужно поделиться файлом настроек для отладки (пароли будут очищены).";
+      } else if (txt.indexOf("You can enter up to 128 static DHCP reservations.") === 0) {
+        el.textContent = "Можно добавить до 128 статических DHCP-записей. Поле «Имя» передается клиенту как имя хоста.";
+      } else if (RU_LABELS[txt]) {
+        el.textContent = RU_LABELS[txt];
+      } else if (/^ex:/i.test(txt)) {
+        el.textContent = txt.replace(/^ex:/i, "пример:");
+      } else if (txt.indexOf("Rules for routing client traffic through the tunnel") === 0) {
+        el.textContent = txt.replace("Rules for routing client traffic through the tunnel", "Правила маршрутизации клиентов через туннель");
+      } else if (txt.indexOf("Since ") === 0) {
+        el.textContent = normalizeDateTimeText("С " + txt.slice(6));
+      } else if (/\s+FAQ$/i.test(txt)) {
+        el.textContent = txt.replace(/\s+FAQ$/i, " (Частые вопросы)");
+      }
+    }
+
+    // 2b. Normalize date/time widgets and targeted table cells to dd.MM.yyyy / dd.MM.yyyy HH:mm
+    var dtIds = ["mali_time", "vp_time", "infected_time", "sig_update_date", "system_time", "buildinfo"];
+    for (var ti = 0; ti < dtIds.length; ti++) {
+      var dtEl = document.getElementById(dtIds[ti]);
+      if (!dtEl) continue;
+      if (dtEl.tagName === "INPUT" || dtEl.tagName === "TEXTAREA") {
+        var oldVal = dtEl.value || "";
+        var newVal = normalizeDateTimeText(oldVal);
+        if (newVal !== oldVal) dtEl.value = newVal;
+      } else if (!dtEl.children || dtEl.children.length === 0) {
+        var oldTxt = dtEl.textContent || "";
+        var newTxt = normalizeDateTimeText(oldTxt);
+        if (newTxt !== oldTxt) dtEl.textContent = newTxt;
+      } else {
+        for (var dn2 = 0; dn2 < dtEl.childNodes.length; dn2++) {
+          var nd2 = dtEl.childNodes[dn2];
+          if (nd2.nodeType === 3) {
+            var ov = nd2.nodeValue || "";
+            var nv = normalizeDateTimeText(ov);
+            if (nv !== ov) nd2.nodeValue = nv;
+          }
+        }
+      }
+    }
+    var curPath = window.location.pathname || "";
+    if (/Tools_Sysinfo\.asp/i.test(curPath) || /AdaptiveQoS_WebHistory\.asp/i.test(curPath)) {
+      var dtCellSel = /AdaptiveQoS_WebHistory\.asp/i.test(curPath)
+        ? "#log_table td"
+        : ".FormTable td, .tableApi_table td";
+      var dtCells = document.querySelectorAll(dtCellSel);
+      for (var ci = 0; ci < dtCells.length; ci++) {
+        var cell = dtCells[ci];
+        if (cell.children && cell.children.length > 0) continue;
+        var cid = cell.id || "";
+        if (cid && /^(?:fwver|hwaccel|conn_td|nvram_td|jffs_td|mem_|cpu_|boot_|wlc_|temp_td|model_id)/.test(cid)) continue;
+        var cTxt = (cell.textContent || "").replace(/\u00a0/g, " ").trim();
+        if (!looksLikeDateCandidate(cTxt)) continue;
+        var cNorm = normalizeDateTimeText(cTxt);
+        if (cNorm !== cTxt) cell.textContent = cNorm;
+      }
+    }
+
+    // 3. Standalone divs with exact short labels (e.g. Main_LogStatus Auto refresh)
+    var divs = document.querySelectorAll("div");
+    for (var d = 0; d < divs.length; d++) {
+      var dv = divs[d];
+      if (dv.children && dv.children.length > 0) {
+        for (var dn = 0; dn < dv.childNodes.length; dn++) {
+          if (dv.childNodes[dn].nodeType === 3) {
+            var dt = (dv.childNodes[dn].nodeValue || "").trim();
+            if (dt === "Auto refresh") dv.childNodes[dn].nodeValue = " Автообновление";
+          }
+        }
+      }
+    }
+
+    // Replace old flat blue Guest Network icon with colorful 3D Emerald-Cyan SVG medallion
+    var gImg = document.getElementById("guest_image");
+    if (gImg && !gImg.getAttribute("data-storm-guest")) {
+      gImg.setAttribute("data-storm-guest", "1");
+      var gWrap = document.createElement("div");
+      gWrap.className = "storm-nm-medallion storm-nm-clients";
+      gWrap.style.margin = "0 auto";
+      gWrap.innerHTML =
+        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
+          '<defs><linearGradient id="gnG" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>' +
+          '<rect x="4" y="4" width="40" height="40" rx="14" fill="url(#gnG)"/>' +
+          '<circle cx="19" cy="18" r="4.5" fill="#ffffff"/>' +
+          '<circle cx="30" cy="19.5" r="3.5" fill="#ffffff" fill-opacity="0.82"/>' +
+          '<path d="M10.5 34c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="#ffffff" stroke-opacity="0.82" stroke-width="2.3" stroke-linecap="round"/>' +
+        '</svg>';
+      gImg.parentNode.replaceChild(gWrap, gImg);
+    }
+
+    upgradeSwitches();
+    localizeDynamicSysinfo();
+
+    // 2. Replace outdated 2019 ASUSTeK footer with clean STORM footer (preserving hidden #app_link_table if present)
+    if (!IN_IFRAME) {
+      var ft = document.getElementById("footer");
+      if (ft && !ft.querySelector(".storm-footer-bar")) {
+        var appTbl = document.getElementById("app_link_table");
+        ft.innerHTML =
+          '<div class="storm-footer-bar">' +
+            '<span>STORM ASUS RT-87U</span>' +
+            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span>Прошивка ' + STORM_VERSION + '</span>' +
+            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span>STORM OS</span>' +
+            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span>Драйверы 382.52545</span>' +
+          '</div>';
+        if (appTbl) {
+          appTbl.style.display = "none";
+          ft.appendChild(appTbl);
+        }
+      }
+    }
+  }
+
+  function initScrollTopBtn() {
+    if (IN_IFRAME || document.getElementById("storm-scroll-top")) return;
+    if (/Main_Login\.asp/i.test(window.location.pathname)) return;
+    var btn = document.createElement("button");
+    btn.id = "storm-scroll-top";
+    btn.type = "button";
+    btn.title = "Наверх";
+    btn.innerHTML = "&#8593;";
+    btn.addEventListener("click", function () {
+      var anim = document.documentElement.getAttribute("data-storm-anim");
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: (anim === "minimal" || reduced) ? "auto" : "smooth" });
+    });
+    document.body.appendChild(btn);
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        btn.classList.toggle("visible", (window.scrollY || document.documentElement.scrollTop || 0) > 300);
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+
+  function enhanceSidebarIcons() {
+    if (IN_IFRAME) return;
+    withDomObsPaused(function () {
+    neutralizeLegacyOffsets();
+    localizeLegacyUi();
+    var menu = document.getElementById("mainMenu");
+    if (!menu) return;
+
+    var hasNativeStorm = !!menu.querySelector(".menu_StormCenter, #STORM_Center_menu, #menu_StormCenter");
+    var injected = document.getElementById("storm_center_menu_entry");
+    if (hasNativeStorm && injected && injected.parentNode) {
+      injected.parentNode.removeChild(injected);
+    }
+
+    if (!hasNativeStorm && !document.getElementById("storm_center_menu_entry")) {
+      var firstItem = menu.querySelector(".menu, .menuClicked, .menu_clicked");
+      if (firstItem && firstItem.parentNode) {
+        var entry = document.createElement("div");
+        entry.id = "storm_center_menu_entry";
+        var isActive = /STORM_Center\.asp/i.test(window.location.pathname);
+        entry.className = isActive ? "menu menuClicked" : "menu";
+        entry.style.cursor = "pointer";
+        entry.innerHTML =
+          '<table style="width:100%;border-collapse:collapse;"><tr>' +
+          '<td style="width:28px;padding:0;">' + renderIconSvg("menu_StormCenter") + '</td>' +
+          '<td class="menu_Desc" style="font-weight:800;">Центр STORM</td>' +
+          '</tr></table>';
+        entry.addEventListener("click", function () { window.location.href = "/STORM_Center.asp"; });
+        firstItem.parentNode.insertBefore(entry, firstItem);
+      }
+    }
+
+    var rows = menu.querySelectorAll(".menu, .menuClicked, .menu_clicked");
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.id === "storm_center_menu_entry") continue;
+      var icoCell = r.querySelector(".menu_Icon, .QIS_icon");
+      var matchedKey = null;
+
+      if (icoCell && icoCell.className) {
+        var classes = icoCell.className.split(/\s+/);
+        for (var c = 0; c < classes.length; c++) {
+          if (MENU_ICONS[classes[c]]) {
+            matchedKey = classes[c];
+            break;
+          }
+        }
+      }
+
+      if (!matchedKey) {
+        if (r.id && MENU_ICONS[r.id]) {
+          matchedKey = r.id;
+        } else {
+          var sig = (r.id || "") + " " + (r.getAttribute("title") || "") + " " +
+                    (r.getAttribute("onclick") || "") + " " + (r.innerHTML || "");
+          if (/STORM_Center/i.test(sig)) matchedKey = "menu_StormCenter";
+          else if (/QIS_wizard/i.test(sig)) matchedKey = "menu_QIS";
+          else if (/index_menu|index\.asp|Network|menu_Index/i.test(sig)) matchedKey = "menu_Index";
+          else if (/Guest_network/i.test(sig)) matchedKey = "menu_GuestNetwork";
+          else if (/AiProtection/i.test(sig)) matchedKey = "menu_AiProtection";
+          else if (/QoS/i.test(sig)) matchedKey = "menu_QoS";
+          else if (/TrafficAnalyzer/i.test(sig)) matchedKey = "menu_TrafficAnalyzer";
+          else if (/APP_Installation|aidisk/i.test(sig)) matchedKey = "menu_APP";
+          else if (/cloud_main/i.test(sig)) matchedKey = "menu_AiCloud";
+          else if (/Wireless/i.test(sig)) matchedKey = "menu_Wireless";
+          else if (/LAN_Content/i.test(sig)) matchedKey = "menu_LAN";
+          else if (/WAN_Content|WANPort/i.test(sig)) matchedKey = "menu_WAN";
+          else if (/IPv6/i.test(sig)) matchedKey = "menu_IPv6";
+          else if (/VPN/i.test(sig)) matchedKey = "menu_VPN";
+          else if (/Firewall/i.test(sig)) matchedKey = "menu_Firewall";
+          else if (/System_Content|OperationMode/i.test(sig)) matchedKey = "menu_Administration";
+          else if (/LogStatus/i.test(sig)) matchedKey = "menu_Syslog";
+          else if (/Analysis|Netstat/i.test(sig)) matchedKey = "menu_NetTools";
+          else if (/Tools_Sysinfo/i.test(sig)) matchedKey = "menu_Tools";
+        }
+      }
+      if (!matchedKey) continue;
+      if (icoCell && !icoCell.getAttribute("data-storm-svg")) {
+        icoCell.setAttribute("data-storm-svg", "1");
+        icoCell.style.backgroundImage = "none";
+        icoCell.innerHTML = renderIconSvg(matchedKey);
+      }
+    }
+    });
+  }
+
+  function renderIconSvg(key) {
+    var spec = MENU_ICONS[key] || MENU_ICONS["menu_StormCenter"];
+    return '<span class="storm-nav-ico" style="background:' + spec.bg + ';">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff" aria-hidden="true">' +
+      '<path d="' + spec.path + '"/></svg></span>';
+  }
+
+  /* ==========================================================================
+   * Modern Colorful Network Map Overhaul (index.asp)
+   * Replaces legacy 2013 grey bitmap icons, red-X connectors, and stale text
+   * with luminous 3D glass vector art & live /storm_api.asp telemetry.
+   * ========================================================================== */
+  var NM_SVGS = {
+    wan1:
+      '<div class="storm-nm-medallion storm-nm-wan1">' +
+        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
+          '<defs>' +
+            '<linearGradient id="nmBg1" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>' +
+            '<radialGradient id="nmHi1" cx="32%" cy="26%" r="65%"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.75"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></radialGradient>' +
+          '</defs>' +
+          '<circle cx="24" cy="24" r="19" fill="url(#nmBg1)"/>' +
+          '<circle cx="24" cy="24" r="19" fill="url(#nmHi1)"/>' +
+          '<ellipse cx="24" cy="24" rx="9" ry="18.5" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.8"/>' +
+          '<path d="M6.5 18h35M6.5 30h35M24 5.5v37" stroke="#ffffff" stroke-opacity="0.78" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<circle cx="38" cy="11" r="5" fill="#10b981" stroke="#0f172a" stroke-width="2"/>' +
+        '</svg>' +
+      '</div>',
+    wan2:
+      '<div class="storm-nm-medallion storm-nm-wan2">' +
+        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
+          '<defs>' +
+            '<linearGradient id="nmBg2" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#ec4899"/></linearGradient>' +
+            '<radialGradient id="nmHi2" cx="32%" cy="24%" r="65%"><stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.7"/><stop offset="100%" stop-color="#9333ea" stop-opacity="0"/></radialGradient>' +
+          '</defs>' +
+          '<circle cx="24" cy="24" r="19" fill="url(#nmBg2)"/>' +
+          '<circle cx="24" cy="24" r="19" fill="url(#nmHi2)"/>' +
+          '<path d="M12.5 21a16.5 16.5 0 0123 0" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M16.5 26.5a11 11 0 0115 0" stroke="#ffffff" stroke-opacity="0.9" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M20.5 31.5a5.5 5.5 0 017 0" stroke="#ffffff" stroke-opacity="0.95" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="24" cy="35" r="2.8" fill="#ffffff"/>' +
+          '<circle cx="38" cy="11" r="5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>' +
+        '</svg>' +
+      '</div>',
+    router:
+      '<div class="storm-nm-medallion storm-nm-router">' +
+        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:56px;height:56px;border-radius:14px;display:block;box-shadow:0 6px 20px rgba(139,92,246,0.5);">' +
+      '</div>',
+    clients:
+      '<div class="storm-nm-medallion storm-nm-clients">' +
+        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
+          '<defs>' +
+            '<linearGradient id="nmBg3" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient>' +
+          '</defs>' +
+          '<rect x="4" y="4" width="40" height="40" rx="14" fill="url(#nmBg3)"/>' +
+          '<rect x="9" y="12" width="21" height="14" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2"/>' +
+          '<path d="M7 29.5h25" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<rect x="27" y="18" width="12" height="19" rx="2.5" fill="#0f172a" fill-opacity="0.35" stroke="#ffffff" stroke-width="2"/>' +
+          '<circle cx="33" cy="33.5" r="1.4" fill="#ffffff"/>' +
+        '</svg>' +
+      '</div>',
+    shield:
+      '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;margin-left:5px;" fill="none">' +
+        '<path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="url(#shG)" stroke="#34d399" stroke-width="1.3"/>' +
+        '<defs><linearGradient id="shG" x1="4" y1="2" x2="20" y2="22"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>' +
+        '<path d="M8.5 12l2.3 2.3 4.8-4.8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>'
+  };
+
+  function makeConnectorHtml(online) {
+    var cls = online ? "storm-nm-link online" : "storm-nm-link offline";
+    return '<div class="' + cls + '"><span class="storm-nm-link-bar"></span><span class="storm-nm-link-dot"></span><span class="storm-nm-link-bar"></span></div>';
+  }
+
+  function enhanceNetworkMap(data) {
+    if (IN_IFRAME) return;
+    var nm = document.getElementById("NM_table");
+    if (!nm) return;
+    if (data) lastNetData = data;
+
+    withDomObsPaused(function () {
+      function mountIcon(id, html) {
+        var el = document.getElementById(id);
+        if (!el || el.getAttribute("data-storm-nm")) return;
+        el.setAttribute("data-storm-nm", "1");
+        el.style.backgroundImage = "none";
+        el.style.background = "transparent";
+        el.style.width = "auto";
+        el.style.height = "auto";
+        el.innerHTML = html;
+      }
+
+      mountIcon("iconInternet_primary", NM_SVGS.wan1);
+      mountIcon("iconInternet", NM_SVGS.wan1);
+      mountIcon("iconInternet_secondary", NM_SVGS.wan2);
+      mountIcon("iconRouter", NM_SVGS.router);
+      mountIcon("iconClient", NM_SVGS.clients);
+
+      // Replace old grey bitmap padlock with modern green-cyan shield SVG
+      var lockImg = document.getElementById("iflock");
+      if (lockImg && !lockImg.getAttribute("data-storm-lock")) {
+        lockImg.setAttribute("data-storm-lock", "1");
+        lockImg.style.display = "none";
+        var sh = document.createElement("span");
+        sh.id = "storm_nm_shield";
+        sh.innerHTML = NM_SVGS.shield;
+        lockImg.parentNode.insertBefore(sh, lockImg.nextSibling);
+      }
+
+      // Add modern hardware summary under security level in Router card
+      var secBox = document.getElementById("wlSecurityContext");
+      if (secBox && !document.getElementById("storm_nm_hw_meta")) {
+        var meta = document.createElement("div");
+        meta.id = "storm_nm_hw_meta";
+        meta.className = "storm-nm-hw-meta";
+        meta.innerHTML =
+          '<div class="storm-nm-hw-title">STORM ASUS RT-87U</div>' +
+          '<div class="storm-nm-hw-tags">' +
+            '<span class="storm-nm-tag" id="nm_hw_clk">1200 МГц</span>' +
+            '<span class="storm-nm-tag ok" id="nm_hw_wifi">2.4 + 5 ГГц</span>' +
+          '</div>';
+        secBox.appendChild(meta);
+      }
+
+      // Modernize vertical line between Router and Clients
+      var line3Td = document.getElementById("line3_td");
+      if (line3Td && !line3Td.getAttribute("data-storm-line")) {
+        line3Td.setAttribute("data-storm-line", "1");
+        var oldImg = document.getElementById("line3_img");
+        if (oldImg) oldImg.style.display = "none";
+        var l3 = document.createElement("div");
+        l3.innerHTML = makeConnectorHtml(true);
+        line3Td.appendChild(l3);
+      }
+
+      // Modernize WAN titles (only mutate when changed)
+      var t1 = document.getElementById("first_wan_title");
+      if (t1 && t1.textContent !== "Основной WAN") t1.textContent = "Основной WAN";
+      var t2 = document.getElementById("second_wan_title");
+      if (t2 && t2.textContent !== "Вторичный WAN / 4G") t2.textContent = "Вторичный WAN / 4G";
+
+      // Live data from /storm_api.asp
+      var d = data || lastNetData || window.__STORM_LAST_DATA;
+      if (d) {
+        var t = d.telemetry || {};
+        var dw = d.dualwan || {};
+        var w0 = dw.wan0 || {};
+        var w1 = dw.wan1 || {};
+
+        var pOn = !!w0.online;
+        var sOn = !!(dw.dualwan_enabled && w1.online);
+
+        var pLine = document.getElementById("primary_line");
+        if (pLine && pLine.dataset.stormSig !== (pOn ? "1" : "0")) {
+          pLine.dataset.stormSig = pOn ? "1" : "0";
+          pLine.style.backgroundImage = "none";
+          pLine.innerHTML = makeConnectorHtml(pOn);
+        }
+        var sLine = document.getElementById("secondary_line");
+        if (sLine && sLine.dataset.stormSig !== (sOn ? "1" : "0")) {
+          sLine.dataset.stormSig = sOn ? "1" : "0";
+          sLine.style.backgroundImage = "none";
+          sLine.innerHTML = makeConnectorHtml(sOn);
+        }
+        var swLine = document.getElementById("single_wan");
+        if (swLine && swLine.dataset.stormSig !== (pOn ? "1" : "0")) {
+          swLine.dataset.stormSig = pOn ? "1" : "0";
+          swLine.style.backgroundImage = "none";
+          swLine.innerHTML = makeConnectorHtml(pOn);
+        }
+
+        var pStat = document.getElementById("primary_status");
+        if (pStat) {
+          if (pStat.style.display !== "none") pStat.style.display = "none";
+          var pBox = document.getElementById("storm_nm_pstat");
+          if (!pBox) {
+            pBox = document.createElement("div");
+            pBox.id = "storm_nm_pstat";
+            pStat.parentNode.appendChild(pBox);
+          }
+          var pRtt = Number(w0.rtt_ms) || 0;
+          var pIp = String(w0.ip || "");
+          var pSig = (pOn ? "1" : "0") + "|" + pRtt + "|" + pIp;
+          if (pBox.dataset.stormSig !== pSig) {
+            pBox.dataset.stormSig = pSig;
+            if (pOn) {
+              pBox.innerHTML =
+                '<span class="storm-nm-stat ok">В сети · ' + pRtt + ' мс</span>' +
+                '<div class="storm-nm-ip">' + escHtml(pIp) + '</div>';
+            } else {
+              pBox.innerHTML = '<span class="storm-nm-stat off">Нет связи</span>';
+            }
+          }
+        }
+
+        var sStat = document.getElementById("secondary_status");
+        if (sStat) {
+          if (sStat.style.display !== "none") sStat.style.display = "none";
+          var sBox = document.getElementById("storm_nm_sstat");
+          if (!sBox) {
+            sBox = document.createElement("div");
+            sBox.id = "storm_nm_sstat";
+            sStat.parentNode.appendChild(sBox);
+          }
+          var sState = dw.dualwan_enabled ? (w1.online ? "1" : "W") : "0";
+          var sRtt = Number(w1.rtt_ms) || 0;
+          var sIp = String(w1.ip || "");
+          var sSig = sState + "|" + sRtt + "|" + sIp;
+          if (sBox.dataset.stormSig !== sSig) {
+            sBox.dataset.stormSig = sSig;
+            if (sState === "1") {
+              sBox.innerHTML =
+                '<span class="storm-nm-stat ok">В сети · ' + sRtt + ' мс</span>' +
+                '<div class="storm-nm-ip">' + escHtml(sIp) + '</div>';
+            } else if (sState === "W") {
+              sBox.innerHTML = '<span class="storm-nm-stat warn">Ожидание 4G</span>';
+            } else {
+              sBox.innerHTML = '<span class="storm-nm-stat off">Отключен</span>';
+            }
+          }
+        }
+
+        var clkBadge = document.getElementById("nm_hw_clk");
+        if (clkBadge && t.clkfreq) {
+          var clkTxt = (String(t.clkfreq).split(",")[0] || "1200") + " МГц";
+          if (clkBadge.textContent !== clkTxt) clkBadge.textContent = clkTxt;
+        }
+      }
+
+      // Live Clients count badge (updates dynamically from router state or telemetry, never fake 12)
+      var cNum = document.getElementById("clientNumber");
+      if (cNum) {
+        var cnt = 0;
+        if (typeof window.monoClient !== "undefined" && !isNaN(parseInt(window.monoClient, 10)) && parseInt(window.monoClient, 10) > 0) {
+          cnt = parseInt(window.monoClient, 10);
+        } else if (d && Array.isArray(d.clients) && d.clients.length > 0) {
+          cnt = d.clients.length;
+        } else {
+          var curTxt = parseInt((cNum.textContent || "").replace(/[^0-9]/g, ""), 10);
+          if (!isNaN(curTxt) && curTxt > 0) cnt = curTxt;
+        }
+        var cSig = String(cnt);
+        if (cNum.dataset.stormSig !== cSig) {
+          cNum.dataset.stormSig = cSig;
+          var numEl = cNum.querySelector(".storm-nm-clients-num");
+          if (!numEl) {
+            cNum.innerHTML = '<div class="storm-nm-clients-lbl">Устройства в сети</div><div class="storm-nm-clients-num">' + cnt + '</div>';
+          } else {
+            numEl.textContent = cSig;
+          }
+        }
+      }
+    });
+  }
+
+  /* ==========================================================================
+   * Modern Live System Monitor inside router_status.asp iframe
+   * Replaces 1998 black-and-green CRT oscilloscope boxes with vibrant live
+   * gradient CPU/RAM bars, Bezier SVG chart, and 3-sensor thermal readout.
+   * ========================================================================== */
+  function fmtUptimeRu(sec) {
+    var s = parseInt(sec, 10) || 0;
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    return (d > 0 ? (d + "д ") : "") + h + "ч " + m + "м";
+  }
+
+  function buildMiniSpline(hist) {
+    if (!hist || !hist.length) return "";
+    var W = 250, H = 68, padX = 4, padY = 6;
+    var pts = [];
+    for (var i = 0; i < hist.length; i++) {
+      var val = Math.max(0, Math.min(100, Number(hist[i].l) || 0));
+      var x = padX + (hist.length === 1 ? (W - 2 * padX) : (i / (hist.length - 1)) * (W - 2 * padX));
+      var y = padY + (H - 2 * padY) * (1 - val / 100);
+      pts.push([x, y]);
+    }
+    var d = "M " + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+    for (var j = 0; j < pts.length - 1; j++) {
+      var p0 = pts[Math.max(0, j - 1)], p1 = pts[j], p2 = pts[j + 1], p3 = pts[Math.min(pts.length - 1, j + 2)];
+      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += " C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + ", " + c2x.toFixed(1) + " " + c2y.toFixed(1) + ", " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+    }
+    var area = d + " L " + pts[pts.length - 1][0].toFixed(1) + " " + (H - padY) + " L " + pts[0][0].toFixed(1) + " " + (H - padY) + " Z";
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="none">' +
+        '<defs><linearGradient id="nmCpuFill" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.48"/>' +
+          '<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.03"/>' +
+        '</linearGradient></defs>' +
+        '<line x1="0" y1="18" x2="' + W + '" y2="18" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
+        '<line x1="0" y1="40" x2="' + W + '" y2="40" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
+        '<path d="' + area + '" fill="url(#nmCpuFill)"/>' +
+        '<path d="' + d + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>' +
+      '</svg>'
+    );
+  }
+
+  function enhanceRouterStatusIframe() {
+    if (!IN_IFRAME || !/router_status\.asp/i.test(window.location.pathname)) return;
+    localizeLegacyUi();
+
+    var rtTable = document.getElementById("rt_table");
+    if (!rtTable) return;
+
+    // Hide legacy black-and-green CRT oscilloscope rows (rows 1..n after tab bar row 0)
+    var rows = rtTable.querySelectorAll(":scope > tbody > tr");
+    for (var i = 1; i < rows.length; i++) {
+      rows[i].style.display = "none";
+    }
+
+    var host = document.getElementById("storm-nm-monitor");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "storm-nm-monitor";
+      host.className = "storm-nm-monitor";
+      host.innerHTML =
+        '<div class="storm-mon-card">' +
+          '<div class="storm-mon-hdr">' +
+            '<span class="storm-mon-title">Процессор BCM4709</span>' +
+            '<span class="storm-badge ok" id="mon_clk">1200 МГц</span>' +
+          '</div>' +
+          '<div class="storm-mon-bar-row"><span>Ядро 1</span><div class="storm-mon-track"><div class="storm-mon-fill c1" id="mon_c1" style="width:0%;"></div></div><b id="mon_c1_v">--</b></div>' +
+          '<div class="storm-mon-bar-row"><span>Ядро 2</span><div class="storm-mon-track"><div class="storm-mon-fill c2" id="mon_c2" style="width:0%;"></div></div><b id="mon_c2_v">--</b></div>' +
+          '<div class="storm-mon-chart" id="mon_cpu_chart"></div>' +
+        '</div>' +
+        '<div class="storm-mon-card">' +
+          '<div class="storm-mon-hdr">' +
+            '<span class="storm-mon-title">Оперативная память</span>' +
+            '<span class="storm-badge" id="mon_ram_pct">--</span>' +
+          '</div>' +
+          '<div class="storm-mon-track big"><div class="storm-mon-fill ram" id="mon_ram_bar" style="width:0%;"></div></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Использовано</span><span class="storm-kv-v" id="mon_ram_u">--</span></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Свободно</span><span class="storm-kv-v" id="mon_ram_f">--</span></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Всего (DDR3 800)</span><span class="storm-kv-v" id="mon_ram_t">256 МБ</span></div>' +
+        '</div>' +
+        '<div class="storm-mon-card">' +
+          '<div class="storm-mon-hdr">' +
+            '<span class="storm-mon-title">Датчики и защита</span>' +
+            '<span class="storm-badge ok" id="mon_guard">НОРМА</span>' +
+          '</div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Процессор</span><span class="storm-kv-v" id="mon_t_cpu">--</span></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Модуль 2.4 ГГц</span><span class="storm-kv-v" id="mon_t_24">--</span></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Модуль 5 ГГц</span><span class="storm-kv-v" id="mon_t_5">--</span></div>' +
+          '<div class="storm-kv-row"><span class="storm-kv-k">Время работы</span><span class="storm-kv-v" id="mon_up">--</span></div>' +
+        '</div>';
+      rtTable.parentNode.appendChild(host);
+    }
+
+    function applyMonitorData(data) {
+      if (!data) return;
+      var t = data.telemetry || {};
+      var c0Raw = (data.cpu0_pct !== undefined) ? data.cpu0_pct : ((t.cpu0_pct !== undefined) ? t.cpu0_pct : ((data.cpu_pct !== undefined) ? data.cpu_pct : t.cpu_load));
+      var c1Raw = (data.cpu1_pct !== undefined) ? data.cpu1_pct : ((t.cpu1_pct !== undefined) ? t.cpu1_pct : ((data.cpu_pct !== undefined) ? data.cpu_pct : t.cpu_load));
+      var load  = Math.max(2, Math.min(100, Math.round(Number(c0Raw) || 0)));
+      var load2 = Math.max(2, Math.min(100, Math.round(Number(c1Raw) || 0)));
+      var mhz = String(t.clkfreq || "1200,800").split(",")[0] || "1200";
+      var memT = Math.round((t.mem_total_kb || 262144) / 1024);
+      var memU = Math.round((t.mem_used_kb || 0) / 1024);
+      var memF = Math.max(0, memT - memU);
+      var ramPct = memT > 0 ? Math.round((memU / memT) * 100) : 0;
+
+      document.getElementById("mon_clk").textContent = mhz + " МГц";
+      document.getElementById("mon_c1").style.width = load + "%";
+      document.getElementById("mon_c1_v").textContent = load + "%";
+      document.getElementById("mon_c2").style.width = load2 + "%";
+      document.getElementById("mon_c2_v").textContent = load2 + "%";
+      document.getElementById("mon_cpu_chart").innerHTML = buildMiniSpline(data.history || []);
+
+      document.getElementById("mon_ram_pct").textContent = ramPct + "%";
+      document.getElementById("mon_ram_bar").style.width = ramPct + "%";
+      document.getElementById("mon_ram_u").textContent = memU + " МБ";
+      document.getElementById("mon_ram_f").textContent = memF + " МБ";
+      document.getElementById("mon_ram_t").textContent = memT + " МБ";
+
+      var stMap = { "NORMAL": "НОРМА", "MONITOR": "МОНИТОРИНГ", "COOLING": "ОХЛАЖДЕНИЕ", "THROTTLE": "СНИЖЕНИЕ", "EMERGENCY": "СБРОС" };
+      var gEl = document.getElementById("mon_guard");
+      gEl.textContent = stMap[t.guard_state] || "НОРМА";
+      var w5t = (Number(t.wifi5_temp) > 5) ? Number(t.wifi5_temp) : ((Number(data.qtn_temp) > 5) ? Number(data.qtn_temp) : 0);
+      document.getElementById("mon_t_cpu").textContent = t.cpu_temp ? (Number(t.cpu_temp).toFixed(0) + "°C") : "--";
+      document.getElementById("mon_t_24").textContent  = t.wifi24_temp ? (Number(t.wifi24_temp).toFixed(0) + "°C") : "--";
+      document.getElementById("mon_t_5").textContent   = w5t > 0 ? (w5t.toFixed(0) + "°C") : "--";
+      document.getElementById("mon_up").textContent    = fmtUptimeRu(t.uptime_sec);
+    }
+
+    function updateMonitor(force) {
+      if (!force && document.hidden) return;
+      try {
+        var pData = parent && parent.window && parent.window.__STORM_LAST_DATA;
+        var pTs = (parent && parent.window && parent.window.__STORM_LAST_DATA_TS) || 0;
+        if (pData && (Date.now() - pTs < 12000)) {
+          applyMonitorData(pData);
+          return;
+        }
+      } catch (e) {}
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "/storm_api.asp?_t=" + Date.now(), true);
+      xhr.timeout = 5000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || xhr.status !== 200) return;
+        try {
+          applyMonitorData(JSON.parse(xhr.responseText));
+        } catch (e) {}
+      };
+      xhr.send();
+    }
+
+    updateMonitor(true);
+    setInterval(function () { updateMonitor(false); }, 6000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) updateMonitor(true);
+    });
+  }
+
+  function dotClassForTemp(val, warn, crit) {
+    if (!val || val <= 0) return "storm-dot off";
+    if (val >= crit) return "storm-dot crit";
+    if (val >= warn) return "storm-dot warn";
+    return "storm-dot";
+  }
+
+  function pollTopTelemetry(force) {
+    if (!force && document.hidden) return;
+    if (!document.getElementById("sp-cpu")) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/storm_api.asp?_t=" + Date.now(), true);
+    xhr.timeout = 5000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) return;
+      try {
+        var data = JSON.parse(xhr.responseText);
+        window.__STORM_LAST_DATA = data;
+        window.__STORM_LAST_DATA_TS = Date.now();
+        var t = data.telemetry || {};
+        var dw = data.dualwan || {};
+        var warn = t.warn_temp || 82;
+        var crit = t.crit_temp || 88;
+
+        var cpuEl = document.getElementById("sp-cpu");
+        var w24El = document.getElementById("sp-w24");
+        var w5El  = document.getElementById("sp-w5");
+        var clkEl = document.getElementById("sp-clk");
+        var wanEl = document.getElementById("sp-wan");
+
+        if (cpuEl && t.cpu_temp !== undefined) {
+          cpuEl.innerHTML = '<span class="' + dotClassForTemp(t.cpu_temp, warn, crit) + '"></span>ЦП ' + Number(t.cpu_temp).toFixed(0) + '°C';
+        }
+        if (w24El && t.wifi24_temp !== undefined) {
+          w24El.innerHTML = '<span class="' + dotClassForTemp(t.wifi24_temp, 68, 78) + '"></span>2.4 ГГц ' + (t.wifi24_temp > 0 ? Number(t.wifi24_temp).toFixed(0) + '°C' : '--');
+        }
+        if (w5El) {
+          var w5v = (Number(t.wifi5_temp) > 5) ? Number(t.wifi5_temp) : ((Number(data.qtn_temp) > 5) ? Number(data.qtn_temp) : 0);
+          w5El.innerHTML = '<span class="' + dotClassForTemp(w5v, warn + 8, crit + 8) + '"></span>5 ГГц ' + (w5v > 0 ? w5v.toFixed(0) + '°C' : '--');
+        }
+        if (clkEl && t.clkfreq) {
+          var mhz = String(t.clkfreq).split(",")[0] || "1000";
+          clkEl.textContent = mhz + " МГц";
+        }
+        if (wanEl && dw.wan0) {
+          var w0On = !!dw.wan0.online;
+          var w1On = !!(dw.dualwan_enabled && dw.wan1 && dw.wan1.online);
+          var wTxt = dw.dualwan_enabled
+            ? (w0On && w1On ? "КАНАЛ 1+2: ВКЛ" : (w0On ? "КАНАЛ 1: ВКЛ" : (w1On ? "КАНАЛ 2: ВКЛ" : "СЕТЬ: НЕТ")))
+            : (w0On ? "СЕТЬ: ВКЛ" : "СЕТЬ: НЕТ");
+          var wDot = (w0On || w1On) ? "storm-dot" : "storm-dot crit";
+          wanEl.innerHTML = '<span class="' + wDot + '"></span>' + wTxt;
+        }
+        enhanceNetworkMap(data);
+        if (typeof window.__STORM_ON_TELEMETRY === "function") {
+          window.__STORM_ON_TELEMETRY(data);
+        }
+      } catch (e) {}
+    };
+    xhr.send();
+  }
+
+
+  /* ==========================================================================
+   * STORM LIMITS 2.0 - Standalone Auth/Password & QIS Wizard Modernizer
+   * ========================================================================== */
+  function injectFloatingThemeBtn() {
+    if (IN_IFRAME || document.getElementById("storm-float-theme-btn")) return;
+    buildThemeDrawer();
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "storm-float-theme-btn";
+    btn.title = "Темы и акценты оформления STORM";
+    btn.innerHTML = '<span style="width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--storm-accent),var(--storm-accent-2));display:inline-block;"></span><span>Темы</span>';
+    document.body.appendChild(btn);
+    btn.addEventListener("click", function () {
+      var d = document.getElementById("storm-theme-drawer");
+      if (d) d.classList.toggle("open");
+    });
+  }
+
+  function enhancePasswordPage() {
+    // 1. Replace legacy door PNG icon with glowing STORM emblem
+    var imgs = document.querySelectorAll('img[src*="icon_titleName"]');
+    for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].getAttribute("data-storm-icon")) {
+        imgs[i].setAttribute("data-storm-icon", "1");
+        imgs[i].src = "/storm/icon_64.png";
+        imgs[i].alt = "STORM ASUS RT-87U";
+      }
+    }
+    // 2. Localize untranslated English default-password warning on Main_Password.asp
+    var p1s = document.querySelectorAll("#loginTable .p1 div, .p1 div, .p1");
+    for (var j = 0; j < p1s.length; j++) {
+      var el = p1s[j];
+      if (el.children && el.children.length > 0) continue;
+      var s = (el.textContent || "").trim();
+      if (/is currently not protected and uses an unsafe default username and password/i.test(s)) {
+        el.textContent = "Сейчас роутер STORM ASUS RT-87U не защищен и использует небезопасные имя пользователя и пароль по умолчанию.";
+      } else if (/Sign in with your ASUS router account/i.test(s)) {
+        el.textContent = "Войдите под учетной записью администратора роутера";
+      }
+    }
+  }
+
+  function syncStrengthPill() {
+    var sb = document.getElementById("scorebar");
+    var border = document.getElementById("scorebarBorder");
+    if (!sb || !border) return;
+    var rawTxt = (sb.textContent || "").replace(/\s+/g, "").trim();
+    if (!rawTxt) {
+      border.setAttribute("data-storm-empty", "1");
+      border.style.display = "none";
+      return;
+    }
+    border.removeAttribute("data-storm-empty");
+    border.style.display = "";
+    var t = (sb.textContent || "").toLowerCase();
+    var lvl = "medium";
+    if (/очень надеж|very strong|strong|надеж/i.test(t)) lvl = "very-strong";
+    else if (/хорош|good|средн|medium/i.test(t)) lvl = "medium";
+    else if (/слаб|weak|корот|short|плох/i.test(t)) lvl = "weak";
+    border.setAttribute("data-storm-strength", lvl);
+  }
+
+  function enhanceQisUi() {
+    // A. Outer QIS_wizard.htm shell modernization (avoid duplicate brand when topbar is present)
+    var tb = document.getElementById("title_banner");
+    if (tb && !tb.querySelector(".storm-qis-brand")) {
+      var hasTopbar = !!document.getElementById("storm-topbar");
+      var brand = document.createElement("div");
+      brand.className = "storm-qis-brand";
+      brand.innerHTML = hasTopbar
+        ? '<span class="storm-qis-pill">Мастер быстрой настройки</span>'
+        : ('<img src="/storm/icon_64.png" alt="STORM" style="width:28px;height:28px;border-radius:8px;box-shadow:0 4px 12px rgba(var(--storm-accent-rgb),0.40);">' +
+           '<span>STORM ASUS RT-87U</span>' +
+           '<span class="storm-qis-pill">Мастер настройки</span>');
+      tb.insertBefore(brand, tb.firstChild);
+    }
+
+    // Clear negative margin-top on Skip QIS button
+    var qm = document.getElementById("QIS_wizard_menu");
+    if (qm && qm.style && parseFloat(qm.style.marginTop || "0") < 0) {
+      qm.style.marginTop = "14px";
+    }
+
+    // Replace legacy bitmap step icons (1)(2)(3) with glowing vector step badges
+    var stepIds = ["t1", "t2", "t3"];
+    for (var s = 0; s < stepIds.length; s++) {
+      var st = document.getElementById(stepIds[s]);
+      if (!st) continue;
+      var stepImg = st.querySelector('img[src*="qisStep"]');
+      if (stepImg && !st.querySelector(".storm-step-badge")) {
+        var badge = document.createElement("span");
+        badge.className = "storm-step-badge";
+        badge.textContent = String(s + 1);
+        stepImg.parentNode.replaceChild(badge, stepImg);
+      }
+    }
+
+    // Re-sync theme into #contentM iframe on load
+    var cm = document.getElementById("contentM");
+    if (cm && !cm.getAttribute("data-storm-sync")) {
+      cm.setAttribute("data-storm-sync", "1");
+      cm.addEventListener("load", function () {
+        syncChildIframesTheme(
+          document.documentElement.getAttribute("data-storm-theme"),
+          document.documentElement.getAttribute("data-storm-accent"),
+          document.documentElement.getAttribute("data-storm-anim")
+        );
+      });
+    }
+
+    // B. Inside qis/QIS_admin_pass.htm -> Replace English SIGN IN / ASUS Router image with localized themed card
+    var li = document.getElementById("loginImage");
+    if (li && !li.getAttribute("data-storm-lp")) {
+      li.setAttribute("data-storm-lp", "1");
+      li.style.marginTop = "-168px";
+      li.innerHTML =
+        '<div class="storm-qis-login-preview">' +
+          '<div class="storm-qis-lp-head">' +
+            '<img src="/storm/icon_64.png" alt="STORM">' +
+            '<div>' +
+              '<div class="storm-qis-lp-title">Вход в панель управления</div>' +
+              '<div class="storm-qis-lp-sub">STORM ASUS RT-87U &middot; ' + STORM_VERSION + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="storm-qis-lp-field">Имя пользователя</div>' +
+          '<div class="storm-qis-lp-field">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>' +
+          '<div class="storm-qis-lp-btn">Войти в роутер</div>' +
+        '</div>';
+    }
+
+    // Password strength observer on QIS_admin_pass.htm
+    var sb = document.getElementById("scorebar");
+    if (sb && !sb.getAttribute("data-storm-obs")) {
+      sb.setAttribute("data-storm-obs", "1");
+      syncStrengthPill();
+      if (typeof MutationObserver !== "undefined") {
+        if (scorebarObs) { try { scorebarObs.disconnect(); } catch (e) {} }
+        scorebarObs = new MutationObserver(syncStrengthPill);
+        scorebarObs.observe(sb, { childList: true, characterData: true, subtree: true });
+      }
+    }
+
+    // C. Inside qis/QIS_internet_type.htm -> Replace legacy gray [ Router ] diagram with glowing SVG topology card
+    var imgField = document.getElementById("image_field");
+    if (imgField && !imgField.getAttribute("data-storm-net")) {
+      imgField.setAttribute("data-storm-net", "1");
+      imgField.style.background = "none";
+      imgField.style.height = "auto";
+      imgField.style.width = "100%";
+      imgField.innerHTML =
+        '<div class="storm-qis-net-card">' +
+          '<svg viewBox="0 0 280 150" width="260" height="140" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs>' +
+              '<linearGradient id="qisG1" x1="0" y1="0" x2="280" y2="150" gradientUnits="userSpaceOnUse">' +
+                '<stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#06b6d4"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<rect x="16" y="42" width="70" height="66" rx="16" fill="rgba(139,92,246,0.16)" stroke="url(#qisG1)" stroke-width="1.8"/>' +
+            '<circle cx="51" cy="69" r="14" stroke="url(#qisG1)" stroke-width="2"/>' +
+            '<ellipse cx="51" cy="69" rx="7" ry="14" stroke="url(#qisG1)" stroke-width="1.5"/>' +
+            '<line x1="37" y1="69" x2="65" y2="69" stroke="url(#qisG1)" stroke-width="1.5"/>' +
+            '<text x="51" y="99" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="700">ИНТЕРНЕТ</text>' +
+            '<path d="M88 75 L154 75" stroke="url(#qisG1)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>' +
+            '<circle cx="121" cy="75" r="5" fill="#10b981"/>' +
+            '<rect x="156" y="34" width="108" height="82" rx="16" fill="rgba(6,182,212,0.14)" stroke="url(#qisG1)" stroke-width="1.8"/>' +
+            '<line x1="176" y1="54" x2="176" y2="38" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="198" y1="54" x2="198" y2="36" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="222" y1="54" x2="222" y2="36" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="244" y1="54" x2="244" y2="38" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<rect x="170" y="54" width="80" height="24" rx="7" fill="rgba(15,23,42,0.55)" stroke="url(#qisG1)" stroke-width="1.6"/>' +
+            '<circle cx="184" cy="66" r="3" fill="#10b981"/>' +
+            '<circle cx="195" cy="66" r="3" fill="#06b6d4"/>' +
+            '<circle cx="206" cy="66" r="3" fill="#8b5cf6"/>' +
+            '<rect x="224" y="63" width="16" height="6" rx="2" fill="#06b6d4" fill-opacity="0.7"/>' +
+            '<text x="210" y="96" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="800">STORM RT-87U</text>' +
+            '<text x="210" y="108" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="8.5">ПОРТ WAN &middot; 1 ГБИТ/С</text>' +
+          '</svg>' +
+          '<div class="storm-qis-net-caption">Подключение к провайдеру (WAN)</div>' +
+          '<div class="storm-qis-net-sub">Подключите кабель интернет-провайдера в синий разъем WAN на задней панели роутера.</div>' +
+        '</div>';
+    }
+  }
+
+  function enhanceTrafficAnalyzer() {
+    var chart = document.getElementById("traffic_chart");
+    var infoBlock = document.getElementById("top5_info_block");
+    if (!chart || !infoBlock) return;
+    var trOpt = document.getElementById("traffic_option");
+    if (trOpt) {
+      for (var i = 0; i < trOpt.options.length; i++) {
+        if (trOpt.options[i].value === "both") {
+          trOpt.options[i].text = "Весь трафик";
+        }
+      }
+    }
+    try {
+      if (window.jQuery && jQuery.fn && jQuery.fn.datepicker) {
+        var dp = jQuery("#datepicker");
+        if (dp.length && dp.hasClass("hasDatepicker")) {
+          dp.datepicker("option", {
+            dateFormat: "dd.mm.yy",
+            monthNames: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+            monthNamesShort: ["Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"],
+            dayNames: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+            dayNamesShort: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+            dayNamesMin: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+            firstDay: 1,
+            prevText: "Пред.",
+            nextText: "След.",
+            currentText: "Сегодня",
+            closeText: "Готово"
+          });
+        }
+      }
+      var dpEl = document.getElementById("datepicker");
+      if (dpEl) {
+        var dpVal = (dpEl.value || "").trim();
+        if (/^(\d{2})\/(\d{2})\/(\d{4})$/.test(dpVal)) {
+          dpEl.value = dpVal.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$2.$1.$3");
+        }
+      }
+    } catch (e) {}
+    upgradeSwitches();
+    localizeDynamicSysinfo();
+  }
+
+  function init() {
+    if (IN_IFRAME) {
+      if (document.body) document.body.classList.add("storm-in-iframe");
+      window.addEventListener("storage", function () {
+        applyTheme(
+          getSaved("storm_ui_theme", "midnight"),
+          getSaved("storm_ui_accent", "violet"),
+          getSaved("storm_ui_anim", "full")
+        );
+      });
+      localizeLegacyUi();
+      enhanceQisUi();
+      enhancePasswordPage();
+      enhanceRouterStatusIframe();
+      setTimeout(function () { localizeLegacyUi(); enhanceQisUi(); upgradeSwitches(); }, 300);
+      return;
+    }
+    if (document.title && /ASUS/i.test(document.title) && document.title.indexOf("STORM") === -1) {
+      document.title = document.title.replace(/ASUS Wireless Router\s*/i, "STORM ASUS RT-87U - ");
+    }
+    injectTopBar();
+    initScrollTopBtn();
+    neutralizeLegacyOffsets();
+    localizeLegacyUi();
+    enhanceQisUi();
+    enhancePasswordPage();
+    enhanceNetworkMap();
+    enhanceTrafficAnalyzer();
+
+    // Event-driven MutationObserver (rAF-debounced) replaces wasteful polling loops
+    if (typeof MutationObserver !== "undefined") {
+      var rafPending = false;
+      var schedulePass = function () {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(function () {
+          rafPending = false;
+          enhanceSidebarIcons();
+          enhanceNetworkMap();
+          localizeDynamicSysinfo();
+        });
+      };
+      domObsTargets = [
+        document.getElementById("mainMenu"),
+        document.getElementById("tabMenu"),
+        document.getElementById("footer"),
+        document.getElementById("NM_table"),
+        document.getElementById("mem_swap_td"),
+        document.getElementById("tableContainer")
+      ];
+      domObs = new MutationObserver(schedulePass);
+      for (var t = 0; t < domObsTargets.length; t++) {
+        if (domObsTargets[t]) {
+          domObs.observe(domObsTargets[t], { childList: true, subtree: true });
+        }
+      }
+    }
+
+    setTimeout(function () { enhanceSidebarIcons(); enhanceNetworkMap(); }, 180);
+    window.addEventListener("load", function () { enhanceSidebarIcons(); enhanceNetworkMap(); enhanceQisUi(); enhancePasswordPage(); enhanceTrafficAnalyzer(); upgradeSwitches(); });
+    pollTopTelemetry(true);
+    setInterval(function () { pollTopTelemetry(false); }, 10000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) pollTopTelemetry(true);
+    });
+  }
+
+  window.STORM_UI = {
+    version: STORM_VERSION,
+    themes: THEMES,
+    accents: ACCENTS,
+    applyTheme: applyTheme,
+    setTheme: function (t) { applyTheme(t, null, null); },
+    setAccent: function (a) { applyTheme(null, a, null); },
+    setAnim: function (m) { applyTheme(null, null, m); },
+    getTheme: function () { return document.documentElement.getAttribute("data-storm-theme") || getSaved("storm_ui_theme", "midnight"); },
+    getAccent: function () { return document.documentElement.getAttribute("data-storm-accent") || getSaved("storm_ui_accent", "violet"); },
+    getAnim: function () { return document.documentElement.getAttribute("data-storm-anim") || getSaved("storm_ui_anim", "full"); },
+    openThemeDrawer: function () { setDrawerOpen(true); },
+    showToast: showToast,
+    pollNow: pollTopTelemetry,
+    formatDate: formatDate,
+    formatDateTime: formatDateTime,
+    normalizeDateTimeText: normalizeDateTimeText
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+

@@ -1,0 +1,266 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.32)
+# Uses live iptables nat STORM_OPENNAT chain (hooked into VSERVER) + xt_DSCP + kernel sch_fq_codel.
+# Firewall-hook invariant: 0 service calls, 0 nvram commit calls.
+
+LOG_TAG="STORM-GAME"
+STATUS_JSON="/tmp/storm_game.json"
+TMP_JSON="/tmp/.storm_game.json.$$"
+RULES_TMP="/tmp/.storm_opennat.$$"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_lock() {
+    rm -f "$RULES_TMP" "$TMP_JSON" 2>/dev/null
+    release_lock game
+}
+acquire_lock game 50
+trap cleanup_lock INT TERM EXIT
+
+valid_lan_host_ip() {
+    awk -v ip="$1" -v lip="$LAN_IP" -v lmask="$LAN_MASK" 'BEGIN {
+        if (split(ip, a, ".") != 4 || split(lip, l, ".") != 4 || split(lmask, m, ".") != 4) exit 1;
+        for (i = 1; i <= 4; i++) {
+            if (a[i] !~ /^(0|[1-9][0-9]*)$/ || a[i]+0 > 255) exit 1;
+            if (l[i] !~ /^(0|[1-9][0-9]*)$/ || l[i]+0 > 255) exit 1;
+            if (m[i] !~ /^(0|[1-9][0-9]*)$/ || m[i]+0 > 255) exit 1;
+            a[i] = a[i]+0; l[i] = l[i]+0; m[i] = m[i]+0;
+        }
+        # Reject 0.x.x.x, loopback 127.x.x.x, multicast/reserved >= 224.x.x.x, and router LAN IP itself
+        if (a[1] == 0 || a[1] == 127 || a[1] >= 224) exit 1;
+        if (a[1]==l[1] && a[2]==l[2] && a[3]==l[3] && a[4]==l[4]) exit 1;
+
+        is_net = 1; is_bcast = 1;
+        for (i = 1; i <= 4; i++) {
+            net_o = 0; bcast_o = 0;
+            bit = 128;
+            while (bit >= 1) {
+                ab = int(a[i] / bit) % 2;
+                lb = int(l[i] / bit) % 2;
+                mb = int(m[i] / bit) % 2;
+                if (mb == 1) {
+                    if (ab != lb) exit 1;
+                    if (ab == 1) { net_o += bit; bcast_o += bit; }
+                } else {
+                    bcast_o += bit;
+                }
+                bit = int(bit / 2);
+            }
+            if (a[i] != net_o) is_net = 0;
+            if (a[i] != bcast_o) is_bcast = 0;
+        }
+        if (is_net || is_bcast) exit 1;
+        exit 0;
+    }'
+}
+
+add_dnat() {
+    PROTO="$1"
+    PORTS="$2"
+    IP="$3"
+    case "$PORTS" in
+        *,*)
+            iptables -t nat -A STORM_OPENNAT -p "$PROTO" -m multiport --dports "$PORTS" -j DNAT --to-destination "$IP" 2>/dev/null
+            ;;
+        *)
+            iptables -t nat -A STORM_OPENNAT -p "$PROTO" --dport "$PORTS" -j DNAT --to-destination "$IP" 2>/dev/null
+            ;;
+    esac
+}
+
+apply_opennat_preset() {
+    PRESET="$1"
+    IP="$2"
+    case "$PRESET" in
+        PS5)
+            add_dnat tcp "1935,3478:3480" "$IP"
+            add_dnat udp "3074,3478:3479" "$IP"
+            return 0
+            ;;
+        XBOX)
+            add_dnat tcp "3074" "$IP"
+            add_dnat udp "88,500,3074,3544,4500" "$IP"
+            return 0
+            ;;
+        STEAM)
+            add_dnat tcp "27015,27036" "$IP"
+            add_dnat udp "27015:27030,27036" "$IP"
+            return 0
+            ;;
+        CS2)
+            add_dnat udp "27015:27030" "$IP"
+            return 0
+            ;;
+        DOTA2)
+            add_dnat udp "27005:27030" "$IP"
+            return 0
+            ;;
+        VALORANT)
+            add_dnat udp "7000:8000,8181" "$IP"
+            return 0
+            ;;
+        COD)
+            add_dnat tcp "3074,27014:27050" "$IP"
+            add_dnat udp "3074,27014:27050" "$IP"
+            return 0
+            ;;
+        MINECRAFT)
+            add_dnat tcp "25565" "$IP"
+            add_dnat udp "19132:19133" "$IP"
+            return 0
+            ;;
+        PLEX)
+            add_dnat tcp "32400" "$IP"
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+EN="$(nvram get storm_game_en 2>/dev/null)"
+FQ_EN="$(nvram get storm_game_fqcodel 2>/dev/null)"
+UP_MBPS="$(nvram get storm_game_up_mbps 2>/dev/null)"
+DEVS="$(nvram get storm_game_devices 2>/dev/null | tr ',;' '  ')"
+NAT_RULES="$(nvram get storm_opennat_rules 2>/dev/null)"
+LAN_IP="$(nvram get lan_ipaddr 2>/dev/null)"
+LAN_MASK="$(nvram get lan_netmask 2>/dev/null)"
+[ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
+[ -z "$LAN_MASK" ] && LAN_MASK="255.255.255.0"
+
+[ -z "$EN" ] && EN="0"
+[ -z "$FQ_EN" ] && FQ_EN="0"
+case "$UP_MBPS" in ''|*[!0-9]*) UP_MBPS=0 ;; esac
+
+# 1. Live Open NAT DNAT chain hooked into system nat VSERVER (FORWARD already accepts --ctstate DNAT)
+iptables -t nat -D VSERVER -j STORM_OPENNAT 2>/dev/null
+iptables -t nat -F STORM_OPENNAT 2>/dev/null
+iptables -t nat -X STORM_OPENNAT 2>/dev/null
+
+OPENNAT_COUNT=0
+if [ "$EN" = "1" ] && [ -n "$NAT_RULES" ]; then
+    iptables -t nat -N STORM_OPENNAT 2>/dev/null
+    printf '%s\n' "$NAT_RULES" | tr '<' '\n' > "$RULES_TMP"
+    while IFS= read -r ITEM; do
+        [ -z "$ITEM" ] && continue
+        IFS='>' read -r P_ID P_IP _REST <<EOF
+$ITEM
+EOF
+        P_ID="$(strip_spaces "$P_ID" | tr 'a-z' 'A-Z')"
+        P_IP="$(strip_spaces "$P_IP")"
+        valid_lan_host_ip "$P_IP" || continue
+        if apply_opennat_preset "$P_ID" "$P_IP"; then
+            OPENNAT_COUNT=$((OPENNAT_COUNT + 1))
+        fi
+    done < "$RULES_TMP"
+    rm -f "$RULES_TMP"
+    if [ "$OPENNAT_COUNT" -gt 0 ]; then
+        iptables -t nat -I VSERVER 1 -j STORM_OPENNAT 2>/dev/null
+    else
+        iptables -t nat -X STORM_OPENNAT 2>/dev/null
+    fi
+fi
+
+# 2. Gear Accelerator: DSCP packet priority for gaming devices and ports
+# Clean up legacy unified chain and split PREROUTING/POSTROUTING chains
+iptables -t mangle -D POSTROUTING -j STORM_GAME_QOS 2>/dev/null
+iptables -t mangle -D PREROUTING -j STORM_GAME_QOS 2>/dev/null
+iptables -t mangle -F STORM_GAME_QOS 2>/dev/null
+iptables -t mangle -X STORM_GAME_QOS 2>/dev/null
+
+iptables -t mangle -D PREROUTING -j STORM_GAME_QOS_IN 2>/dev/null
+iptables -t mangle -F STORM_GAME_QOS_IN 2>/dev/null
+iptables -t mangle -X STORM_GAME_QOS_IN 2>/dev/null
+
+iptables -t mangle -D POSTROUTING -j STORM_GAME_QOS_OUT 2>/dev/null
+iptables -t mangle -F STORM_GAME_QOS_OUT 2>/dev/null
+iptables -t mangle -X STORM_GAME_QOS_OUT 2>/dev/null
+
+DEV_COUNT=0
+if [ "$EN" = "1" ]; then
+    iptables -t mangle -N STORM_GAME_QOS_IN 2>/dev/null
+    iptables -t mangle -I PREROUTING 1 -j STORM_GAME_QOS_IN 2>/dev/null
+
+    iptables -t mangle -N STORM_GAME_QOS_OUT 2>/dev/null
+    iptables -t mangle -I POSTROUTING 1 -j STORM_GAME_QOS_OUT 2>/dev/null
+
+    set -f
+    for DIP in $DEVS; do
+        if valid_ip "$DIP"; then
+            iptables -t mangle -A STORM_GAME_QOS_IN -s "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_IN -d "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_OUT -s "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_OUT -d "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            DEV_COUNT=$((DEV_COUNT + 1))
+        elif valid_mac "$DIP"; then
+            MAC_UP="$(printf '%s' "$DIP" | tr 'a-f' 'A-F')"
+            iptables -t mangle -A STORM_GAME_QOS_IN -m mac --mac-source "$MAC_UP" -j DSCP --set-dscp-class EF 2>/dev/null
+            DEV_COUNT=$((DEV_COUNT + 1))
+        fi
+    done
+    set +f
+
+    # Low-latency gaming UDP ports priority
+    for PORT_RANGE in 3074 3478:3480 27015:27050 7777:7784; do
+        iptables -t mangle -A STORM_GAME_QOS_IN -p udp --dport "$PORT_RANGE" -j DSCP --set-dscp-class CS4 2>/dev/null
+        iptables -t mangle -A STORM_GAME_QOS_IN -p udp --sport "$PORT_RANGE" -j DSCP --set-dscp-class CS4 2>/dev/null
+        iptables -t mangle -A STORM_GAME_QOS_OUT -p udp --dport "$PORT_RANGE" -j DSCP --set-dscp-class CS4 2>/dev/null
+        iptables -t mangle -A STORM_GAME_QOS_OUT -p udp --sport "$PORT_RANGE" -j DSCP --set-dscp-class CS4 2>/dev/null
+    done
+fi
+
+# 3. Anti-Bufferbloat: Native kernel fq_codel on WAN interface(s)
+# Preserve ALL system QoS modes (Traditional 0, Adaptive 1, Bandwidth Limiter 2)
+TC_BIN="/usr/sbin/realtc"
+[ -x "$TC_BIN" ] || TC_BIN="tc"
+QDISC_ACTIVE="pfifo_fast"
+WAN_IFS="$(nvram get wan0_gw_ifname 2>/dev/null) $(nvram get wan1_gw_ifname 2>/dev/null)"
+[ -z "$(echo "$WAN_IFS" | tr -d ' ')" ] && WAN_IFS="$(nvram get wan0_ifname 2>/dev/null)"
+
+QOS_EN="$(nvram get qos_enable 2>/dev/null)"
+QOS_TYPE="$(nvram get qos_type 2>/dev/null)"
+if [ "$QOS_EN" = "1" ]; then
+    case "$QOS_TYPE" in
+        0) QDISC_ACTIVE="traditional_qos" ;;
+        1) QDISC_ACTIVE="adaptive_qos" ;;
+        2) QDISC_ACTIVE="bw_limiter" ;;
+        *) QDISC_ACTIVE="system_qos" ;;
+    esac
+    log_msg "System QoS active (qos_enable=1, qos_type=${QOS_TYPE:-0}) - skipping WAN root qdisc modification"
+else
+    for WIF in $WAN_IFS; do
+        [ -z "$WIF" ] && continue
+        ip link show dev "$WIF" >/dev/null 2>&1 || continue
+        if [ "$EN" = "1" ] && [ "$FQ_EN" = "1" ]; then
+            if [ "$UP_MBPS" -gt 0 ]; then
+                RATE_KBIT=$((UP_MBPS * 920))
+                "$TC_BIN" qdisc del dev "$WIF" root 2>/dev/null
+                if "$TC_BIN" qdisc add dev "$WIF" root handle 1: htb default 10 2>/dev/null && \
+                   "$TC_BIN" class add dev "$WIF" parent 1: classid 1:10 htb rate "${RATE_KBIT}kbit" ceil "${RATE_KBIT}kbit" 2>/dev/null && \
+                   "$TC_BIN" qdisc add dev "$WIF" parent 1:10 handle 10: fq_codel quantum 300 ecn 2>/dev/null; then
+                    QDISC_ACTIVE="htb+fq_codel (${UP_MBPS} Мбит/с)"
+                else
+                    "$TC_BIN" qdisc replace dev "$WIF" root fq_codel quantum 300 ecn 2>/dev/null && QDISC_ACTIVE="fq_codel"
+                fi
+            else
+                "$TC_BIN" qdisc replace dev "$WIF" root fq_codel quantum 300 ecn 2>/dev/null && QDISC_ACTIVE="fq_codel"
+            fi
+        else
+            "$TC_BIN" qdisc del dev "$WIF" root 2>/dev/null
+        fi
+    done
+fi
+
+QDISC_ESC="$(json_esc "$QDISC_ACTIVE")"
+cat > "$TMP_JSON" <<EOF
+{"enabled":$( [ "$EN" = "1" ] && echo "true" || echo "false" ),"fq_codel":$( [ "$FQ_EN" = "1" ] && echo "true" || echo "false" ),"qdisc":"${QDISC_ESC}","device_count":${DEV_COUNT},"opennat_count":${OPENNAT_COUNT}}
+EOF
+mv -f "$TMP_JSON" "$STATUS_JSON" 2>/dev/null
+log_msg "Game Boost synced (en=$EN, fq_codel=$FQ_EN, qdisc=$QDISC_ACTIVE, devs=$DEV_COUNT, opennat=$OPENNAT_COUNT)"
+exit 0

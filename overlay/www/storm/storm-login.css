@@ -1,0 +1,364 @@
+/* STORM ASUS RT-87U - Redesigned STORM LIMITS 2.0 Auth, Password & Standalone Screen Skin */
+/* Accessible button fill gradients (>= 5.3:1 contrast with #ffffff across all 13 accents) */
+:root, html[data-storm-accent="violet"]   { --storm-btn-bg: linear-gradient(135deg, #6d28d9, #0e7490); }
+html[data-storm-accent="cyan"]            { --storm-btn-bg: linear-gradient(135deg, #0e7490, #1d4ed8); }
+html[data-storm-accent="blue"]            { --storm-btn-bg: linear-gradient(135deg, #1d4ed8, #4338ca); }
+html[data-storm-accent="emerald"]         { --storm-btn-bg: linear-gradient(135deg, #047857, #0e7490); }
+html[data-storm-accent="lime"]            { --storm-btn-bg: linear-gradient(135deg, #3f6212, #047857); }
+html[data-storm-accent="yellow"]          { --storm-btn-bg: linear-gradient(135deg, #a16207, #c2410c); }
+html[data-storm-accent="gold"]            { --storm-btn-bg: linear-gradient(135deg, #92400e, #b45309); }
+html[data-storm-accent="amber"]           { --storm-btn-bg: linear-gradient(135deg, #b45309, #b91c1c); }
+html[data-storm-accent="orange"]          { --storm-btn-bg: linear-gradient(135deg, #c2410c, #be185d); }
+html[data-storm-accent="crimson"]         { --storm-btn-bg: linear-gradient(135deg, #b91c1c, #c2410c); }
+html[data-storm-accent="pink"]            { --storm-btn-bg: linear-gradient(135deg, #be185d, #6d28d9); }
+html[data-storm-accent="magenta"]         { --storm-btn-bg: linear-gradient(135deg, #a21caf, #4338ca); }
+html[data-storm-accent="silver"]          { --storm-btn-bg: linear-gradient(135deg, #475569, #334155); }
+
+html, body, .wrapper {
+  background-color: var(--storm-bg) !important;
+  background-image: none !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--storm-font) !important;
+  color: var(--storm-text) !important;
+}
+
+body.wrapper {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  padding: 28px 16px !important;
+}
+
+form[name="form"] {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+/* Main Login Card & Main_Password.asp Glass Card (#loginTable) */
+.div_table,
+.main_field_gap,
+#loginTable {
+  display: block !important;
+  margin: 0 auto !important;
+  padding: 30px 32px 28px 32px !important;
+  width: 460px !important;
+  max-width: calc(100vw - 32px) !important;
+  background: var(--storm-surface) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid var(--storm-border-strong) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    inset 0 1px 0 var(--storm-glass-rim),
+    0 24px 64px rgba(0, 0, 0, 0.45),
+    0 0 42px rgba(var(--storm-accent-rgb), 0.24) !important;
+  animation: stormFadeUp 0.30s ease-out;
+  box-sizing: border-box !important;
+}
+
+html[data-storm-theme="day"] .div_table,
+html[data-storm-theme="day"] .main_field_gap,
+html[data-storm-theme="day"] #loginTable {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 20px 54px rgba(15, 23, 42, 0.14),
+    0 0 32px rgba(var(--storm-accent-rgb), 0.14) !important;
+}
+
+#loginTable table.content,
+#loginTable tbody,
+#loginTable tr,
+#loginTable td {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#loginTable table.content > tbody > tr:first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin-bottom: 14px !important;
+}
+
+#loginTable table.content > tbody > tr:first-child td {
+  width: auto !important;
+}
+
+/* Remove ugly 78px left margins inside Main_Password.asp */
+#loginTable div[style*="margin"] {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  float: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#loginTable .p1 {
+  margin: 4px 0 16px 0 !important;
+  text-align: center !important;
+  color: var(--storm-text-muted) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+
+#loginTable img[src*="icon_titleName"] {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 13px !important;
+  box-shadow: 0 8px 22px rgba(var(--storm-accent-rgb), 0.42) !important;
+}
+
+.div_tr {
+  display: block;
+  width: 100%;
+}
+
+.title_name {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px !important;
+  color: var(--storm-text) !important;
+  background: none !important;
+  line-height: 1.25 !important;
+}
+
+.title_name .div_td {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--storm-text) !important;
+}
+
+.img_gap {
+  padding-right: 0 !important;
+}
+
+.login_img {
+  background-image: url("/storm/icon_64.png") !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(var(--storm-accent-rgb), 0.45);
+  flex-shrink: 0;
+}
+
+.prod_madelName {
+  display: block !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.9px !important;
+  background: linear-gradient(90deg, var(--storm-accent), var(--storm-accent-2));
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  margin: 0 0 20px 0 !important;
+  padding: 0 !important;
+  font-family: var(--storm-mono) !important;
+}
+
+#login_filed, #nologin_field, #logout_field {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.title_gap, .password_gap {
+  margin: 12px 0 0 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+.p1, .p2 {
+  width: 100% !important;
+  margin: 0 0 14px 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+  color: var(--storm-text-muted) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+
+.form_input {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  height: 44px !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  border-radius: 12px !important;
+  background-color: var(--storm-input-bg) !important;
+  color: var(--storm-input-text) !important;
+  border: 1px solid var(--storm-border-strong) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16) !important;
+}
+
+.form_input::placeholder {
+  color: var(--storm-text-dim) !important;
+  opacity: 1 !important;
+}
+html[data-storm-theme="day"] .form_input::placeholder {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+
+.error_hint, .error_hint1, #error_status_field {
+  margin: 12px 0 0 0 !important;
+  width: 100% !important;
+  text-align: center !important;
+  color: #fbbf24 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+}
+
+html[data-storm-theme="day"] .error_hint,
+html[data-storm-theme="day"] .error_hint1,
+html[data-storm-theme="day"] #error_status_field {
+  color: #b45309 !important;
+}
+
+.nologin {
+  margin: 12px 0 0 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: var(--storm-surface-elev) !important;
+  border: 1px solid var(--storm-border) !important;
+  border-radius: 12px !important;
+  color: var(--storm-text) !important;
+  font-size: 13.5px !important;
+  padding: 14px !important;
+}
+
+.button,
+#loginTable input[name="btn_modify"] {
+  float: none !important;
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  height: 44px !important;
+  line-height: 42px !important;
+  margin: 20px 0 0 0 !important;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  background: var(--storm-btn-bg, linear-gradient(135deg, #0f766e, #0e7490)) !important;
+  background-image: var(--storm-btn-bg, linear-gradient(135deg, #0f766e, #0e7490)) !important;
+  color: #ffffff !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 10px 26px rgba(var(--storm-accent-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  cursor: pointer;
+  text-align: center !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.button:hover,
+#loginTable input[name="btn_modify"]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 34px rgba(var(--storm-accent-rgb), 0.52) !important;
+}
+
+.button:active,
+#loginTable input[name="btn_modify"]:active {
+  transform: translateY(1px);
+}
+
+.form_input:focus-visible,
+.button:focus-visible,
+#loginTable input[name="btn_modify"]:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--storm-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(var(--storm-accent-rgb), 0.28);
+}
+
+.form_input:disabled,
+.button:disabled,
+#loginTable input[name="btn_modify"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
+  box-shadow: none;
+  transform: none;
+}
+
+/* === V11 LOGIN/PASSWORD POLISH === */
+/* Compact auto-height card for Main_Password.asp (kill legacy 526px/100% stretch) */
+#loginTable {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+
+#loginTable table.content {
+  height: auto;
+  min-height: 0;
+}
+
+/* Clean label spacing above Main_Password inputs (kill legacy negative margin -20px) */
+#loginTable tr[id$="_tr"] div {
+  margin: 14px 0 6px 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--storm-text-muted) !important;
+  text-align: left !important;
+}
+
+#loginTable tr[style*="height:72px"] div,
+#loginTable tr[style*="height: 72px"] div {
+  margin: 4px 0 0 0 !important;
+}
+
+#loginTable tr[style*="height:68px"] div,
+#loginTable tr[style*="height: 68px"] div {
+  margin: 18px 0 0 0 !important;
+}
+
+/* Full-width tactile gradient button on Main_Login.asp & Main_Password.asp */
+body.wrapper .div_table .button,
+body.wrapper #loginTable .button,
+body.wrapper .div_table input.button,
+body.wrapper #loginTable input.button,
+body.wrapper input[name="btn_modify"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  height: 44px !important;
+  line-height: 1 !important;
+  padding: 0 18px !important;
+  margin: 20px 0 0 0 !important;
+  box-sizing: border-box !important;
+}
+

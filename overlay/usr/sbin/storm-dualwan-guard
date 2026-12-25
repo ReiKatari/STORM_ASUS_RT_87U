@@ -1,0 +1,413 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.32)
+# Monitors WAN0 and WAN1 (2 ISPs or WAN + USB 4G/LTE modem) with 2-tick hysteresis,
+# overflow-safe 64-bit speed math, bounded USB modem recovery, and per-WAN conntrack flush.
+
+exec </dev/null >/dev/null 2>&1
+set -f
+
+PID_FILE="/var/run/storm-dualwan-guard.pid"
+OUT_FILE="/tmp/storm_dualwan.json"
+LOG_TAG="STORM-DUALWAN"
+INTERVAL=12
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+if [ -f "$PID_FILE" ]; then
+    OLD_PID="$(cat "$PID_FILE" 2>/dev/null)"
+    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+        exit 0
+    fi
+fi
+SLEEP_PID=""
+echo $$ > "$PID_FILE"
+trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null; rm -f "${OUT_FILE}.$$" 2>/dev/null; [ "$(cat "$PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$PID_FILE"; exit 0' INT TERM EXIT
+
+valid_probe_target() {
+    T="$1"
+    case "$T" in
+        ''|-*|*-|.*|*.|*..*|*[!A-Za-z0-9.-]*) return 1 ;;
+    esac
+    [ "${#T}" -gt 63 ] && return 1
+    printf '%s' "$T" | awk '
+    /^[0-9.]+$/ {
+        n = split($0, o, ".");
+        if (n != 4) exit 1;
+        for (i = 1; i <= 4; i++) {
+            if (o[i] !~ /^(0|[1-9][0-9]*)$/ || o[i] + 0 > 255) exit 1;
+        }
+        a = o[1] + 0; b = o[2] + 0;
+        if (a == 0 || a == 10 || a == 127 || a >= 224) exit 1;
+        if (a == 192 && b == 168) exit 1;
+        if (a == 172 && b >= 16 && b <= 31) exit 1;
+        exit 0;
+    }
+    /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/ {
+        exit 0;
+    }
+    { exit 1 }'
+}
+
+refresh_probe_cache() {
+    RAW_PROBES="$(nvram get storm_dw_probes 2>/dev/null | tr ',;' '  ')"
+    if [ "$RAW_PROBES" = "$CACHED_RAW_PROBES" ] && [ -n "$VALID_PROBES" ]; then
+        return
+    fi
+    CACHED_RAW_PROBES="$RAW_PROBES"
+    VALID_PROBES=""
+    for P_ITEM in $RAW_PROBES; do
+        if valid_probe_target "$P_ITEM"; then
+            VALID_PROBES="${VALID_PROBES}${VALID_PROBES:+ }${P_ITEM}"
+        fi
+    done
+    [ -z "$VALID_PROBES" ] && VALID_PROBES="1.1.1.1 8.8.8.8 77.88.8.8"
+}
+
+read_if_bytes() {
+    IFACE="$1"
+    CUR_RX=0
+    CUR_TX=0
+    if [ -n "$IFACE" ]; then
+        if [ -r "/sys/class/net/${IFACE}/statistics/rx_bytes" ]; then
+            read -r CUR_RX < "/sys/class/net/${IFACE}/statistics/rx_bytes" 2>/dev/null || CUR_RX=0
+        fi
+        if [ -r "/sys/class/net/${IFACE}/statistics/tx_bytes" ]; then
+            read -r CUR_TX < "/sys/class/net/${IFACE}/statistics/tx_bytes" 2>/dev/null || CUR_TX=0
+        fi
+    fi
+    case "$CUR_RX" in ''|*[!0-9]*) CUR_RX=0 ;; esac
+    case "$CUR_TX" in ''|*[!0-9]*) CUR_TX=0 ;; esac
+}
+
+parse_ping() {
+    awk '
+    /bytes from/ { ok = 1 }
+    /round-trip|rtt/ {
+        if (split($0, eq, "=") >= 2) {
+            split(eq[2], sp, " ");
+            split(sp[1], sl, "/");
+            if (sl[2] != "") rtt = sl[2] + 0;
+        }
+    }
+    /packet loss/ {
+        split($0, cm, ",");
+        for (i in cm) {
+            if (cm[i] ~ /packet loss/) {
+                gsub(/[^0-9]/, "", cm[i]);
+                if (cm[i] != "") loss = cm[i] + 0;
+            }
+        }
+    }
+    END {
+        if (ok) {
+            if (rtt <= 0) rtt = 1.0;
+            if (loss == "") loss = 0;
+            printf "1 %.1f %d\n", rtt, loss;
+        } else {
+            print "0 0 100";
+        }
+    }'
+}
+
+probe_wan() {
+    IFACE="$1"
+    if [ -z "$IFACE" ] || [ ! -d "/sys/class/net/${IFACE}" ]; then
+        P_UP=0; P_RTT=0; P_LOSS=100
+        return
+    fi
+    if [ -r "/sys/class/net/${IFACE}/carrier" ]; then
+        read -r CARRIER < "/sys/class/net/${IFACE}/carrier" 2>/dev/null || CARRIER=""
+        if [ "$CARRIER" = "0" ]; then
+            P_UP=0; P_RTT=0; P_LOSS=100
+            return
+        fi
+    fi
+
+    set -- $VALID_PROBES
+    N=$#
+    IDX1=$(( (PROBE_IDX % N) + 1 ))
+    eval "T1=\${$IDX1}"
+    T2=""
+    if [ "$N" -ge 2 ]; then
+        IDX2=$(( (IDX1 % N) + 1 ))
+        eval "T2=\${$IDX2}"
+    fi
+
+    RES="$(ping -I "$IFACE" -c 1 -W 1 "$T1" 2>/dev/null | parse_ping)"
+    set -- $RES
+    if [ "${1:-0}" = "1" ]; then
+        P_UP=1; P_RTT="${2:-1.0}"; P_LOSS="${3:-0}"
+        return
+    fi
+
+    if [ -n "$T2" ]; then
+        RES="$(ping -I "$IFACE" -c 1 -W 1 "$T2" 2>/dev/null | parse_ping)"
+        set -- $RES
+        if [ "${1:-0}" = "1" ]; then
+            P_UP=1; P_RTT="${2:-1.0}"; P_LOSS="${3:-0}"
+            return
+        fi
+    fi
+
+    P_UP=0; P_RTT=0; P_LOSS=100
+}
+
+flush_stale_connections() {
+    FLUSH_EN="$(nvram get storm_dw_flush 2>/dev/null)"
+    [ "$FLUSH_EN" = "0" ] && return
+    ip route flush cache >/dev/null 2>&1
+    if command -v conntrack >/dev/null 2>&1; then
+        # Flush only NATted sessions for the specific WAN that transitioned
+        SEEN_IPS=" "
+        for WIP in "$@"; do
+            if [ -n "$WIP" ] && [ "$WIP" != "0.0.0.0" ]; then
+                case "$SEEN_IPS" in *" ${WIP} "*) continue ;; esac
+                SEEN_IPS="${SEEN_IPS}${WIP} "
+                conntrack -D --any-nat "$WIP" >/dev/null 2>&1 || true
+            fi
+        done
+    fi
+    log_msg "Flushed route cache & NAT conntrack after WAN state transition"
+}
+
+recover_usb_modem() {
+    UNIT="$1"
+    IFACE="$2"
+    STALL_CNT="$3"
+    if [ "$STALL_CNT" -eq 3 ]; then
+        log_msg "WAN${UNIT} USB modem (${IFACE}) stalled - renewing DHCP lease"
+        IF_RE="$(printf '%s' "$IFACE" | sed 's/\./\\./g')"
+        for p in $(pidof udhcpc 2>/dev/null); do
+            if tr '\0' ' ' < "/proc/${p}/cmdline" 2>/dev/null | grep -Eq "(^|[[:space:]])${IF_RE}($|[[:space:]])"; then
+                kill -USR1 "$p" 2>/dev/null
+            fi
+        done
+    elif [ "$STALL_CNT" -ge 6 ] && [ $((STALL_CNT % 6)) -eq 0 ] && [ "$STALL_CNT" -le 30 ]; then
+        ATTEMPT=$((STALL_CNT / 6))
+        log_msg "WAN${UNIT} USB modem (${IFACE}) still unresponsive - restarting wan${UNIT} service (attempt ${ATTEMPT}/5)"
+        service "restart_wan_if ${UNIT}" >/dev/null 2>&1
+    fi
+}
+
+PREV0_RX=0; PREV0_TX=0
+PREV1_RX=0; PREV1_TX=0
+STABLE_UP0=-1; STABLE_UP1=-1
+FAIL_CNT0=0; OK_CNT0=0
+FAIL_CNT1=0; OK_CNT1=0
+PREV_IP0=""; PREV_IP1=""
+STALL0=0; STALL1=0
+SWITCH_COUNT=0
+PROBE_IDX=0
+CACHED_RAW_PROBES=""
+VALID_PROBES=""
+
+# Pre-validate probe cache outside main loop
+refresh_probe_cache
+
+log_msg "STORM Dual WAN Guard started"
+
+while true; do
+    refresh_probe_cache
+
+    GUARD_EN="$(nvram get storm_dw_guard 2>/dev/null)"
+    [ "$GUARD_EN" = "0" ] || GUARD_EN="1"
+
+    WANS_CFG="$(nvram get wans_dualwan 2>/dev/null | tr -d '"\\\r\n\t')"
+    WANS_MODE="$(nvram get wans_mode 2>/dev/null | tr -d '"\\\r\n\t')"
+    LB_RATIO="$(nvram get wans_lb_ratio 2>/dev/null | tr -d '"\\\r\n\t')"
+    [ -z "$WANS_CFG" ] && WANS_CFG="wan none"
+    [ -z "$WANS_MODE" ] && WANS_MODE="fo"
+    [ -z "$LB_RATIO" ] && LB_RATIO="3:1"
+
+    set -- $WANS_CFG
+    TYPE0="${1:-wan}"
+    TYPE1="${2:-none}"
+
+    IF0="$(nvram get wan0_gw_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    [ -z "$IF0" ] && IF0="$(nvram get wan0_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    IP0="$(nvram get wan0_ipaddr 2>/dev/null | tr -d '"\\\r\n\t')"
+    ST0="$(nvram get wan0_state_t 2>/dev/null | tr -d '"\\\r\n\t')"
+
+    IF1="$(nvram get wan1_gw_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    [ -z "$IF1" ] && IF1="$(nvram get wan1_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    IP1="$(nvram get wan1_ipaddr 2>/dev/null | tr -d '"\\\r\n\t')"
+    ST1="$(nvram get wan1_state_t 2>/dev/null | tr -d '"\\\r\n\t')"
+
+    # Read interface byte counters via ash built-in read (0 forks) and compute rates in 1 awk call
+    read_if_bytes "$IF0"
+    R0="$CUR_RX"; T0="$CUR_TX"
+    read_if_bytes "$IF1"
+    R1="$CUR_RX"; T1="$CUR_TX"
+
+    KBPS_ALL="$(awk -v sec="$INTERVAL" \
+        -v cr0="$R0" -v pr0="$PREV0_RX" -v ct0="$T0" -v pt0="$PREV0_TX" \
+        -v cr1="$R1" -v pr1="$PREV1_RX" -v ct1="$T1" -v pt1="$PREV1_TX" '
+    function kbps(cur, prev,   d) {
+        if (prev <= 0 || sec <= 0) return 0;
+        if (cur < prev) {
+            if (prev > 3500000000.0) d = (cur - prev) + 4294967296.0;
+            else d = cur;
+        } else {
+            d = cur - prev;
+        }
+        if (d < 0 || d > 2000000000.0) return 0;
+        return int((d * 8.0) / (sec * 1000.0));
+    }
+    BEGIN {
+        printf "%d %d %d %d\n", kbps(cr0, pr0), kbps(ct0, pt0), kbps(cr1, pr1), kbps(ct1, pt1);
+    }')"
+    set -- $KBPS_ALL
+    RX0_KBPS="${1:-0}"; TX0_KBPS="${2:-0}"
+    RX1_KBPS="${3:-0}"; TX1_KBPS="${4:-0}"
+
+    PREV0_RX="$R0"; PREV0_TX="$T0"
+    PREV1_RX="$R1"; PREV1_TX="$T1"
+
+    # Probe active interfaces (1 rotating target per cycle, 2nd only on failure)
+    probe_wan "$IF0"
+    UP0="$P_UP"; RTT0="$P_RTT"; LOSS0="$P_LOSS"
+
+    if [ "$TYPE1" != "none" ] && [ -n "$IF1" ]; then
+        probe_wan "$IF1"
+        UP1="$P_UP"; RTT1="$P_RTT"; LOSS1="$P_LOSS"
+    else
+        UP1=0; RTT1=0; LOSS1=100
+    fi
+    PROBE_IDX=$((PROBE_IDX + 1))
+
+    # 2-tick failure & 2-tick recovery hysteresis per WAN
+    TRANS0=0
+    if [ "$STABLE_UP0" -lt 0 ]; then
+        STABLE_UP0="$UP0"
+    elif [ "$UP0" = "0" ]; then
+        FAIL_CNT0=$((FAIL_CNT0 + 1))
+        OK_CNT0=0
+        if [ "$STABLE_UP0" = "1" ] && [ "$FAIL_CNT0" -ge 2 ]; then
+            STABLE_UP0=0
+            TRANS0=1
+        fi
+    else
+        OK_CNT0=$((OK_CNT0 + 1))
+        FAIL_CNT0=0
+        if [ "$STABLE_UP0" = "0" ] && [ "$OK_CNT0" -ge 2 ]; then
+            STABLE_UP0=1
+            TRANS0=1
+        fi
+    fi
+
+    TRANS1=0
+    if [ "$TYPE1" != "none" ] && [ -n "$IF1" ]; then
+        if [ "$STABLE_UP1" -lt 0 ]; then
+            STABLE_UP1="$UP1"
+        elif [ "$UP1" = "0" ]; then
+            FAIL_CNT1=$((FAIL_CNT1 + 1))
+            OK_CNT1=0
+            if [ "$STABLE_UP1" = "1" ] && [ "$FAIL_CNT1" -ge 2 ]; then
+                STABLE_UP1=0
+                TRANS1=1
+            fi
+        else
+            OK_CNT1=$((OK_CNT1 + 1))
+            FAIL_CNT1=0
+            if [ "$STABLE_UP1" = "0" ] && [ "$OK_CNT1" -ge 2 ]; then
+                STABLE_UP1=1
+                TRANS1=1
+            fi
+        fi
+    else
+        STABLE_UP1=0
+        FAIL_CNT1=0
+        OK_CNT1=0
+    fi
+
+    # Flush stale NAT entries only for the transitioned WAN + recover stalled USB modems
+    if [ "$GUARD_EN" = "1" ]; then
+        if [ "$TRANS0" = "1" ]; then
+            SWITCH_COUNT=$((SWITCH_COUNT + 1))
+            log_msg "WAN0 (${TYPE0}/${IF0}) state transitioned -> ${STABLE_UP0}"
+            flush_stale_connections "$PREV_IP0" "$IP0"
+            [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send wan "Dual WAN: канал WAN0 (${TYPE0}/${IF0}) -> ${STABLE_UP0}" </dev/null >/dev/null 2>&1 &
+        fi
+        if [ "$TRANS1" = "1" ]; then
+            SWITCH_COUNT=$((SWITCH_COUNT + 1))
+            log_msg "WAN1 (${TYPE1}/${IF1}) state transitioned -> ${STABLE_UP1}"
+            flush_stale_connections "$PREV_IP1" "$IP1"
+            [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send wan "Dual WAN: канал WAN1 (${TYPE1}/${IF1}) -> ${STABLE_UP1}" </dev/null >/dev/null 2>&1 &
+        fi
+
+        if [ "$TYPE0" = "usb" ] && [ "$UP0" = "0" ] && [ -n "$IF0" ]; then
+            STALL0=$((STALL0 + 1))
+            recover_usb_modem 0 "$IF0" "$STALL0"
+        else
+            STALL0=0
+        fi
+        if [ "$TYPE1" = "usb" ] && [ "$UP1" = "0" ] && [ -n "$IF1" ]; then
+            STALL1=$((STALL1 + 1))
+            recover_usb_modem 1 "$IF1" "$STALL1"
+        else
+            STALL1=0
+        fi
+    fi
+
+    [ -n "$IP0" ] && [ "$IP0" != "0.0.0.0" ] && PREV_IP0="$IP0"
+    [ -n "$IP1" ] && [ "$IP1" != "0.0.0.0" ] && PREV_IP1="$IP1"
+    TS_NOW="$(date +%s 2>/dev/null)"
+    [ -z "$TS_NOW" ] && TS_NOW=0
+
+    WANS_CFG_ESC="$(json_esc "$WANS_CFG")"
+    WANS_MODE_ESC="$(json_esc "$WANS_MODE")"
+    LB_RATIO_ESC="$(json_esc "$LB_RATIO")"
+    TYPE0_ESC="$(json_esc "$TYPE0")"
+    IF0_ESC="$(json_esc "$IF0")"
+    IP0_ESC="$(json_esc "${IP0:-0.0.0.0}")"
+    ST0_ESC="$(json_esc "${ST0:-0}")"
+    TYPE1_ESC="$(json_esc "$TYPE1")"
+    IF1_ESC="$(json_esc "$IF1")"
+    IP1_ESC="$(json_esc "${IP1:-0.0.0.0}")"
+    ST1_ESC="$(json_esc "${ST1:-0}")"
+
+    cat > "${OUT_FILE}.$$" <<EOF
+{
+  "ts": ${TS_NOW},
+  "dualwan_enabled": $( [ "$TYPE1" != "none" ] && echo 1 || echo 0 ),
+  "wans_dualwan": "${WANS_CFG_ESC}",
+  "wans_mode": "${WANS_MODE_ESC}",
+  "lb_ratio": "${LB_RATIO_ESC}",
+  "guard_enabled": ${GUARD_EN},
+  "switch_count": ${SWITCH_COUNT},
+  "wan0": {
+    "type": "${TYPE0_ESC}",
+    "ifname": "${IF0_ESC}",
+    "ip": "${IP0_ESC}",
+    "nvram_state": "${ST0_ESC}",
+    "online": ${STABLE_UP0},
+    "rtt_ms": ${RTT0},
+    "loss_pct": ${LOSS0},
+    "rx_kbps": ${RX0_KBPS},
+    "tx_kbps": ${TX0_KBPS}
+  },
+  "wan1": {
+    "type": "${TYPE1_ESC}",
+    "ifname": "${IF1_ESC}",
+    "ip": "${IP1_ESC}",
+    "nvram_state": "${ST1_ESC}",
+    "online": ${STABLE_UP1},
+    "rtt_ms": ${RTT1},
+    "loss_pct": ${LOSS1},
+    "rx_kbps": ${RX1_KBPS},
+    "tx_kbps": ${TX1_KBPS}
+  }
+}
+EOF
+    mv -f "${OUT_FILE}.$$" "$OUT_FILE"
+
+    sleep "$INTERVAL" &
+    SLEEP_PID=$!
+    wait "$SLEEP_PID" 2>/dev/null
+    SLEEP_PID=""
+done

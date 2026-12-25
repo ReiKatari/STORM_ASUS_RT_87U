@@ -1,0 +1,366 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.32)
+
+LOG_TAG="STORM-OPS"
+OUT_JSON="/tmp/storm_ops.json"
+STATE_FILE="/tmp/storm_ops_state"
+WOL_LAST_FILE="/tmp/storm_wol_last"
+JSON_TMP="/tmp/.storm_ops.json.$$"
+STATE_TMP="/tmp/.storm_ops_state.$$"
+SEEN_TMP="/tmp/.storm_ops_seen.$$"
+KNOWN_TMP=""
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+cleanup_ops() {
+    rm -f "$JSON_TMP" "$STATE_TMP" "$SEEN_TMP" 2>/dev/null
+    [ -n "$KNOWN_TMP" ] && rm -f "$KNOWN_TMP" 2>/dev/null
+    release_lock ops_mac_watch
+}
+trap cleanup_ops INT TERM EXIT
+
+strip_zeros() {
+    _V="$1"
+    while [ "${#_V}" -gt 1 ]; do
+        case "$_V" in
+            0*) _V="${_V#0}" ;;
+            *) break ;;
+        esac
+    done
+    case "$_V" in ''|*[!0-9]*) _V=0 ;; esac
+    echo "$_V"
+}
+
+get_known_macs_file_ro() {
+    if [ -n "${STORM_KNOWN_MACS_FILE:-}" ]; then
+        [ -r "$STORM_KNOWN_MACS_FILE" ] && echo "$STORM_KNOWN_MACS_FILE"
+        return
+    fi
+    if [ -r /jffs/storm/known_macs ]; then
+        echo "/jffs/storm/known_macs"
+    elif [ -r /tmp/storm_known_macs ]; then
+        echo "/tmp/storm_known_macs"
+    fi
+}
+
+get_known_macs_file_rw() {
+    if [ -n "${STORM_KNOWN_MACS_FILE:-}" ]; then
+        _KDIR="${STORM_KNOWN_MACS_FILE%/*}"
+        [ "$_KDIR" != "$STORM_KNOWN_MACS_FILE" ] && mkdir -p "$_KDIR" 2>/dev/null
+        echo "$STORM_KNOWN_MACS_FILE"
+        return
+    fi
+    if [ -d /jffs ] && [ -w /jffs ]; then
+        mkdir -p /jffs/storm 2>/dev/null
+        if [ -d /jffs/storm ] && [ -w /jffs/storm ]; then
+            echo "/jffs/storm/known_macs"
+            return
+        fi
+    fi
+    echo "/tmp/storm_known_macs"
+}
+
+read_ops_cfg() {
+    REBOOT_EN="$(nvram get storm_reboot_en 2>/dev/null)"
+    [ "$REBOOT_EN" = "1" ] || REBOOT_EN="0"
+
+    DAYS="$(nvram get storm_reboot_days 2>/dev/null | tr -d ' \t\r\n')"
+    if ! printf '%s\n' "$DAYS" | grep -Eq '^(\*|[0-6](,[0-6])*)$'; then
+        DAYS="0"
+    fi
+
+    _RAW_H="$(nvram get storm_reboot_hour 2>/dev/null | tr -d ' \t\r\n')"
+    case "$_RAW_H" in
+        ''|*[!0-9]*) HOUR=4 ;;
+        *)
+            HOUR="$(strip_zeros "$_RAW_H")"
+            if [ "$HOUR" -lt 0 ] || [ "$HOUR" -gt 23 ]; then HOUR=4; fi
+            ;;
+    esac
+
+    _RAW_M="$(nvram get storm_reboot_min 2>/dev/null | tr -d ' \t\r\n')"
+    case "$_RAW_M" in
+        ''|*[!0-9]*) MIN=30 ;;
+        *)
+            MIN="$(strip_zeros "$_RAW_M")"
+            if [ "$MIN" -lt 0 ] || [ "$MIN" -gt 59 ]; then MIN=30; fi
+            ;;
+    esac
+
+    _RAW_I="$(nvram get storm_reboot_idle 2>/dev/null | tr -d ' \t\r\n')"
+    case "$_RAW_I" in
+        ''|*[!0-9]*) IDLE=150 ;;
+        *)
+            IDLE="$(strip_zeros "$_RAW_I")"
+            if [ "$IDLE" -lt 0 ] || [ "$IDLE" -gt 50000 ]; then IDLE=150; fi
+            ;;
+    esac
+}
+
+load_state() {
+    LAST_CHECK="--"
+    LAST_STATUS="Ожидание"
+    if [ -r "$STATE_FILE" ]; then
+        _S1="$(sed -n '1p' "$STATE_FILE" 2>/dev/null)"
+        _S2="$(sed -n '2p' "$STATE_FILE" 2>/dev/null)"
+        [ -n "$_S1" ] && LAST_CHECK="$_S1"
+        [ -n "$_S2" ] && LAST_STATUS="$_S2"
+    fi
+}
+
+save_state() {
+    LAST_CHECK="$1"
+    LAST_STATUS="$2"
+    printf '%s\n%s\n' "$LAST_CHECK" "$LAST_STATUS" > "$STATE_TMP" 2>/dev/null
+    chmod 644 "$STATE_TMP" 2>/dev/null
+    mv -f "$STATE_TMP" "$STATE_FILE" 2>/dev/null
+}
+
+write_status() {
+    read_ops_cfg
+    load_state
+
+    _RB_BOOL="false"
+    [ "$REBOOT_EN" = "1" ] && _RB_BOOL="true"
+    _RB_TIME="$(printf '%02d:%02d' "$HOUR" "$MIN")"
+
+    _KM_CNT=0
+    _KM_FILE="$(get_known_macs_file_ro)"
+    if [ -n "$_KM_FILE" ] && [ -r "$_KM_FILE" ]; then
+        _KM_CNT="$(grep -Eic '^([0-9A-F]{2}:){5}[0-9A-F]{2}$' "$_KM_FILE" 2>/dev/null)"
+        case "$_KM_CNT" in ''|*[!0-9]*) _KM_CNT=0 ;; esac
+    fi
+
+    _WOL_MAC=""
+    _WOL_TS="--"
+    if [ -r "$WOL_LAST_FILE" ]; then
+        _WOL_LINE="$(sed -n '1p' "$WOL_LAST_FILE" 2>/dev/null)"
+        _WM="$(printf '%s' "$_WOL_LINE" | cut -d'|' -f1 | tr 'a-f' 'A-F')"
+        _WT="$(printf '%s' "$_WOL_LINE" | cut -d'|' -f2-)"
+        if valid_mac "$_WM"; then
+            _WOL_MAC="$_WM"
+            [ -n "$_WT" ] && _WOL_TS="$_WT"
+        fi
+    fi
+
+    _DAYS_ESC="$(json_esc "$DAYS")"
+    _CHK_ESC="$(json_esc "$LAST_CHECK")"
+    _ST_ESC="$(json_esc "$LAST_STATUS")"
+    _WTS_ESC="$(json_esc "$_WOL_TS")"
+
+    cat > "$JSON_TMP" <<EOF
+{"reboot_enabled":${_RB_BOOL},"reboot_time":"${_RB_TIME}","reboot_days":"${_DAYS_ESC}","reboot_idle_kbps":${IDLE},"last_reboot_check":"${_CHK_ESC}","last_reboot_status":"${_ST_ESC}","known_macs":${_KM_CNT},"last_wol_mac":"${_WOL_MAC}","last_wol_ts":"${_WTS_ESC}"}
+EOF
+    chmod 644 "$JSON_TMP" 2>/dev/null
+    mv -f "$JSON_TMP" "$OUT_JSON" 2>/dev/null
+}
+
+read_wan_bytes_sum() {
+    _IF_LIST="$1"
+    awk -v ifs="$_IF_LIST" '
+    function read_num(p,   v) {
+        if ((getline v < p) > 0) {
+            close(p);
+            return v + 0;
+        }
+        close(p);
+        return 0;
+    }
+    BEGIN {
+        tot = 0;
+        n = split(ifs, arr, /[ \t]+/);
+        for (i = 1; i <= n; i++) {
+            f = arr[i];
+            if (f == "" || seen[f]++) continue;
+            tot += read_num("/sys/class/net/" f "/statistics/rx_bytes");
+            tot += read_num("/sys/class/net/" f "/statistics/tx_bytes");
+        }
+        printf "%.0f\n", tot;
+    }' 2>/dev/null
+}
+
+measure_wan_kbps() {
+    if [ -n "${STORM_TEST_WAN_KBPS:-}" ]; then
+        case "$STORM_TEST_WAN_KBPS" in
+            ''|*[!0-9]*) ;;
+            *)
+                strip_zeros "$STORM_TEST_WAN_KBPS"
+                return 0
+                ;;
+        esac
+    fi
+
+    _IF0="$(nvram get wan0_gw_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    [ -z "$_IF0" ] && _IF0="$(nvram get wan0_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    _WANS_CFG="$(nvram get wans_dualwan 2>/dev/null | tr -d '"\\\r\n\t')"
+    _TYPE1="$(printf '%s' "$_WANS_CFG" | awk '{print $2}')"
+    _IF1=""
+    if [ -n "$_TYPE1" ] && [ "$_TYPE1" != "none" ]; then
+        _IF1="$(nvram get wan1_gw_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+        [ -z "$_IF1" ] && _IF1="$(nvram get wan1_ifname 2>/dev/null | tr -d '"\\\r\n\t')"
+    fi
+
+    _IFS=""
+    [ -n "$_IF0" ] && [ -d "/sys/class/net/${_IF0}" ] && _IFS="$_IF0"
+    if [ -n "$_IF1" ] && [ "$_IF1" != "$_IF0" ] && [ -d "/sys/class/net/${_IF1}" ]; then
+        _IFS="${_IFS}${_IFS:+ }${_IF1}"
+    fi
+    [ -z "$_IFS" ] && { echo 0; return 0; }
+
+    _B1="$(read_wan_bytes_sum "$_IFS")"
+    sleep 5
+    _B2="$(read_wan_bytes_sum "$_IFS")"
+    awk -v b1="$_B1" -v b2="$_B2" 'BEGIN {
+        d = (b2 + 0) - (b1 + 0);
+        if (d < 0) d = 0;
+        printf "%d\n", int(d / (5.0 * 1024.0));
+    }' 2>/dev/null
+}
+
+CMD="${1:-status}"
+
+case "$CMD" in
+    status)
+        write_status
+        exit 0
+        ;;
+    schedule)
+        read_ops_cfg
+        if [ "$REBOOT_EN" = "1" ]; then
+            cru a storm_smart_reboot "${MIN} ${HOUR} * * ${DAYS} /usr/sbin/storm-ops reboot-check" >/dev/null 2>&1
+        else
+            cru d storm_smart_reboot >/dev/null 2>&1
+        fi
+        if [ "$(nvram get storm_tg_en 2>/dev/null)" = "1" ] && [ "$(nvram get storm_tg_ev_mac 2>/dev/null)" = "1" ]; then
+            cru a storm_mac_watch "*/5 * * * * /usr/sbin/storm-ops mac-watch" >/dev/null 2>&1
+        else
+            cru d storm_mac_watch >/dev/null 2>&1
+        fi
+        write_status
+        exit 0
+        ;;
+    reboot-check)
+        read_ops_cfg
+        [ "$REBOOT_EN" = "1" ] || exit 0
+        KBPS="$(measure_wan_kbps)"
+        case "$KBPS" in ''|*[!0-9]*) KBPS=0 ;; esac
+        TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+        [ -z "$TS_NOW" ] && TS_NOW="--"
+
+        if [ "$IDLE" -gt 0 ] && [ "$KBPS" -gt "$IDLE" ]; then
+            log_msg "Smart reboot postponed: WAN traffic ${KBPS} KB/s > ${IDLE} KB/s"
+            save_state "$TS_NOW" "Отложено (активный трафик ${KBPS} КБ/с)"
+            write_status
+            exit 0
+        fi
+
+        log_msg "Smart reboot executing: WAN traffic ${KBPS} KB/s <= ${IDLE} KB/s"
+        save_state "$TS_NOW" "Перезагрузка выполнена (${KBPS} КБ/с)"
+        write_status
+        if [ -x /usr/sbin/storm-alerts ]; then
+            run_timeout 12 /usr/sbin/storm-alerts send reboot "Плановая умная перезагрузка STORM ASUS RT-87U (трафик ${KBPS} КБ/с)" >/dev/null 2>&1 || true
+        fi
+        sleep 1
+        sync
+        if [ "${STORM_TEST_NO_REBOOT:-0}" != "1" ]; then
+            reboot
+        fi
+        exit 0
+        ;;
+    mac-watch)
+        acquire_lock ops_mac_watch 20 nowait || exit 0
+        LEASES="/var/lib/misc/dnsmasq.leases"
+        [ -r "$LEASES" ] || LEASES="/dev/null"
+        ARP="/proc/net/arp"
+        [ -r "$ARP" ] || ARP="/dev/null"
+
+        awk -v lf="$LEASES" '
+        FILENAME == lf && lf != "/dev/null" {
+            m = toupper($2);
+            if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != "00:00:00:00:00:00") {
+                ip[m] = $3;
+                h = $4;
+                gsub(/[\001-\037"\\|]/, "", h);
+                if (h == "" || h == "*") h = "Устройство";
+                host[m] = h;
+                seen[m] = 1;
+            }
+            next;
+        }
+        FNR > 1 {
+            m = toupper($4);
+            if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m != "00:00:00:00:00:00" && $6 ~ /^br/) {
+                if (!(m in ip)) ip[m] = $1;
+                if (!(m in host)) host[m] = "Клиент LAN";
+                seen[m] = 1;
+            }
+        }
+        END {
+            for (m in seen) {
+                printf "%s|%s|%s\n", m, ip[m], host[m];
+            }
+        }' "$LEASES" "$ARP" 2>/dev/null > "$SEEN_TMP"
+
+        if [ ! -s "$SEEN_TMP" ]; then
+            write_status
+            release_lock ops_mac_watch
+            exit 0
+        fi
+
+        KNOWN_FILE="$(get_known_macs_file_rw)"
+        KNOWN_TMP="${KNOWN_FILE}.$$"
+
+        if [ ! -s "$KNOWN_FILE" ]; then
+            # First run: silently seed known MACs with zero alert spam
+            cut -d'|' -f1 "$SEEN_TMP" | awk 'toupper($1) ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !s[toupper($1)]++ { print toupper($1) }' | tail -n 512 > "$KNOWN_TMP" 2>/dev/null
+            chmod 600 "$KNOWN_TMP" 2>/dev/null
+            mv -f "$KNOWN_TMP" "$KNOWN_FILE" 2>/dev/null
+            KNOWN_TMP=""
+            log_msg "Seeded known MAC list silently"
+            write_status
+            release_lock ops_mac_watch
+            exit 0
+        fi
+
+        cp -f "$KNOWN_FILE" "$KNOWN_TMP" 2>/dev/null || : > "$KNOWN_TMP"
+        ADDED=0
+        while IFS='|' read -r _MAC _IP _NAME; do
+            _MAC="$(printf '%s' "$_MAC" | tr 'a-f' 'A-F')"
+            valid_mac "$_MAC" || continue
+            if grep -Eiq "^${_MAC}$" "$KNOWN_TMP" 2>/dev/null; then
+                continue
+            fi
+            printf '%s\n' "$_MAC" >> "$KNOWN_TMP"
+            ADDED=1
+            [ -z "$_NAME" ] && _NAME="Устройство"
+            log_msg "New LAN device detected: ${_NAME} (${_IP}, ${_MAC})"
+            if [ -x /usr/sbin/storm-alerts ]; then
+                /usr/sbin/storm-alerts send new_mac "Новое устройство в сети: ${_NAME} (${_IP}, ${_MAC})" </dev/null >/dev/null 2>&1 &
+            fi
+        done < "$SEEN_TMP"
+
+        if [ "$ADDED" = "1" ]; then
+            _CAP_TMP="${KNOWN_FILE}.cap.$$"
+            awk 'NF { m=toupper($1); if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !s[m]++) print m }' "$KNOWN_TMP" | tail -n 512 > "$_CAP_TMP" 2>/dev/null
+            chmod 600 "$_CAP_TMP" 2>/dev/null
+            mv -f "$_CAP_TMP" "$KNOWN_FILE" 2>/dev/null
+            rm -f "$KNOWN_TMP" 2>/dev/null
+        else
+            rm -f "$KNOWN_TMP" 2>/dev/null
+        fi
+        KNOWN_TMP=""
+
+        write_status
+        release_lock ops_mac_watch
+        exit 0
+        ;;
+    *)
+        echo "Usage: $0 {schedule|reboot-check|mac-watch|status}" >&2
+        exit 1
+        ;;
+esac

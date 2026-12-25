@@ -1,0 +1,111 @@
+#!/bin/sh
+# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.32)
+# Tuned for Broadcom BCM4709 Dual-Core ARM Cortex-A9 (256 MB RAM) + Quantenna QSR1000.
+
+LOG_TAG="STORM-TUNE"
+
+_STORM_LIB="/usr/sbin/storm-lib.sh"
+if [ ! -r "$_STORM_LIB" ]; then
+    _STORM_DIR="${0%/*}"
+    [ -r "${_STORM_DIR}/storm-lib.sh" ] && _STORM_LIB="${_STORM_DIR}/storm-lib.sh"
+fi
+[ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
+
+set_sysctl() {
+    KEY_PATH="/proc/sys/$(printf '%s' "$1" | tr '.' '/')"
+    if [ -w "$KEY_PATH" ]; then
+        { echo "$2" > "$KEY_PATH"; } 2>/dev/null
+    fi
+}
+
+TUNE_EN="$(nvram get storm_net_tune 2>/dev/null)"
+if [ "$TUNE_EN" = "0" ]; then
+    # Revert modified sysctls cleanly to stock Linux 2.6.36.4brcmarm / Merlin defaults
+    set_sysctl net.core.rmem_default 110592
+    set_sysctl net.core.wmem_default 110592
+    set_sysctl net.core.rmem_max 131071
+    set_sysctl net.core.wmem_max 131071
+    set_sysctl net.core.netdev_max_backlog 1000
+    set_sysctl net.core.somaxconn 128
+
+    set_sysctl net.ipv4.tcp_rmem "4096 87380 174760"
+    set_sysctl net.ipv4.tcp_wmem "4096 16384 131072"
+    set_sysctl net.ipv4.tcp_window_scaling 1
+    set_sysctl net.ipv4.tcp_timestamps 1
+    set_sysctl net.ipv4.tcp_sack 1
+    set_sysctl net.ipv4.tcp_dsack 1
+    set_sysctl net.ipv4.tcp_tw_reuse 0
+    set_sysctl net.ipv4.tcp_fin_timeout 60
+    set_sysctl net.ipv4.tcp_keepalive_time 7200
+    set_sysctl net.ipv4.tcp_keepalive_probes 9
+    set_sysctl net.ipv4.tcp_keepalive_intvl 75
+    set_sysctl net.ipv4.tcp_max_syn_backlog 128
+    set_sysctl net.ipv4.ip_local_port_range "32768 61000"
+
+    set_sysctl net.netfilter.nf_conntrack_max 16384
+    set_sysctl net.netfilter.nf_conntrack_tcp_timeout_established 1200
+    set_sysctl net.netfilter.nf_conntrack_tcp_timeout_time_wait 120
+    set_sysctl net.netfilter.nf_conntrack_tcp_timeout_fin_wait 120
+    set_sysctl net.netfilter.nf_conntrack_udp_timeout 30
+    set_sysctl net.netfilter.nf_conntrack_udp_timeout_stream 180
+
+    set_sysctl vm.min_free_kbytes 4096
+    set_sysctl vm.swappiness 60
+    set_sysctl vm.vfs_cache_pressure 100
+
+    log_msg "STORM network tuning disabled - reverted sysctls to stock defaults"
+    exit 0
+fi
+
+# Socket buffers tuned for 256 MB RAM + high-throughput Dual WAN & local Gigabit transfers
+set_sysctl net.core.rmem_default 131072
+set_sysctl net.core.wmem_default 131072
+set_sysctl net.core.rmem_max 2097152
+set_sysctl net.core.wmem_max 2097152
+set_sysctl net.core.netdev_max_backlog 4096
+set_sysctl net.core.somaxconn 1024
+
+# TCP stack optimization (Linux 2.6.36.4brcmarm compatible)
+set_sysctl net.ipv4.tcp_rmem "4096 87380 2097152"
+set_sysctl net.ipv4.tcp_wmem "4096 65536 2097152"
+set_sysctl net.ipv4.tcp_window_scaling 1
+set_sysctl net.ipv4.tcp_timestamps 1
+set_sysctl net.ipv4.tcp_sack 1
+set_sysctl net.ipv4.tcp_dsack 1
+set_sysctl net.ipv4.tcp_tw_reuse 1
+set_sysctl net.ipv4.tcp_fin_timeout 25
+set_sysctl net.ipv4.tcp_keepalive_time 600
+set_sysctl net.ipv4.tcp_keepalive_probes 5
+set_sysctl net.ipv4.tcp_keepalive_intvl 30
+set_sysctl net.ipv4.tcp_max_syn_backlog 2048
+set_sysctl net.ipv4.ip_local_port_range "10240 65000"
+
+# Conntrack table tuned for Dual WAN + heavy concurrent connections (safe for 256 MB RAM)
+set_sysctl net.netfilter.nf_conntrack_max 24576
+set_sysctl net.netfilter.nf_conntrack_tcp_timeout_established 7200
+set_sysctl net.netfilter.nf_conntrack_tcp_timeout_time_wait 30
+set_sysctl net.netfilter.nf_conntrack_tcp_timeout_fin_wait 30
+set_sysctl net.netfilter.nf_conntrack_udp_timeout 45
+set_sysctl net.netfilter.nf_conntrack_udp_timeout_stream 120
+
+# Memory & VM balance (avoid OOM stalls under USB/Samba/4G load)
+set_sysctl vm.min_free_kbytes 8192
+set_sysctl vm.swappiness 10
+set_sysctl vm.vfs_cache_pressure 120
+
+# Dual-core IRQ balancing: offload USB/XHCI/4G modem IRQs to CPU1 in a single awk pass.
+# Never re-pin eth0 IRQ or apply RPS on eth*/vlan* to keep Broadcom CTF/FA + Quantenna 5 GHz TFTP/RGMII 100% intact.
+if [ -r /proc/interrupts ]; then
+    for IRQ_NUM in $(awk 'tolower($0) ~ /xhci|ehci|ohci|usb/ && tolower($0) !~ /eth0/ { sub(/:.*/, "", $1); if ($1 ~ /^[0-9]+$/) print $1 }' /proc/interrupts 2>/dev/null); do
+        IRQ_LINE="/proc/irq/${IRQ_NUM}/smp_affinity"
+        [ -w "$IRQ_LINE" ] && { echo 2 > "$IRQ_LINE"; } 2>/dev/null
+    done
+fi
+
+# Enable RPS only on br0 & USB 4G interfaces (matching Merlin rc/lan.c; never on Broadcom CTF eth*/vlan*)
+for RPS in /sys/class/net/br0/queues/rx-*/rps_cpus /sys/class/net/usb*/queues/rx-*/rps_cpus; do
+    [ -w "$RPS" ] && { echo 3 > "$RPS"; } 2>/dev/null
+done
+
+log_msg "STORM network stack & dual-core IRQ optimization applied"
+exit 0
