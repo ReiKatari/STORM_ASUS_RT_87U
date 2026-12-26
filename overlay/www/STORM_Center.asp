@@ -9,6 +9,7 @@
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="icon" href="images/favicon.png">
 <title>STORM ASUS RT-87U - Центр управления</title>
+<script id="storm-early-theme">(function(){try{var d=document.documentElement;var t=localStorage.getItem("storm_ui_theme")||"midnight";var a=localStorage.getItem("storm_ui_accent")||"violet";var m=localStorage.getItem("storm_ui_anim")||"full";d.setAttribute("data-storm-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
@@ -60,7 +61,8 @@ var curLedOnHr     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_led_on_hr"
 var curLedManual   = stormDecodeNv('<% nvram_char_to_ascii("", "storm_led_manual"); %>', 'auto');
 var curIotEn       = stormDecodeNv('<% nvram_char_to_ascii("", "storm_iot_en"); %>', '0');
 var curIotSsid     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_iot_ssid"); %>', 'STORM_IoT_2.4G');
-var curIotKey      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_iot_key"); %>', '');
+var curIotKey      = '';
+var curIotKeySet   = (curIotEn === '1');
 var curIotBw       = stormDecodeNv('<% nvram_char_to_ascii("", "storm_iot_bw"); %>', '20');
 var curWifiRegion  = stormDecodeNv('<% nvram_char_to_ascii("", "storm_wifi_region"); %>', 'all');
 var curWifiForce40 = stormDecodeNv('<% nvram_char_to_ascii("", "storm_wifi_force40"); %>', '0');
@@ -72,7 +74,8 @@ var curVpnWdEn      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_vpn_wd_en
 var curVpnWdHost    = stormDecodeNv('<% nvram_char_to_ascii("", "storm_vpn_wd_host"); %>', '1.1.1.1');
 var curVpnWdMax     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_vpn_wd_max"); %>', '3');
 var curTgEn         = stormDecodeNv('<% nvram_char_to_ascii("", "storm_tg_en"); %>', '0');
-var curTgToken      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_tg_token"); %>', '');
+var curTgToken      = '';
+var curTgTokenSet   = false;
 var curTgChat       = stormDecodeNv('<% nvram_char_to_ascii("", "storm_tg_chat"); %>', '');
 var curTgEvBoot     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_tg_ev_boot"); %>', '1');
 var curTgEvWan      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_tg_ev_wan"); %>', '1');
@@ -285,7 +288,8 @@ function initial() {
     f0Init.storm_vpn_wd_host.value     = curVpnWdHost;
     f0Init.storm_vpn_wd_max.value      = curVpnWdMax;
     f0Init.storm_tg_en.value           = curTgEn;
-    f0Init.storm_tg_token.value        = curTgToken;
+    f0Init.storm_tg_token.value        = '';
+    f0Init.storm_tg_token.disabled     = true;
     f0Init.storm_tg_chat.value         = curTgChat;
     f0Init.storm_tg_ev_boot.value      = curTgEvBoot;
     f0Init.storm_tg_ev_wan.value       = curTgEvWan;
@@ -391,7 +395,8 @@ function initial() {
     f0.storm_game_devices.value = curGameDevs;
     f0.storm_opennat_rules.value = curOpenNat;
     f0.storm_iot_ssid.value = curIotSsid;
-    f0.storm_iot_key.value = curIotKey;
+    f0.storm_iot_key.value = '';
+    f0.storm_iot_key.disabled = true;
     f0.storm_wol_hosts.value = serializeWolHosts();
   }
 
@@ -426,32 +431,60 @@ function initial() {
   window.__STORM_ON_TELEMETRY = updateDashboard;
 }
 
+var stormCmdXhr = null;
+var fastPollUntil = 0;
+
 function sendStormCmd(cmd, arg, toastMsg) {
   var params = "cmd=" + encodeURIComponent(cmd) + "&arg=" + encodeURIComponent(arg || "");
+  if (stormCmdXhr) {
+    try { stormCmdXhr.abort(); } catch (e) {}
+    stormCmdXhr = null;
+  }
   var xhr = new XMLHttpRequest();
+  stormCmdXhr = xhr;
+  var handled = false;
+  function notifyErr(msg) {
+    if (handled) return;
+    handled = true;
+    if (stormCmdXhr === xhr) stormCmdXhr = null;
+    if (window.STORM_UI) window.STORM_UI.showToast("Ошибка: " + msg);
+    else alert("Ошибка: " + msg);
+  }
   xhr.open("POST", "/storm_cmd.asp", true);
   xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
   xhr.timeout = 6000;
+  xhr.ontimeout = function () { notifyErr("таймаут ответа роутера"); };
+  xhr.onerror = function () { notifyErr("нет соединения с роутером"); };
   xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
+    if (xhr.readyState !== 4 || handled) return;
+    if (stormCmdXhr === xhr) stormCmdXhr = null;
+    if (xhr.status === 0) return;
     var ok = (xhr.status >= 200 && xhr.status < 300);
     var errMsg = "";
     if (ok && xhr.responseText) {
+      var trimmed = xhr.responseText.trim();
+      if (trimmed.charAt(0) === "<") {
+        notifyErr("сессия завершена - выполните вход повторно");
+        return;
+      }
       try {
-        var resp = JSON.parse(xhr.responseText);
+        var resp = JSON.parse(trimmed);
         if (resp && resp.ok === false) {
           ok = false;
           errMsg = resp.error || resp.msg || "Ошибка выполнения команды";
         }
-      } catch (e) {}
+      } catch (e) {
+        ok = false;
+        errMsg = "некорректный ответ JSON";
+      }
     } else if (!ok) {
       errMsg = "Ошибка связи с роутером (HTTP " + xhr.status + ")";
     }
     if (!ok) {
-      if (window.STORM_UI) window.STORM_UI.showToast("Ошибка: " + errMsg);
-      else alert("Ошибка: " + errMsg);
+      notifyErr(errMsg);
       return;
     }
+    handled = true;
     if (toastMsg && window.STORM_UI) window.STORM_UI.showToast(toastMsg);
     startFastPoll();
     setTimeout(function () { if (window.STORM_UI) window.STORM_UI.pollNow(); }, 900);
@@ -460,16 +493,16 @@ function sendStormCmd(cmd, arg, toastMsg) {
 }
 
 function startFastPoll() {
+  fastPollUntil = Date.now() + 36000;
   if (fastPollTimer) return;
-  var ticks = 0;
   fastPollTimer = setInterval(function () {
-    if (document.hidden) return;
-    ticks++;
-    if (window.STORM_UI) window.STORM_UI.pollNow();
-    if (ticks >= 18) {
+    if (Date.now() >= fastPollUntil) {
       clearInterval(fastPollTimer);
       fastPollTimer = null;
+      return;
     }
+    if (document.hidden) return;
+    if (window.STORM_UI) window.STORM_UI.pollNow();
   }, 2000);
 }
 
@@ -537,18 +570,32 @@ function renderHistoryChart(hist) {
     var arr = [];
     for (var i = 0; i < hist.length; i++) {
       var val = Number(hist[i][key]) || 0;
-      if (val <= 0) val = minT;
-      var x = padL + (hist.length === 1 ? innerW : (i / (hist.length - 1)) * innerW);
+      if (val <= 0) continue;
+      var x = padL + (hist.length === 1 ? innerW / 2 : (i / (hist.length - 1)) * innerW);
       var y = padT + innerH - ((Math.max(minT, Math.min(maxT, val)) - minT) / (maxT - minT)) * innerH;
-      arr.push([x, y]);
+      arr.push([x, y, val]);
     }
     return arr;
   }
 
+  function seriesSvg(pts, col, sw, lbl) {
+    if (!pts.length) return "";
+    var out = "";
+    if (pts.length >= 2) {
+      out += '<path d="' + buildSplinePath(pts) + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-opacity="0.92"/>';
+    }
+    var last = pts[pts.length - 1];
+    out += '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="' + (pts.length === 1 ? "4" : "3") + '" fill="' + col + '"><title>' + lbl + ': ' + last[2].toFixed(1) + '°C</title></circle>';
+    return out;
+  }
+
   var pCpu = toPts("c"), p5g = toPts("w5"), p24 = toPts("w2");
-  var dCpu = buildSplinePath(pCpu), d5g = buildSplinePath(p5g), d24 = buildSplinePath(p24);
-  var areaCpu = dCpu + " L " + pCpu[pCpu.length - 1][0].toFixed(1) + " " + (padT + innerH) +
-                " L " + pCpu[0][0].toFixed(1) + " " + (padT + innerH) + " Z";
+  var areaCpu = "";
+  if (pCpu.length >= 2) {
+    var dCpu = buildSplinePath(pCpu);
+    areaCpu = '<path d="' + dCpu + ' L ' + pCpu[pCpu.length - 1][0].toFixed(1) + ' ' + (padT + innerH) +
+              ' L ' + pCpu[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="url(#gCpu)"/>';
+  }
   var grid = "";
   [40, 60, 80, 100].forEach(function (g) {
     var gy = padT + innerH - ((g - minT) / (maxT - minT)) * innerH;
@@ -561,11 +608,10 @@ function renderHistoryChart(hist) {
       '<stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.45"/>' +
       '<stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02"/>' +
     '</linearGradient></defs>' +
-    grid +
-    '<path d="' + areaCpu + '" fill="url(#gCpu)"/>' +
-    '<path d="' + d5g + '" fill="none" stroke="#ec4899" stroke-width="2" stroke-opacity="0.9"/>' +
-    '<path d="' + d24 + '" fill="none" stroke="#06b6d4" stroke-width="2" stroke-opacity="0.9"/>' +
-    '<path d="' + dCpu + '" fill="none" stroke="#a78bfa" stroke-width="2.6"/>';
+    grid + areaCpu +
+    seriesSvg(p5g, "#ec4899", 2, "5 ГГц Quantenna") +
+    seriesSvg(p24, "#06b6d4", 2, "2.4 ГГц BCM4360") +
+    seriesSvg(pCpu, "#a78bfa", 2.6, "Процессор BCM4709");
 }
 
 function renderSpeedChart(hist) {
@@ -589,14 +635,25 @@ function renderSpeedChart(hist) {
       var v = Math.max(0, Number(hist[k][key]) || 0);
       var x = padL + (hist.length === 1 ? innerW / 2 : (k / (hist.length - 1)) * innerW);
       var y = padT + innerH - (v / maxV) * innerH;
-      pts.push([x, y]);
+      pts.push([x, y, v, String(hist[k].ts || "")]);
     }
     return pts;
   }
   var pDl = mk("dl"), pUl = mk("ul");
-  var dDl = buildSplinePath(pDl), dUl = buildSplinePath(pUl);
-  var area = dDl + " L " + pDl[pDl.length - 1][0].toFixed(1) + " " + (padT + innerH) +
-             " L " + pDl[0][0].toFixed(1) + " " + (padT + innerH) + " Z";
+  var area = "";
+  var pathDl = "", pathUl = "";
+  if (pDl.length >= 2) {
+    var dDl = buildSplinePath(pDl);
+    area = '<path d="' + dDl + ' L ' + pDl[pDl.length - 1][0].toFixed(1) + ' ' + (padT + innerH) +
+           ' L ' + pDl[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="url(#gSpd)"/>';
+    pathDl = '<path d="' + dDl + '" fill="none" stroke="#06b6d4" stroke-width="2.6"/>';
+    pathUl = '<path d="' + buildSplinePath(pUl) + '" fill="none" stroke="#a78bfa" stroke-width="2"/>';
+  }
+  var dots = "";
+  for (var m = 0; m < pDl.length; m++) {
+    dots += '<circle cx="' + pDl[m][0].toFixed(1) + '" cy="' + pDl[m][1].toFixed(1) + '" r="' + (pDl.length === 1 ? "4" : "2.6") + '" fill="#06b6d4"><title>Загрузка (' + escHtml(pDl[m][3]) + '): ' + pDl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
+    dots += '<circle cx="' + pUl[m][0].toFixed(1) + '" cy="' + pUl[m][1].toFixed(1) + '" r="' + (pUl.length === 1 ? "3.5" : "2.2") + '" fill="#a78bfa"><title>Отдача (' + escHtml(pUl[m][3]) + '): ' + pUl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
+  }
   var grid = "";
   [0, Math.round(maxV / 2), maxV].forEach(function (g) {
     var gy = padT + innerH - (g / maxV) * innerH;
@@ -608,10 +665,7 @@ function renderSpeedChart(hist) {
       '<stop offset="0%" stop-color="#06b6d4" stop-opacity="0.42"/>' +
       '<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.02"/>' +
     '</linearGradient></defs>' +
-    grid +
-    '<path d="' + area + '" fill="url(#gSpd)"/>' +
-    '<path d="' + dUl + '" fill="none" stroke="#a78bfa" stroke-width="2"/>' +
-    '<path d="' + dDl + '" fill="none" stroke="#06b6d4" stroke-width="2.6"/>';
+    grid + area + pathUl + pathDl + dots;
 }
 
 function fmtSpeed(kbps) {
@@ -1164,7 +1218,7 @@ function buildStormProfileObject() {
     : (pad2Zero(now.getDate()) + "." + pad2Zero(now.getMonth() + 1) + "." + now.getFullYear() + " " + pad2Zero(now.getHours()) + ":" + pad2Zero(now.getMinutes()));
   return {
     format: "storm-rt87u-profile/1",
-    firmware: "1.0.33",
+    firmware: "1.0.34",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1426,9 +1480,9 @@ function updateDashboard(data) {
   var crit = t.crit_temp || 88;
 
   setGauge("g_cpu", t.cpu_temp, 105, warn, crit);
-  setGauge("g_w24", t.wifi24_temp, 95, 68, 78);
+  setGauge("g_w24", t.wifi24_temp, 105, t.w24_warn || 90, t.w24_crit || 96);
   var w5t = (t.wifi5_temp > 0) ? t.wifi5_temp : (data.qtn_temp > 0 ? data.qtn_temp : 0);
-  setGauge("g_w5",  w5t, 110, warn + 8, crit + 8);
+  setGauge("g_w5",  w5t, 110, t.qtn_warn || (warn + 8), t.qtn_crit || (crit + 8));
 
   document.getElementById("pk_cpu").textContent = "Пик: " + (t.peak_cpu || 0) + "°C";
   document.getElementById("pk_w24").textContent = "Пик: " + (t.peak_24 || 0) + "°C";
@@ -1447,16 +1501,30 @@ function updateDashboard(data) {
   stBadge.textContent = stInfo.text + " (" + (t.tx_scale || 100) + "%)";
   stBadge.className = "storm-badge " + stInfo.cls;
 
+  function setTxt(id, val, cls) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = val;
+    if (cls !== undefined) el.className = cls;
+  }
   var clkStr = String(t.clkfreq || curClkFreq).replace(",", " / ");
-  document.getElementById("kv_clk").textContent   = clkStr + " МГц";
-  document.getElementById("kv_bogo").textContent  = (t.est_mhz ? ("~" + t.est_mhz + " МГц") : "--");
-  document.getElementById("kv_bmips").textContent = (t.bogomips ? (String(t.bogomips) + " у.е.") : "--");
-  document.getElementById("kv_load").textContent  = (t.cpu_load !== undefined ? t.cpu_load + "%" : "--");
+  setTxt("kv_clk", clkStr + " МГц");
+  var actMhz = t.actual_mhz || t.est_mhz || 0;
+  setTxt("kv_bogo", actMhz ? ("~" + actMhz + " МГц" + (t.oc_pending_reboot ? " (нужен ребут)" : "")) : "--");
+  setTxt("kv_bmips", t.bogomips ? (String(t.bogomips) + " у.е.") : "--");
+  setTxt("kv_load", t.cpu_load !== undefined ? (t.cpu_load + "%") : "--");
 
   var memT = Math.round((t.mem_total_kb || 262144) / 1024);
   var memU = Math.round((t.mem_used_kb || 0) / 1024);
-  document.getElementById("kv_ram").textContent = memU + " / " + memT + " МБ";
-  document.getElementById("kv_ctf").textContent = (t.ctf_disable === "1") ? "Отключено" : (t.ctf_fa_mode === "2" ? "Активно (CTF + FA)" : "Активно (CTF)");
+  setTxt("kv_ram", memU + " / " + memT + " МБ");
+  var nvUsed = Number(t.nvram_used_bytes || op.nvram_used_bytes || 0);
+  var nvFree = Number(t.nvram_free_bytes || op.nvram_free_bytes || 0);
+  if (nvUsed > 0 || nvFree > 0) {
+    var nvTot = nvUsed + nvFree;
+    var nvCls = (nvFree > 0 && nvFree < 6144) ? "storm-kv-v storm-c-err" : "storm-kv-v";
+    setTxt("kv_nvram", (nvUsed / 1024).toFixed(1) + " / " + (nvTot / 1024).toFixed(0) + " КБ (своб. " + (nvFree / 1024).toFixed(1) + " КБ)", nvCls);
+  }
+  setTxt("kv_ctf", (t.ctf_disable === "1") ? "Отключено" : (t.ctf_fa_mode === "2" ? "Активно (CTF + FA)" : "Активно (CTF)"));
 
   var rbBox = document.getElementById("rollback_alert");
   if (t.rollback_reason && t.rollback_reason.length > 2) {
@@ -1682,7 +1750,24 @@ function updateDashboard(data) {
     var alTok = al.token_set ? "Задан" : "Не задан";
     var alStat = al.last_ts ? (al.last_ok ? "Доставлено" : "Ошибка") : "Ожидание";
     var alMsg = al.last_msg ? (" | " + normDt(al.last_msg)) : "";
-    tgMeta.textContent = "Токен: " + alTok + " | Последнее событие: " + alEv + " (" + alTs + ") | Статус: " + alStat + alMsg;
+    var alQ = (al.queued && al.queued > 0) ? (" | В очереди: " + al.queued) : "";
+    tgMeta.textContent = "Токен: " + alTok + " | Последнее событие: " + alEv + " (" + alTs + ") | Статус: " + alStat + alQ + alMsg;
+  }
+  curTgTokenSet = !!al.token_set;
+  var tgInp = document.getElementById("f_tg_token");
+  if (tgInp && !tgInp.value) {
+    tgInp.placeholder = curTgTokenSet ? "Задан в NVRAM (оставьте пустым, чтобы не менять)" : "Токен бота (123456:ABC...)";
+  }
+  if (typeof il.iot_key_set === "boolean") {
+    curIotKeySet = il.iot_key_set;
+  }
+  var iotKeyInp = document.getElementById("f_iot_key");
+  if (iotKeyInp && !iotKeyInp.value) {
+    iotKeyInp.placeholder = curIotKeySet ? "Задан в NVRAM (оставьте пустым, чтобы не менять)" : "Минимум 8 символов";
+  }
+  var rmaDl = document.getElementById("rma_bundle_dl");
+  if (rmaDl) {
+    rmaDl.style.display = op.rma_bundle_ready ? "inline-flex" : "none";
   }
 
   /* Smart Nightly Reboot live status */
@@ -2090,7 +2175,7 @@ function saveIotWifiOnly() {
     document.getElementById("f_iot_key").focus();
     return;
   }
-  if (en === "1" && key.length < 8) {
+  if (en === "1" && key.length < 8 && !curIotKeySet) {
     alert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
@@ -2141,7 +2226,8 @@ function saveIotWifiOnly() {
   f.storm_vpn_wd_host.value     = curVpnWdHost;
   f.storm_vpn_wd_max.value      = curVpnWdMax;
   f.storm_tg_en.value           = curTgEn;
-  f.storm_tg_token.value        = curTgToken;
+  f.storm_tg_token.value        = '';
+  f.storm_tg_token.disabled     = true;
   f.storm_tg_chat.value         = curTgChat;
   f.storm_tg_ev_boot.value      = curTgEvBoot;
   f.storm_tg_ev_wan.value       = curTgEvWan;
@@ -2156,7 +2242,13 @@ function saveIotWifiOnly() {
   f.storm_reboot_idle.value     = curRebootIdle;
   f.storm_iot_en.value          = en;
   f.storm_iot_ssid.value        = ssid;
-  f.storm_iot_key.value         = key;
+  if (key.length > 0) {
+    f.storm_iot_key.disabled = false;
+    f.storm_iot_key.value = key;
+  } else {
+    f.storm_iot_key.value = '';
+    f.storm_iot_key.disabled = true;
+  }
   f.storm_iot_bw.value          = bw;
   var ch0 = document.getElementById("wl0_chanspec");
   var ch1 = document.getElementById("wl1_chanspec");
@@ -2237,13 +2329,17 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   f.storm_led_on_hr.value       = document.getElementById("f_led_on").value || "7";
   f.storm_iot_en.value          = document.getElementById("f_iot_en").checked ? "1" : "0";
   f.storm_iot_ssid.value        = (document.getElementById("f_iot_ssid").value || "STORM_IoT_2.4G").trim();
-  f.storm_iot_key.value         = document.getElementById("f_iot_key").value || "";
+  var newIotKey = document.getElementById("f_iot_key").value || "";
+  f.storm_iot_key.value         = newIotKey;
+  f.storm_iot_key.disabled      = (newIotKey.length === 0);
   f.storm_iot_bw.value          = document.getElementById("f_iot_bw").value || "20";
   f.storm_wifi_region.value     = document.getElementById("f_wifi_region").value || "all";
   f.storm_wifi_force40.value    = document.getElementById("f_wifi_force40").checked ? "1" : "0";
   f.storm_wol_hosts.value       = serializeWolHosts();
   f.storm_tg_en.value           = document.getElementById("f_tg_en").checked ? "1" : "0";
-  f.storm_tg_token.value        = (document.getElementById("f_tg_token").value || "").trim();
+  var newTgTok = (document.getElementById("f_tg_token").value || "").trim();
+  f.storm_tg_token.value        = newTgTok;
+  f.storm_tg_token.disabled     = (newTgTok.length === 0);
   f.storm_tg_chat.value         = (document.getElementById("f_tg_chat").value || "").trim();
   f.storm_tg_ev_boot.value      = document.getElementById("f_tg_ev_boot").checked ? "1" : "0";
   f.storm_tg_ev_wan.value       = document.getElementById("f_tg_ev_wan").checked ? "1" : "0";
@@ -2346,7 +2442,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
     document.getElementById("f_iot_key").focus();
     return;
   }
-  if (f.storm_iot_en.value === "1" && f.storm_iot_key.value.length < 8) {
+  if (f.storm_iot_en.value === "1" && f.storm_iot_key.value.length < 8 && !curIotKeySet) {
     alert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
@@ -2370,7 +2466,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   var iotChanged = (
     f.storm_iot_en.value !== curIotEn ||
     f.storm_iot_ssid.value !== curIotSsid ||
-    f.storm_iot_key.value !== curIotKey ||
+    (!f.storm_iot_key.disabled && f.storm_iot_key.value.length > 0) ||
     f.storm_iot_bw.value !== curIotBw
   );
   var wanChanged = (f.wans_dualwan.value !== curWansCfg || f.wans_mode.value !== curWansMode || f.wans_lb_ratio.value !== curLbRatio);
@@ -2516,7 +2612,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px 16px;flex-wrap:wrap;gap:10px;">
               <div>
                 <div class="formfonttitle" style="padding:0 !important;">STORM ASUS RT-87U - ЦЕНТР УПРАВЛЕНИЯ</div>
-                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.33 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
+                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.34 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2569,7 +2665,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     </div>
                   </div>
                   <div class="storm-chart-wrap">
-                    <svg id="storm_hist_svg" viewBox="0 0 560 135" width="100%" height="100%" preserveAspectRatio="none"></svg>
+                    <svg id="storm_hist_svg" viewBox="0 0 560 135" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"></svg>
                   </div>
                   <div style="display:flex;gap:14px;margin-top:6px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);">
                     <span><b style="color:#a78bfa;">&#9679;</b> Процессор BCM4709</span>
@@ -2588,6 +2684,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   <div class="storm-kv-row"><span class="storm-kv-k">Производительность <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: BogoMIPS (у.е.)" title="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой." data-storm-tip="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой.">?</span></span><span class="storm-kv-v" id="kv_bmips">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Нагрузка процессора</span><span class="storm-kv-v" id="kv_load">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Оперативная память</span><span class="storm-kv-v" id="kv_ram">--</span></div>
+                  <div class="storm-kv-row"><span class="storm-kv-k">Память NVRAM (64 КБ)</span><span class="storm-kv-v" id="kv_nvram">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Аппаратный NAT <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: CTF+FA и fq_codel" title="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на ЦП)." data-storm-tip="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на ЦП).">?</span></span><span class="storm-kv-v" id="kv_ctf">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Автооткат разгона</span><span class="storm-kv-v storm-c-ok">Активен (90 с)</span></div>
                 </div>
@@ -2697,7 +2794,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <a href="/Advanced_Wireless_Content.asp" class="storm-preset-btn" style="text-decoration:none;">Выбрать каналы Wi-Fi</a>
                   </div>
                   <div style="font-size:11px;color:var(--storm-text-muted);line-height:1.45;margin-top:8px;">
-                    В режиме ALL на 2.4 ГГц открыты каналы 1-13 (до 40 МГц + TurboQAM 256-QAM), на 5 ГГц открыты все 24 канала 80 МГц (36-64, 100-144, 149-161) и 25 каналов 20 МГц (+165) без задержек DFS/CAC <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Что такое DFS/CAC" title="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161." data-storm-tip="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161.">?</span>; автовыбор безопасно берет 80 МГц блоки 36-48 и 149-161.
+                    В режиме ALL на 2.4 ГГц открыты каналы 1-13 (до 40 МГц + TurboQAM 256-QAM), на 5 ГГц открыты все 24 канала 80 МГц (36-64, 100-144, 149-161) и 25 каналов 20 МГц (+165) без задержек DFS/CAC <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Что такое DFS/CAC" title="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161." data-storm-tip="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161.">?</span>; автовыбор безопасно берет 80 МГц блоки 36-48 и 149-161. <b>Примечание:</b> ответственность за соблюдение локальных норм RF/EIRP/DFS в режиме ALL лежит на пользователе.
                   </div>
                 </div>
 
@@ -2887,8 +2984,9 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-speed-metric"><div class="storm-speed-val storm-c-warn" id="sp_jit">--</div><div class="storm-speed-lbl">Джиттер</div></div>
                   </div>
                   <div class="storm-chart-wrap" style="height:105px;">
-                    <svg id="speed_hist_svg" viewBox="0 0 560 100" width="100%" height="100%" preserveAspectRatio="none"></svg>
+                    <svg id="speed_hist_svg" viewBox="0 0 560 100" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"></svg>
                   </div>
+                  <div style="display:flex;gap:14px;margin-top:5px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);"><span><b style="color:#06b6d4;">&#9679;</b> Загрузка (Download)</span><span><b style="color:#a78bfa;">&#9679;</b> Отдача (Upload)</span></div>
                   <div class="storm-inline-form">
                     <select id="sp_target" style="max-width:210px;">
                       <option value="auto">Авто (активный канал)</option>
@@ -2929,13 +3027,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-12">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Open NAT - готовые профили игровых портов в 1 клик <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Open NAT (игровой проброс портов)" title="Автоматически добавляет DNAT-правила в цепочку STORM_OPENNAT для выбранного локального IPv4 (PS5, Xbox, Steam, CS2, Dota 2 и др.), обеспечивая NAT Type Open / Type 2. Работает при включенном переключателе Игровой приоритет (DSCP) выше." data-storm-tip="Автоматически добавляет DNAT-правила в цепочку STORM_OPENNAT для выбранного локального IPv4 (PS5, Xbox, Steam, CS2, Dota 2 и др.), обеспечивая NAT Type Open / Type 2. Работает при включенном переключателе Игровой приоритет (DSCP) выше.">?</span></div>
+                    <div class="storm-card-title">Open NAT - готовые профили игровых портов в 1 клик <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Open NAT (игровой проброс портов)" title="Автоматически добавляет DNAT-правила в цепочку STORM_OPENNAT для выбранного локального IPv4 (PS5, Xbox, Steam, CS2, Dota 2 и др.), обеспечивая NAT Type Open / Type 2. Работает независимо от переключателя DSCP и полностью совместим с аппаратным ускорением CTF+FA." data-storm-tip="Автоматически добавляет DNAT-правила в цепочку STORM_OPENNAT для выбранного локального IPv4 (PS5, Xbox, Steam, CS2, Dota 2 и др.), обеспечивая NAT Type Open / Type 2. Работает независимо от переключателя DSCP и полностью совместим с аппаратным ускорением CTF+FA.">?</span></div>
                     <span class="storm-badge ok">ROG / ASUS 388</span>
                   </div>
                   <div class="storm-inline-form" style="margin-top:0;margin-bottom:8px;">
                     <span style="font-size:11px;font-weight:700;color:var(--storm-text-muted);">IP устройства для проброса:</span>
                     <input type="text" id="nat_target_ip" value="192.168.1.50" placeholder="192.168.1.50" style="max-width:170px;font-family:var(--storm-mono);">
-                    <span style="font-size:10.5px;color:var(--storm-text-muted);">Активируется вместе с переключателем Игровой приоритет (DSCP) выше.</span>
+                    <span style="font-size:10.5px;color:var(--storm-text-muted);">Работает независимо от DSCP/fq_codel (аппаратный NAT CTF+FA остаётся активным).</span>
                   </div>
                   <div id="opennat_grid" class="storm-nat-grid"></div>
                   <table class="storm-mini-table">
@@ -3036,6 +3134,8 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('dg_host').value='8.8.8.8'">8.8.8.8</button>
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('dg_host').value='ya.ru'">ya.ru</button>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('diag', document.getElementById('dg_host').value, 'Запущена полная диагностика канала...')">Запустить проверку</button>
+                    <button type="button" class="storm-btn-sm" onclick="sendStormCmd('diag_bundle', '', 'Собираем обезличенный RMA-архив диагностики...')">Собрать RMA-архив</button>
+                    <a id="rma_bundle_dl" href="/storm_rma_bundle.tar.gz" class="storm-btn-sm" style="display:none;text-decoration:none;" download="storm_rma_bundle.tar.gz">Скачать RMA (.tar.gz)</a>
                   </div>
                   <div class="storm-speed-grid" style="margin-top:10px;">
                     <div class="storm-speed-metric"><div class="storm-speed-val storm-c-ok" id="dg_ping">--</div><div class="storm-speed-lbl">Средний пинг</div></div>

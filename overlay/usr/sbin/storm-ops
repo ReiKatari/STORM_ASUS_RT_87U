@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.33)
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.34)
 
 LOG_TAG="STORM-OPS"
 OUT_JSON="/tmp/storm_ops.json"
@@ -9,6 +9,9 @@ JSON_TMP="/tmp/.storm_ops.json.$$"
 STATE_TMP="/tmp/.storm_ops_state.$$"
 SEEN_TMP="/tmp/.storm_ops_seen.$$"
 KNOWN_TMP=""
+CAP_TMP=""
+HEALTH_JSON="/tmp/storm_arch_health.json"
+RMA_BUNDLE="/tmp/storm_rma_bundle.tar.gz"
 
 _STORM_LIB="/usr/sbin/storm-lib.sh"
 if [ ! -r "$_STORM_LIB" ]; then
@@ -18,8 +21,9 @@ fi
 [ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
 
 cleanup_ops() {
-    rm -f "$JSON_TMP" "$STATE_TMP" "$SEEN_TMP" 2>/dev/null
+    rm -f "$JSON_TMP" "$STATE_TMP" "$SEEN_TMP" "/tmp/.storm_health.json.$$" 2>/dev/null
     [ -n "$KNOWN_TMP" ] && rm -f "$KNOWN_TMP" 2>/dev/null
+    [ -n "$CAP_TMP" ] && rm -f "$CAP_TMP" 2>/dev/null
     release_lock ops_mac_watch
 }
 trap cleanup_ops INT TERM EXIT
@@ -153,9 +157,23 @@ write_status() {
     _ST_ESC="$(json_esc "$LAST_STATUS")"
     _WTS_ESC="$(json_esc "$_WOL_TS")"
 
+    set -- $(nvram_usage_stats)
+    _NV_USED="${1:-0}"
+    _NV_FREE="${2:-65536}"
+    _JFFS_FREE_KB=0
+    if [ -d /jffs ]; then
+        _JFFS_FREE_KB="$(df -k /jffs 2>/dev/null | awk 'NR==2{print $4+0; exit}')"
+        case "$_JFFS_FREE_KB" in ''|*[!0-9]*) _JFFS_FREE_KB=0 ;; esac
+    fi
+    _TMP_FREE_KB="$(df -k /tmp 2>/dev/null | awk 'NR==2{print $4+0; exit}')"
+    case "$_TMP_FREE_KB" in ''|*[!0-9]*) _TMP_FREE_KB=0 ;; esac
+    _RMA_READY="false"
+    [ -s "$RMA_BUNDLE" ] && _RMA_READY="true"
+
     cat > "$JSON_TMP" <<EOF
-{"reboot_enabled":${_RB_BOOL},"reboot_time":"${_RB_TIME}","reboot_days":"${_DAYS_ESC}","reboot_idle_kbps":${IDLE},"last_reboot_check":"${_CHK_ESC}","last_reboot_status":"${_ST_ESC}","known_macs":${_KM_CNT},"last_wol_mac":"${_WOL_MAC}","last_wol_ts":"${_WTS_ESC}"}
+{"reboot_enabled":${_RB_BOOL},"reboot_time":"${_RB_TIME}","reboot_days":"${_DAYS_ESC}","reboot_idle_kbps":${IDLE},"last_reboot_check":"${_CHK_ESC}","last_reboot_status":"${_ST_ESC}","known_macs":${_KM_CNT},"last_wol_mac":"${_WOL_MAC}","last_wol_ts":"${_WTS_ESC}","nvram_used_bytes":${_NV_USED},"nvram_free_bytes":${_NV_FREE},"jffs_free_kb":${_JFFS_FREE_KB},"tmp_free_kb":${_TMP_FREE_KB},"rma_bundle_ready":${_RMA_READY}}
 EOF
+    write_arch_health "$_NV_USED" "$_NV_FREE" "$_JFFS_FREE_KB" "$_TMP_FREE_KB"
     chmod 644 "$JSON_TMP" 2>/dev/null
     mv -f "$JSON_TMP" "$OUT_JSON" 2>/dev/null
 }
@@ -222,6 +240,73 @@ measure_wan_kbps() {
     }' 2>/dev/null
 }
 
+write_arch_health() {
+    _HU="${1:-0}"; _HF="${2:-65536}"; _HJ="${3:-0}"; _HT="${4:-0}"
+    _TH_UP="false"; _DW_UP="false"
+    if [ -r /var/run/storm-thermal-guard.pid ]; then
+        _P="$(cat /var/run/storm-thermal-guard.pid 2>/dev/null)"
+        [ -n "$_P" ] && kill -0 "$_P" 2>/dev/null && _TH_UP="true"
+    fi
+    if [ -r /var/run/storm-dualwan-guard.pid ]; then
+        _P="$(cat /var/run/storm-dualwan-guard.pid 2>/dev/null)"
+        [ -n "$_P" ] && kill -0 "$_P" 2>/dev/null && _DW_UP="true"
+    fi
+    _QTN_RDY="$(nvram get qtn_ready 2>/dev/null)"
+    [ "$_QTN_RDY" = "1" ] && _QTN_J="true" || _QTN_J="false"
+    cat > "/tmp/.storm_health.json.$$" <<EOF
+{"thermal_daemon":${_TH_UP},"dualwan_daemon":${_DW_UP},"qtn_ready":${_QTN_J},"nvram_used_bytes":${_HU},"nvram_free_bytes":${_HF},"jffs_free_kb":${_HJ},"tmp_free_kb":${_HT}}
+EOF
+    chmod 644 "/tmp/.storm_health.json.$$" 2>/dev/null
+    mv -f "/tmp/.storm_health.json.$$" "$HEALTH_JSON" 2>/dev/null
+}
+
+build_rma_bundle() {
+    _BD="/tmp/.storm_rma_stage.$$"
+    rm -rf "$_BD" 2>/dev/null
+    mkdir -p "$_BD" 2>/dev/null || return 1
+    {
+        echo "=== STORM ASUS RT-87U RMA DIAGNOSTIC BUNDLE ==="
+        date 2>/dev/null
+        uname -a 2>/dev/null
+        echo "clkfreq=$(nvram get clkfreq 2>/dev/null)"
+        echo "storm_oc_profile=$(nvram get storm_oc_profile 2>/dev/null)"
+        echo "storm_oc_boot_pending=$(nvram get storm_oc_boot_pending 2>/dev/null)"
+        echo "storm_oc_boot_fails=$(nvram get storm_oc_boot_fails 2>/dev/null)"
+        echo "storm_oc_rollback_reason=$(nvram get storm_oc_rollback_reason 2>/dev/null)"
+        echo "qtn_ready=$(nvram get qtn_ready 2>/dev/null)"
+        echo "ctf_disable=$(nvram get ctf_disable 2>/dev/null)"
+        df -h /tmp /jffs 2>/dev/null
+        free 2>/dev/null
+    } > "$_BD/summary.txt" 2>/dev/null
+
+    # Copy RAM JSON telemetry snapshots (none hold secrets)
+    for _JF in /tmp/storm_*.json /tmp/storm_qtn_rpc.log; do
+        [ -r "$_JF" ] && cp -f "$_JF" "$_BD/" 2>/dev/null
+    done
+
+    # Redact all sensitive NVRAM entries (passwords, PSK, tokens, private keys, certificates)
+    nvram show 2>/dev/null | awk -F'=' '
+        BEGIN { IGNORECASE=1 }
+        $1 ~ /(passwd|password|psk|secret|token|priv|key|cert|vpn_crt_|http_username|pppoe_username|ddns_passwd|storm_tg_token|storm_iot_key)/ {
+            print $1 "=[REDACTED]"
+            next
+        }
+        { print }
+    ' > "$_BD/nvram_sanitized.txt" 2>/dev/null
+
+    ip rule show > "$_BD/ip_rule.txt" 2>/dev/null
+    ip route show > "$_BD/ip_route.txt" 2>/dev/null
+    iptables -S > "$_BD/iptables_filter.txt" 2>/dev/null
+    iptables -t nat -S > "$_BD/iptables_nat.txt" 2>/dev/null
+    dmesg | tail -n 150 > "$_BD/dmesg_tail.txt" 2>/dev/null
+    [ -r /tmp/syslog.log ] && tail -n 200 /tmp/syslog.log > "$_BD/syslog_tail.txt" 2>/dev/null
+
+    tar -czf "${RMA_BUNDLE}.$$" -C "$_BD" . 2>/dev/null && mv -f "${RMA_BUNDLE}.$$" "$RMA_BUNDLE" 2>/dev/null
+    chmod 644 "$RMA_BUNDLE" 2>/dev/null
+    rm -rf "$_BD" 2>/dev/null
+    log_msg "Generated sanitized RMA diagnostic bundle at $RMA_BUNDLE"
+}
+
 CMD="${1:-status}"
 
 case "$CMD" in
@@ -247,6 +332,14 @@ case "$CMD" in
     reboot-check)
         read_ops_cfg
         [ "$REBOOT_EN" = "1" ] || exit 0
+        if [ "$(nvram get storm_oc_boot_pending 2>/dev/null)" = "1" ]; then
+            TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+            [ -z "$TS_NOW" ] && TS_NOW="--"
+            log_msg "Smart reboot postponed: OC boot verification pending"
+            save_state "$TS_NOW" "Отложено (проверка разгона OC)"
+            write_status
+            exit 0
+        fi
         KBPS="$(measure_wan_kbps)"
         case "$KBPS" in ''|*[!0-9]*) KBPS=0 ;; esac
         TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
@@ -327,28 +420,57 @@ case "$CMD" in
             exit 0
         fi
 
+        # Retry any queued Telegram alerts when WAN is back
+        if [ -s /tmp/storm_alerts_queue ] && [ -x /usr/sbin/storm-alerts ]; then
+            spawn_detached /usr/sbin/storm-alerts flush-queue
+        fi
+
+        IGNORE_LAA="$(nvram get storm_ops_ignore_laa 2>/dev/null)"
+        [ "$IGNORE_LAA" = "0" ] || IGNORE_LAA="1"
+
         cp -f "$KNOWN_FILE" "$KNOWN_TMP" 2>/dev/null || : > "$KNOWN_TMP"
         ADDED=0
+        NEW_CNT=0
+        NEW_DIGEST=""
         while IFS='|' read -r _MAC _IP _NAME; do
             _MAC="$(printf '%s' "$_MAC" | tr 'a-f' 'A-F')"
             valid_mac "$_MAC" || continue
+            if [ "$IGNORE_LAA" = "1" ]; then
+                # Skip locally administered randomized smartphone MACs (bit 1 of first octet set: x2/x3/x6/x7/xA/xB/xE/xF)
+                case "$_MAC" in
+                    ?[2367ABEF]:*) continue ;;
+                esac
+            fi
             if grep -Eiq "^${_MAC}$" "$KNOWN_TMP" 2>/dev/null; then
                 continue
             fi
             printf '%s\n' "$_MAC" >> "$KNOWN_TMP"
             ADDED=1
+            NEW_CNT=$((NEW_CNT + 1))
             [ -z "$_NAME" ] && _NAME="Устройство"
             log_msg "New LAN device detected: ${_NAME} (${_IP}, ${_MAC})"
-            if [ -x /usr/sbin/storm-alerts ]; then
-                /usr/sbin/storm-alerts send new_mac "Новое устройство в сети: ${_NAME} (${_IP}, ${_MAC})" </dev/null >/dev/null 2>&1 &
+            if [ "$NEW_CNT" -le 5 ]; then
+                _ITEM="${_NAME} (${_IP}, ${_MAC})"
+                NEW_DIGEST="${NEW_DIGEST}${NEW_DIGEST:+; }${_ITEM}"
             fi
         done < "$SEEN_TMP"
 
+        if [ "$NEW_CNT" -gt 0 ] && [ -x /usr/sbin/storm-alerts ]; then
+            if [ "$NEW_CNT" -eq 1 ]; then
+                spawn_detached /usr/sbin/storm-alerts send new_mac "Новое устройство в сети: ${NEW_DIGEST}"
+            else
+                _EXTRA=""
+                [ "$NEW_CNT" -gt 5 ] && _EXTRA=" (+еще $((NEW_CNT - 5)))"
+                spawn_detached /usr/sbin/storm-alerts send new_mac "Новые устройства в сети (${NEW_CNT}): ${NEW_DIGEST}${_EXTRA}"
+            fi
+        fi
+
         if [ "$ADDED" = "1" ]; then
-            _CAP_TMP="${KNOWN_FILE}.cap.$$"
-            awk 'NF { m=toupper($1); if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !s[m]++) print m }' "$KNOWN_TMP" | tail -n 512 > "$_CAP_TMP" 2>/dev/null
-            chmod 600 "$_CAP_TMP" 2>/dev/null
-            mv -f "$_CAP_TMP" "$KNOWN_FILE" 2>/dev/null
+            CAP_TMP="${KNOWN_FILE}.cap.$$"
+            awk 'NF { m=toupper($1); if (m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !s[m]++) print m }' "$KNOWN_TMP" | tail -n 512 > "$CAP_TMP" 2>/dev/null
+            chmod 600 "$CAP_TMP" 2>/dev/null
+            mv -f "$CAP_TMP" "$KNOWN_FILE" 2>/dev/null
+            CAP_TMP=""
             rm -f "$KNOWN_TMP" 2>/dev/null
         else
             rm -f "$KNOWN_TMP" 2>/dev/null
@@ -359,8 +481,13 @@ case "$CMD" in
         release_lock ops_mac_watch
         exit 0
         ;;
+    diag-bundle)
+        build_rma_bundle
+        write_status
+        exit 0
+        ;;
     *)
-        echo "Usage: $0 {schedule|reboot-check|mac-watch|status}" >&2
+        echo "Usage: $0 {schedule|reboot-check|mac-watch|diag-bundle|status}" >&2
         exit 1
         ;;
 esac

@@ -1,11 +1,11 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.33 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.34 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.33"
+STORM_VER = "1.0.34"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
@@ -88,6 +88,9 @@ def _assert_defaults_post(txt):
         '"storm_reboot_hour"',
         '"storm_reboot_min"',
         '"storm_reboot_idle"',
+        "/* STORM_DEFAULTS_PATCH_V7 */",
+        '"storm_schema_ver"',
+        '"storm_ops_ignore_laa"',
     ):
         assert tok in txt, f"defaults.c post-condition failed: missing {tok}"
 
@@ -131,10 +134,25 @@ def patch_defaults_c():
 \t{{ "storm_reboot_hour", "4", {c4}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
 \t{{ "storm_reboot_min", "30", {c4}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
 \t{{ "storm_reboot_idle", "150", {c8}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
+\t/* STORM_DEFAULTS_PATCH_V7 */
+\t{{ "storm_schema_ver", "2", {c4}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
+\t{{ "storm_ops_ignore_laa", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
 """
-    if "/* STORM_DEFAULTS_PATCH_V6 */" in txt:
+    v7_only = f"""\t/* STORM_DEFAULTS_PATCH_V7 */
+\t{{ "storm_schema_ver", "2", {c4}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
+\t{{ "storm_ops_ignore_laa", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},
+"""
+    if "/* STORM_DEFAULTS_PATCH_V7 */" in txt:
         _assert_defaults_post(txt)
-        print("SKIP defaults.c (already patched v6)")
+        print("SKIP defaults.c (already patched v7)")
+        return
+    if "/* STORM_DEFAULTS_PATCH_V6 */" in txt:
+        a_v6 = f'\t{{ "storm_reboot_idle", "150", {c8}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},\n'
+        assert a_v6 in txt, "storm_reboot_idle anchor not found in defaults.c"
+        txt2 = txt.replace(a_v6, a_v6 + v7_only, 1)
+        _assert_defaults_post(txt2)
+        write_text(path, txt2)
+        print("OK upgraded defaults.c to v7 (+ storm_schema_ver, storm_ops_ignore_laa)")
         return
     if "/* STORM_DEFAULTS_PATCH_V5 */" in txt:
         a_v5 = f'\t{{ "storm_cfe_0_regrev", "", {c16}, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 }},\n'
@@ -375,8 +393,8 @@ static void storm_run_iot_led(char *mode, int allow_wl)
 \t{
 \t\tif (f_exists("/usr/sbin/storm-net-tune"))
 \t\t\teval("/usr/sbin/storm-net-tune");
-\t\tsystem("P=$(cat /var/run/storm-thermal-guard.pid 2>/dev/null); [ -n \\"$P\\" ] && kill \\"$P\\" 2>/dev/null; killall storm-thermal-guard >/dev/null 2>&1; i=0; while [ $i -lt 30 ] && pidof storm-thermal-guard >/dev/null 2>&1; do usleep 100000 2>/dev/null || sleep 1; i=$((i+1)); done; /usr/sbin/storm-thermal-guard </dev/null >/dev/null 2>&1 &");
-\t\tsystem("P=$(cat /var/run/storm-dualwan-guard.pid 2>/dev/null); [ -n \\"$P\\" ] && kill \\"$P\\" 2>/dev/null; killall storm-dualwan-guard >/dev/null 2>&1; i=0; while [ $i -lt 30 ] && pidof storm-dualwan-guard >/dev/null 2>&1; do usleep 100000 2>/dev/null || sleep 1; i=$((i+1)); done; /usr/sbin/storm-dualwan-guard </dev/null >/dev/null 2>&1 &");
+\t\tsystem("P=$(cat /var/run/storm-thermal-guard.pid 2>/dev/null); [ -n \\"$P\\" ] && kill \\"$P\\" 2>/dev/null; killall storm-thermal-guard >/dev/null 2>&1; i=0; while [ $i -lt 30 ] && pidof storm-thermal-guard >/dev/null 2>&1; do usleep 100000 2>/dev/null || sleep 1; i=$((i+1)); done; if pidof storm-thermal-guard >/dev/null 2>&1; then [ -n \\"$P\\" ] && kill -9 \\"$P\\" 2>/dev/null; killall -9 storm-thermal-guard >/dev/null 2>&1; rm -f /var/run/storm-thermal-guard.pid; fi; /usr/sbin/storm-thermal-guard </dev/null >/dev/null 2>&1 &");
+\t\tsystem("P=$(cat /var/run/storm-dualwan-guard.pid 2>/dev/null); [ -n \\"$P\\" ] && kill \\"$P\\" 2>/dev/null; killall storm-dualwan-guard >/dev/null 2>&1; i=0; while [ $i -lt 30 ] && pidof storm-dualwan-guard >/dev/null 2>&1; do usleep 100000 2>/dev/null || sleep 1; i=$((i+1)); done; if pidof storm-dualwan-guard >/dev/null 2>&1; then [ -n \\"$P\\" ] && kill -9 \\"$P\\" 2>/dev/null; killall -9 storm-dualwan-guard >/dev/null 2>&1; rm -f /var/run/storm-dualwan-guard.pid; fi; /usr/sbin/storm-dualwan-guard </dev/null >/dev/null 2>&1 &");
 \t\tif (f_exists("/usr/sbin/storm-adblock")) {
 \t\t\teval("/usr/sbin/storm-adblock", "apply_norc");
 \t\t\tif (f_exists("/tmp/.storm_dns_need_rc")) {
@@ -409,7 +427,7 @@ static void storm_run_iot_led(char *mode, int allow_wl)
 \t}
 """
 
-    if "/* STORM_SERVICES_PATCH_V8 */" not in txt:
+    if "/* STORM_SERVICES_PATCH_V8 */" not in txt or "killall -9 storm-thermal-guard" not in txt:
         anchor_boot = '\trun_custom_script("services-start", 0, NULL, NULL);'
         assert anchor_boot in txt, "services-start anchor not found in services.c"
         if "/* STORM_SERVICES_PATCH" in txt:
@@ -685,12 +703,13 @@ def patch_web_c():
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <ctype.h>
+#include <errno.h>
 
 static void storm_dump_json_file(webs_t wp, const char *path, const char *fallback)
 {{
 \tFILE *fp = fopen(path, "r");
 \tchar *buf = NULL;
-\tsize_t len = 0, s = 0, e = 0;
+\tsize_t len = 0, s = 0, e = 0, i = 0;
 \tint valid = 0;
 
 \tif (fp) {{
@@ -701,13 +720,28 @@ static void storm_dump_json_file(webs_t wp, const char *path, const char *fallba
 \t\t\t\tif (buf) {{
 \t\t\t\t\tlen = fread(buf, 1, (size_t)fsz, fp);
 \t\t\t\t\tbuf[len] = '\\0';
-\t\t\t\t\twhile (s < len && isspace((unsigned char)buf[s])) s++;
-\t\t\t\t\te = len;
-\t\t\t\t\twhile (e > s && isspace((unsigned char)buf[e - 1])) e--;
-\t\t\t\t\tif (e > s + 1 && ((buf[s] == '{{' && buf[e - 1] == '}}') || (buf[s] == '[' && buf[e - 1] == ']'))) {{
-\t\t\t\t\t\tbuf[e] = '\\0';
-\t\t\t\t\t\twebsWrite(wp, "%s", buf + s);
-\t\t\t\t\t\tvalid = 1;
+\t\t\t\t\tif (len == (size_t)fsz) {{
+\t\t\t\t\t\tfor (i = 0; i < len; i++) {{
+\t\t\t\t\t\t\tunsigned char uc = (unsigned char)buf[i];
+\t\t\t\t\t\t\tif (uc < 0x20 && uc != '\\t' && uc != '\\n' && uc != '\\r')
+\t\t\t\t\t\t\t\tbuf[i] = ' ';
+\t\t\t\t\t\t}}
+\t\t\t\t\t\twhile (s < len && isspace((unsigned char)buf[s])) s++;
+\t\t\t\t\t\te = len;
+\t\t\t\t\t\twhile (e > s && isspace((unsigned char)buf[e - 1])) e--;
+\t\t\t\t\t\tif (e > s + 1 && ((buf[s] == '{{' && buf[e - 1] == '}}') || (buf[s] == '[' && buf[e - 1] == ']'))) {{
+\t\t\t\t\t\t\tsize_t pos = s;
+\t\t\t\t\t\t\tchar chunk[1025];
+\t\t\t\t\t\t\twhile (pos < e) {{
+\t\t\t\t\t\t\t\tsize_t n = e - pos;
+\t\t\t\t\t\t\t\tif (n > 1024) n = 1024;
+\t\t\t\t\t\t\t\tmemcpy(chunk, buf + pos, n);
+\t\t\t\t\t\t\t\tchunk[n] = '\\0';
+\t\t\t\t\t\t\t\twebsWrite(wp, "%s", chunk);
+\t\t\t\t\t\t\t\tpos += n;
+\t\t\t\t\t\t\t}}
+\t\t\t\t\t\t\tvalid = 1;
+\t\t\t\t\t\t}}
 \t\t\t\t\t}}
 \t\t\t\t\tfree(buf);
 \t\t\t\t}}
@@ -784,8 +818,11 @@ static int storm_spawn_bg(char *const argv[])
 \t\t_exit(p2 < 0 ? 1 : 0);
 \t}} else {{
 \t\tint st = 0;
-\t\tif (waitpid(p, &st, 0) < 0)
+\t\twhile (waitpid(p, &st, 0) < 0) {{
+\t\t\tif (errno == EINTR)
+\t\t\t\tcontinue;
 \t\t\treturn -1;
+\t\t}}
 \t\tif (!WIFEXITED(st) || WEXITSTATUS(st) != 0)
 \t\t\treturn -1;
 \t}}
@@ -841,6 +878,8 @@ static int ej_storm_telemetry(int eid, webs_t wp, int argc, char_t **argv)
 \tstorm_dump_json_file(wp, "/tmp/storm_ops.json", "{{}}");
 \twebsWrite(wp, ",\\"vpn_wd\\":");
 \tstorm_dump_json_file(wp, "/tmp/storm_vpn_wd.json", "{{}}");
+\twebsWrite(wp, ",\\"health\\":");
+\tstorm_dump_json_file(wp, "/tmp/storm_arch_health.json", "{{}}");
 \twebsWrite(wp, "}}");
 \treturn 0;
 }}
@@ -899,6 +938,12 @@ static int ej_storm_cmd(int eid, webs_t wp, int argc, char_t **argv)
 \t}} else if (!strcmp(cmd, "led_toggle") && (!strcmp(arg, "on") || !strcmp(arg, "off") || !strcmp(arg, "auto"))) {{
 \t\tchar *av[] = {{ "/usr/sbin/storm-iot-led", "led", arg, NULL }};
 \t\tok = (storm_spawn_bg(av) == 0) ? 1 : 0;
+\t}} else if (!strcmp(cmd, "diag_bundle")) {{
+\t\tchar *av[] = {{ "/usr/sbin/storm-ops", "diag-bundle", NULL }};
+\t\tok = (storm_spawn_bg(av) == 0) ? 1 : 0;
+\t}} else if (!strcmp(cmd, "alerts_flush")) {{
+\t\tchar *av[] = {{ "/usr/sbin/storm-alerts", "flush-queue", NULL }};
+\t\tok = (storm_spawn_bg(av) == 0) ? 1 : 0;
 \t}}
 
 \twebsWrite(wp, "{{\\"ok\\":%s,\\"cmd\\":\\"%s\\"}}", ok ? "true" : "false", ok ? cmd : "invalid");
@@ -913,21 +958,31 @@ static int ej_storm_cmd(int eid, webs_t wp, int argc, char_t **argv)
     cmd_post_fn = """/* STORM_WEB_CMD_POST_V1 */
 static void do_storm_cmd_post(char *url, FILE *stream, int len, char *boundary)
 {
+\tint cap = (int)sizeof(post_buf) - 1;
+\tint to_read = 0, got = 0;
 \t(void)url;
 \t(void)boundary;
 \tinit_cgi(NULL);
 \tmemset(post_buf, 0, sizeof(post_buf));
 \tmemset(post_buf_backup, 0, sizeof(post_buf_backup));
 \tmemset(post_json_buf, 0, sizeof(post_json_buf));
-\tif (len > 0 && fgets(post_buf, MIN(len + 1, (int)sizeof(post_buf)), stream)) {
-\t\tlen -= strlen(post_buf);
-\t\twhile (len-- > 0)
-\t\t\t(void)fgetc(stream);
-\t} else {
-\t\twhile (len-- > 0)
-\t\t\t(void)fgetc(stream);
+\tif (len > 0 && stream) {
+\t\tto_read = (len < cap) ? len : cap;
+\t\twhile (got < to_read && !feof(stream) && !ferror(stream)) {
+\t\t\tsize_t n = fread(post_buf + got, 1, (size_t)(to_read - got), stream);
+\t\t\tif (n == 0)
+\t\t\t\tbreak;
+\t\t\tgot += (int)n;
+\t\t}
+\t\tpost_buf[got] = '\\0';
+\t\tlen -= got;
+\t\twhile (len > 0 && !feof(stream) && !ferror(stream)) {
+\t\t\tif (fgetc(stream) == EOF)
+\t\t\t\tbreak;
+\t\t\tlen--;
+\t\t}
 \t}
-\tif (strlen(post_buf) > 0)
+\tif (got > 0)
 \t\tsnprintf(post_buf_backup, sizeof(post_buf_backup), "?%s", post_buf);
 \tinit_cgi(post_buf);
 }
@@ -969,10 +1024,24 @@ static void do_storm_cmd_post(char *url, FILE *stream, int len, char *boundary)
             count=1,
         )
         assert "/* STORM_WEB_PATCH_V4 */" in txt2, "failed to replace STORM_WEB_PATCH_V2/V3/V4 block in web.c"
-        if "/* STORM_WEB_CMD_POST_V1 */" not in txt2:
-            get_anchor = "static void do_html_get(char *url, int len, char *boundary){"
+        get_anchor = "static void do_html_get(char *url, int len, char *boundary){"
+        if "/* STORM_WEB_CMD_POST_V1 */" in txt2:
+            if get_anchor in txt2:
+                txt2 = re.sub(
+                    r"/\* STORM_WEB_CMD_POST_V1 \*/[\s\S]*?(?=static void do_html_get\()",
+                    lambda _m: cmd_post_fn,
+                    txt2,
+                    count=1,
+                )
+        else:
             assert get_anchor in txt2, "do_html_get anchor not found in web.c"
             txt2 = txt2.replace(get_anchor, cmd_post_fn + get_anchor, 1)
+        if '"storm_rma_bundle.tar.gz"' not in txt2:
+            txt2 = txt2.replace(
+                '\t{ "storm_cmd.asp", "application/json", no_cache_IE7, do_storm_cmd_post, do_ej, do_auth },',
+                '\t{ "storm_cmd.asp", "application/json", no_cache_IE7, do_storm_cmd_post, do_ej, do_auth },\n\t{ "storm_rma_bundle.tar.gz", "application/gzip", no_cache_IE7, NULL, do_file, do_auth },',
+                1,
+            )
         txt2 = txt2.replace(
             '\t{ "storm_cmd.asp", "application/json", no_cache_IE7, do_html_post_and_get, do_ej, do_auth },',
             '\t{ "storm_cmd.asp", "application/json", no_cache_IE7, do_storm_cmd_post, do_ej, do_auth },',
@@ -1037,6 +1106,7 @@ static void do_storm_cmd_post(char *url, FILE *stream, int len, char *boundary)
     mime_entries = """struct mime_handler mime_handlers[] = {
 \t{ "storm_api.asp", "application/json", no_cache_IE7, do_html_post_and_get, do_ej, do_auth },
 \t{ "storm_cmd.asp", "application/json", no_cache_IE7, do_storm_cmd_post, do_ej, do_auth },
+\t{ "storm_rma_bundle.tar.gz", "application/gzip", no_cache_IE7, NULL, do_file, do_auth },
 \t{ "**.woff2", "font/woff2", cache_object, NULL, do_file, NULL },
 \t{ "**.ico", "image/x-icon", cache_object, NULL, do_file, NULL },
 \t{ "storm/**.css", "text/css", cache_object, NULL, do_file, NULL },
@@ -1894,13 +1964,23 @@ def patch_www_sources():
             qis_count += 1
     print(f"OK wired early theme + lean CSS/JS (?v={STORM_VER}) & favicon fix into {qis_count} QIS pages")
     tm_patched = 0
+    ru_tm_hint = (
+        to_html_entities("Нажмите ")
+        + '<a style="text-decoration:underline" href="Advanced_SwitchCtrl_Content.asp?af=ctf_disable_force">'
+        + to_html_entities("здесь")
+        + "</a>"
+        + to_html_entities(", чтобы отключить аппаратное ускорение NAT.")
+    )
     for tm_name in ("Main_TrafficMonitor_realtime.asp", "Main_TrafficMonitor_last24.asp", "Main_TrafficMonitor_daily.asp"):
         tm_path = os.path.join(www_dir, tm_name)
         if os.path.exists(tm_path):
             tm_txt = read_text(tm_path)
             tm_new = tm_txt.replace(
                 'Click <a style="text-decoration:underline" href="Advanced_SwitchCtrl_Content.asp?af=ctf_disable_force">HERE</a> to disable NAT Acceleration.',
+                ru_tm_hint,
+            ).replace(
                 'Нажмите <a style="text-decoration:underline" href="Advanced_SwitchCtrl_Content.asp?af=ctf_disable_force">здесь</a>, чтобы отключить аппаратное ускорение NAT.',
+                ru_tm_hint,
             )
             if tm_new != tm_txt:
                 write_text(tm_path, tm_new)
@@ -2153,70 +2233,88 @@ def patch_wifi_unlocker():
 
     # 1a. Region helper (upgrade v1..v4 -> v5 with wf_chspec_ctlchan + stock acs_ch13/chanspec clamp)
     helper_2g_v5 = """/* STORM_WIFI_UNLOCKER_2G_V5 */
+static void storm_nvset_if(const char *k, const char *v)
+{
+\tif (!nvram_match((char *)k, (char *)v))
+\t\tnvram_set(k, v);
+}
+
 static void storm_apply_wifi_region_2g(void)
 {
 \tconst char *reg = nvram_safe_get("storm_wifi_region");
 \tconst char *c0 = nvram_safe_get("0:ccode");
 \tconst char *r0 = nvram_safe_get("0:regrev");
 \tconst char *cs = nvram_safe_get("wl0_chanspec");
+\tchar *endp = NULL;
+\tchanspec_t chsp = 0;
+\tint ch0 = 0;
+\tint has_upper_sb = 0;
 \t/* wf_chspec_ctlchan resolves control channel for both hex and string chanspecs */
-\tchanspec_t chsp = (strncmp(cs, "0x", 2) == 0 || strncmp(cs, "0X", 2) == 0)
-\t\t? (chanspec_t)strtoul(cs, NULL, 16)
-\t\t: wf_chspec_aton(cs);
-\tint ch0 = (!cs[0] || !strcmp(cs, "0") || !chsp) ? 0 : (int)wf_chspec_ctlchan(chsp);
-\tif (!nvram_safe_get("storm_cfe_0_ccode")[0] && c0[0]) {
-\t\tnvram_set("storm_cfe_0_ccode", c0);
-\t\tnvram_set("storm_cfe_0_regrev", r0[0] ? r0 : "0");
+\tif (strncmp(cs, "0x", 2) == 0 || strncmp(cs, "0X", 2) == 0) {
+\t\tunsigned long v = strtoul(cs, &endp, 16);
+\t\tif (endp && *endp == '\\0' && v > 0 && v <= 0xffffUL)
+\t\t\tchsp = (chanspec_t)v;
+\t} else if (cs[0] && strcmp(cs, "0") != 0) {
+\t\tchsp = wf_chspec_aton(cs);
+\t}
+\tif (chsp && !wf_chspec_malformed(chsp))
+\t\tch0 = (int)wf_chspec_ctlchan(chsp);
+\tif (ch0 >= 8 && (strchr(cs, 'l') != NULL || strchr(cs, 'L') != NULL))
+\t\thas_upper_sb = 1;
+\t/* Never overwrite factory backup with synthetic #a unlock code */
+\tif (!nvram_safe_get("storm_cfe_0_ccode")[0] && c0[0] && strcmp(c0, "#a") != 0) {
+\t\tstorm_nvset_if("storm_cfe_0_ccode", c0);
+\t\tstorm_nvset_if("storm_cfe_0_regrev", r0[0] ? r0 : "0");
 \t}
 \tif (!reg[0] || !strcmp(reg, "all")) {
-\t\tnvram_set("wl0_country_code", "#a");
-\t\tnvram_set("wl0_country_rev", "0");
-\t\tnvram_set("0:ccode", "#a");
-\t\tnvram_set("0:regrev", "0");
-\t\tnvram_set("acs_ch13", "1");
+\t\tstorm_nvset_if("wl0_country_code", "#a");
+\t\tstorm_nvset_if("wl0_country_rev", "0");
+\t\tstorm_nvset_if("0:ccode", "#a");
+\t\tstorm_nvset_if("0:regrev", "0");
+\t\tstorm_nvset_if("acs_ch13", "1");
 \t\tif (ch0 > 13)
-\t\t\tnvram_set("wl0_chanspec", "0");
+\t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t} else if (!strcmp(reg, "eu")) {
-\t\tnvram_set("wl0_country_code", "EU");
-\t\tnvram_set("wl0_country_rev", "13");
-\t\tnvram_set("0:ccode", "EU");
-\t\tnvram_set("0:regrev", "13");
-\t\tnvram_set("acs_ch13", "1");
+\t\tstorm_nvset_if("wl0_country_code", "EU");
+\t\tstorm_nvset_if("wl0_country_rev", "13");
+\t\tstorm_nvset_if("0:ccode", "EU");
+\t\tstorm_nvset_if("0:regrev", "13");
+\t\tstorm_nvset_if("acs_ch13", "1");
 \t\tif (ch0 > 13)
-\t\t\tnvram_set("wl0_chanspec", "0");
+\t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t} else if (!strcmp(reg, "ru")) {
-\t\tnvram_set("wl0_country_code", "RU");
-\t\tnvram_set("wl0_country_rev", "50");
-\t\tnvram_set("0:ccode", "RU");
-\t\tnvram_set("0:regrev", "50");
-\t\tnvram_set("acs_ch13", "1");
+\t\tstorm_nvset_if("wl0_country_code", "RU");
+\t\tstorm_nvset_if("wl0_country_rev", "50");
+\t\tstorm_nvset_if("0:ccode", "RU");
+\t\tstorm_nvset_if("0:regrev", "50");
+\t\tstorm_nvset_if("acs_ch13", "1");
 \t\tif (ch0 > 13)
-\t\t\tnvram_set("wl0_chanspec", "0");
+\t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t} else if (!strcmp(reg, "us")) {
-\t\tnvram_set("wl0_country_code", "US");
-\t\tnvram_set("wl0_country_rev", "0");
-\t\tnvram_set("0:ccode", "US");
-\t\tnvram_set("0:regrev", "0");
-\t\tnvram_set("acs_ch13", "0");
-\t\tif (ch0 > 11)
-\t\t\tnvram_set("wl0_chanspec", "0");
+\t\tstorm_nvset_if("wl0_country_code", "US");
+\t\tstorm_nvset_if("wl0_country_rev", "0");
+\t\tstorm_nvset_if("0:ccode", "US");
+\t\tstorm_nvset_if("0:regrev", "0");
+\t\tstorm_nvset_if("acs_ch13", "0");
+\t\tif (ch0 > 11 || has_upper_sb)
+\t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t} else if (!strcmp(reg, "stock")) {
 \t\tconst char *oc = nvram_safe_get("storm_cfe_0_ccode");
 \t\tconst char *orv = nvram_safe_get("storm_cfe_0_regrev");
-\t\tif (oc[0]) {
-\t\t\tnvram_set("wl0_country_code", oc);
-\t\t\tnvram_set("wl0_country_rev", orv[0] ? orv : "0");
-\t\t\tnvram_set("0:ccode", oc);
-\t\t\tnvram_set("0:regrev", orv[0] ? orv : "0");
+\t\tif (oc[0] && strcmp(oc, "#a") != 0) {
+\t\t\tstorm_nvset_if("wl0_country_code", oc);
+\t\t\tstorm_nvset_if("wl0_country_rev", orv[0] ? orv : "0");
+\t\t\tstorm_nvset_if("0:ccode", oc);
+\t\t\tstorm_nvset_if("0:regrev", orv[0] ? orv : "0");
 \t\t}
-\t\tnvram_set("acs_ch13", "0");
-\t\tif (ch0 > 13 || (ch0 > 11 && (!oc[0] || !strcmp(oc, "US") || !strcmp(oc, "Q2") || !strcmp(oc, "q2"))))
-\t\t\tnvram_set("wl0_chanspec", "0");
+\t\tstorm_nvset_if("acs_ch13", "0");
+\t\tif (ch0 > 13 || ((ch0 > 11 || has_upper_sb) && (!oc[0] || !strcmp(oc, "US") || !strcmp(oc, "Q2") || !strcmp(oc, "q2"))))
+\t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t}
 }
 
 void init_wl(void)"""
-    if "/* STORM_WIFI_UNLOCKER_2G_V5 */" not in txt:
+    if "/* STORM_WIFI_UNLOCKER_2G_V5 */" not in txt or "storm_nvset_if(" not in txt:
         if "/* STORM_WIFI_UNLOCKER_2G" in txt:
             txt_new = re.sub(
                 r"/\* STORM_WIFI_UNLOCKER_2G[^*]*\*/[\s\S]*?void init_wl\(void\)",
@@ -2325,11 +2423,19 @@ void init_wl(void)"""
 \t\t{
 \t\t\tconst char *s_reg = nvram_safe_get("storm_wifi_region");
 \t\t\tconst char *cs = nvram_safe_get("wl1_chanspec");
+\t\t\tchar *endp = NULL;
+\t\t\tchanspec_t chsp = 0;
+\t\t\tint ch1 = 0;
 \t\t\t/* wf_chspec_ctlchan resolves control channel for both hex and string chanspecs */
-\t\t\tchanspec_t chsp = (strncmp(cs, "0x", 2) == 0 || strncmp(cs, "0X", 2) == 0)
-\t\t\t\t? (chanspec_t)strtoul(cs, NULL, 16)
-\t\t\t\t: wf_chspec_aton(cs);
-\t\t\tint ch1 = (!cs[0] || !strcmp(cs, "0") || !chsp) ? 0 : (int)wf_chspec_ctlchan(chsp);
+\t\t\tif (strncmp(cs, "0x", 2) == 0 || strncmp(cs, "0X", 2) == 0) {
+\t\t\t\tunsigned long v = strtoul(cs, &endp, 16);
+\t\t\t\tif (endp && *endp == '\\0' && v > 0 && v <= 0xffffUL)
+\t\t\t\t\tchsp = (chanspec_t)v;
+\t\t\t} else if (cs[0] && strcmp(cs, "0") != 0) {
+\t\t\t\tchsp = wf_chspec_aton(cs);
+\t\t\t}
+\t\t\tif (chsp && !wf_chspec_malformed(chsp))
+\t\t\t\tch1 = (int)wf_chspec_ctlchan(chsp);
 \t\t\tif (!s_reg[0] || !strcmp(s_reg, "all")) {
 \t\t\t\tnvram_set("wl1_country_code", "ALL");
 \t\t\t} else if (!strcmp(s_reg, "eu")) {
@@ -2346,7 +2452,6 @@ void init_wl(void)"""
 \t\t\t\t\tnvram_set("wl1_chanspec", "0");
 \t\t\t} else {
 \t\t\t\tconst char *c1 = nvram_safe_get("1:ccode");
-\t\t\t\tnvram_set("acs_ch13", "0");
 \t\t\t\tif (!c1[0] || c1[0] == '#' || !strcmp(c1, "Q2") || !strcmp(c1, "q2") || !strcmp(c1, "ALL") || !strcmp(c1, "all")) {
 \t\t\t\t\tnvram_set("wl1_country_code", "ALL");
 \t\t\t\t\tif (ch1 > 0 && (ch1 < 36 || ch1 > 165))
@@ -2364,7 +2469,7 @@ void init_wl(void)"""
 \t\t\t\t}
 \t\t\t}
 \t\t}"""
-    if "/* STORM_WIFI_UNLOCKER_INIT_V4 */" not in txt:
+    if "/* STORM_WIFI_UNLOCKER_INIT_V4 */" not in txt or "wf_chspec_malformed(" not in txt or 'nvram_set("acs_ch13", "0")' in txt:
         if "/* STORM_WIFI_UNLOCKER_INIT" in txt:
             txt_new = re.sub(
                 r"\t\t/\* STORM_WIFI_UNLOCKER_INIT(?:_V\d+)? \*/[\s\S]*?(?=\n\t\tnvram_set\(\"wl1_country_rev\")",
@@ -2432,7 +2537,7 @@ void init_wl(void)"""
         rt_new = """\trpc_parse_nvram_from_httpd(unit, subunit);
 \t/* STORM_RUNTIME_AUTOSCAN_V2 */
 \tif (unit == 1 && subunit == -1 && nvram_get_int("wl1_radio") != 0 &&
-\t    nvram_get_int("wl1_chanspec") == 0 &&
+\t    (strtoul(nvram_safe_get("wl1_chanspec"), NULL, 0) == 0 && (!nvram_safe_get("wl1_chanspec")[0] || !strcmp(nvram_safe_get("wl1_chanspec"), "0"))) &&
 \t    (sw_mode() == SW_MODE_ROUTER || (sw_mode() == SW_MODE_AP && nvram_get_int("wlc_psta") == 0))) {
 \t\tconst char *s_reg = nvram_safe_get("storm_wifi_region");
 \t\tif (!s_reg[0] || !strcmp(s_reg, "all")) {
@@ -2474,13 +2579,20 @@ void init_wl(void)"""
     if "/* STORM_RUNTIME_AUTOSCAN */" in txt and "/* STORM_RUNTIME_AUTOSCAN_V2 */" not in txt:
         txt = txt.replace(
             '\t/* STORM_RUNTIME_AUTOSCAN */\n\tif (unit == 1 && subunit == -1 && nvram_get_int("wl1_chanspec") == 0) {',
-            '\t/* STORM_RUNTIME_AUTOSCAN_V2 */\n\tif (unit == 1 && subunit == -1 && nvram_get_int("wl1_radio") != 0 &&\n\t    nvram_get_int("wl1_chanspec") == 0 &&\n\t    (sw_mode() == SW_MODE_ROUTER || (sw_mode() == SW_MODE_AP && nvram_get_int("wlc_psta") == 0))) {',
+            '\t/* STORM_RUNTIME_AUTOSCAN_V2 */\n\tif (unit == 1 && subunit == -1 && nvram_get_int("wl1_radio") != 0 &&\n\t    (strtoul(nvram_safe_get("wl1_chanspec"), NULL, 0) == 0 && (!nvram_safe_get("wl1_chanspec")[0] || !strcmp(nvram_safe_get("wl1_chanspec"), "0"))) &&\n\t    (sw_mode() == SW_MODE_ROUTER || (sw_mode() == SW_MODE_AP && nvram_get_int("wlc_psta") == 0))) {',
             1,
         )
         qtn_fix = True
     if qtn_fix:
         write_text(p_qtn, txt)
         print("OK hardened rc/sysdeps/qtn/qtn.c (<ctype.h> + stock 1:ccode + wl1_radio runtime guard)")
+    if 'nvram_get_int("wl1_chanspec") == 0' in txt:
+        txt = txt.replace(
+            'nvram_get_int("wl1_chanspec") == 0',
+            '(strtoul(nvram_safe_get("wl1_chanspec"), NULL, 0) == 0 && (!nvram_safe_get("wl1_chanspec")[0] || !strcmp(nvram_safe_get("wl1_chanspec"), "0")))',
+        )
+        write_text(p_qtn, txt)
+        print("OK upgraded rc/sysdeps/qtn/qtn.c (hex-safe wl1_chanspec auto check)")
     for tok in ("/* STORM_QTN_UNLOCKER */", "/* STORM_QTN_STOCK_GUARD_V2 */", "/* STORM_RUNTIME_AUTOSCAN_V2 */"):
         assert tok in txt, f"qtn.c post-condition failed: missing {tok}"
 
@@ -2504,7 +2616,7 @@ void init_wl(void)"""
 \t\t\tconst char *s_chspec = nvram_safe_get("wl1_chanspec");
 \t\t\tconst char *s_reg = nvram_safe_get("storm_wifi_region");
 \t\t\tint s_is_all = (!s_reg[0] || !strcmp(s_reg, "all"));
-\t\t\tif (atoi(s_chspec) != 0) {
+\t\t\tif (s_chspec[0] && strcmp(s_chspec, "0") != 0 && (strtoul(s_chspec, NULL, 0) != 0 || wf_chspec_aton(s_chspec) != 0)) {
 \t\t\t\tif (s_is_all)
 \t\t\t\t\tqcsapi_wifi_run_script("router_command.sh", "storm_chans_all");
 \t\t\t\trpc_qcsapi_set_channel(s_chspec);
@@ -2557,7 +2669,7 @@ void init_wl(void)"""
 \t\tif (nvram_get_int("wl1_radio") != 0 &&
 \t\t    (sw_mode() == SW_MODE_ROUTER ||
 \t\t    (sw_mode() == SW_MODE_AP && nvram_get_int("wlc_psta") == 0))) {
-\t\t\tif (nvram_get_int("wl1_chanspec") == 0) {
+\t\t\tif (!nvram_safe_get("wl1_chanspec")[0] || !strcmp(nvram_safe_get("wl1_chanspec"), "0")) {
 \t\t\t\tif (s_is_all) {
 \t\t\t\t\tdbG("[STORM] Safe non-DFS 80 MHz Auto scan (36-48, 149-161)\\n");
 \t\t\t\t\tqcsapi_wifi_run_script("router_command.sh", "storm_chans_auto_safe");
@@ -2597,6 +2709,24 @@ void init_wl(void)"""
         txt = txt.replace(e11_anchor, e11_new, 1)
         write_text(p_qm, txt)
         print("OK patched rc/qtn_monitor.c (early storm_disable_11h before boot channel apply)")
+    qm_hex_fix = False
+    if 'if (atoi(s_chspec) != 0)' in txt:
+        txt = txt.replace(
+            'if (atoi(s_chspec) != 0)',
+            'if (s_chspec[0] && strcmp(s_chspec, "0") != 0 && (strtoul(s_chspec, NULL, 0) != 0 || wf_chspec_aton(s_chspec) != 0))',
+            1,
+        )
+        qm_hex_fix = True
+    if 'if (nvram_get_int("wl1_chanspec") == 0)' in txt:
+        txt = txt.replace(
+            'if (nvram_get_int("wl1_chanspec") == 0)',
+            'if (!nvram_safe_get("wl1_chanspec")[0] || !strcmp(nvram_safe_get("wl1_chanspec"), "0"))',
+            1,
+        )
+        qm_hex_fix = True
+    if qm_hex_fix:
+        write_text(p_qm, txt)
+        print("OK upgraded rc/qtn_monitor.c (hex-safe wl1_chanspec parsing)")
     for tok in ("/* STORM_QTN_MONITOR_UNLOCKER */", "/* STORM_QTN_EARLY_11H */"):
         assert tok in txt, f"qtn_monitor.c post-condition failed: missing {tok}"
 
@@ -3020,20 +3150,8 @@ def patch_iot_broute_restore():
 
 def patch_router_makefile():
     path = os.path.join(SRC, "release/src/router/Makefile")
-    txt = read_text(path)
-    if "# STORM_IMAGE_HOOK_V8" in txt:
-        new_txt = re.sub(
-            r'Installing STORM ASUS RT-87U [0-9.]+ daemons',
-            f'Installing STORM ASUS RT-87U {STORM_VER} daemons',
-            txt,
-        )
-        assert "storm-lib.sh" in new_txt and STORM_VER in new_txt, "router/Makefile post-condition failed"
-        if new_txt != txt:
-            write_text(path, new_txt)
-            print(f"OK updated router/Makefile echo version to {STORM_VER}")
-        else:
-            print(f"SKIP router/Makefile (already patched v8 {STORM_VER})")
-        return
+    orig_txt = read_text(path)
+    txt = orig_txt
     if "# STORM_IMAGE_HOOK" in txt:
         txt = re.sub(
             r"\t# STORM_IMAGE_HOOK[\s\S]*?(?=\t@\$\(SRCBASE\)/ctools/mksquashfs)",
@@ -3049,6 +3167,7 @@ def patch_router_makefile():
 \t@echo ">>> Verifying & integrating 382.52545 blobs (Module.symvers ABI gate)..."
 \t@python3 /scripts/integrate_382_blobs.py $(TARGETDIR)
 \t@echo ">>> Installing STORM ASUS RT-87U {STORM_VER} daemons, UI, 2026 CA roots & brand assets into $(TARGETDIR)..."
+\t@rm -rf $(TARGETDIR)/usr/sbin/storm-* $(TARGETDIR)/www/storm
 \t@mkdir -p $(TARGETDIR)/usr/sbin $(TARGETDIR)/www/storm/fonts $(TARGETDIR)/www/images $(TARGETDIR)/rom/etc/ssl/certs
 \t@cp -f /assets/ca-certificates.crt $(TARGETDIR)/rom/etc/ssl/certs/ca-certificates.crt
 \t@chmod 0644 $(TARGETDIR)/rom/etc/ssl/certs/ca-certificates.crt
@@ -3065,14 +3184,18 @@ def patch_router_makefile():
 \t@cp -f /assets/storm_rt87u_icon_64.png $(TARGETDIR)/www/storm/icon_64.png
 \t@cp -f /assets/storm_rt87u_icon_180.png $(TARGETDIR)/www/storm/icon_180.png
 \t@ln -sf ../../../storm/icon_180.png $(TARGETDIR)/www/images/New_ui/networkmap/map-iconRouter_iphone.png
+\t@ln -sf /tmp/storm_rma_bundle.tar.gz $(TARGETDIR)/www/storm_rma_bundle.tar.gz
 \t@cp -f /assets/storm_logo.svg $(TARGETDIR)/www/storm/storm_logo.svg
 \t@cp -f /assets/favicon.png $(TARGETDIR)/www/images/favicon.png
 \t@cp -f /assets/favicon.ico $(TARGETDIR)/www/favicon.ico
 """ + anchor
     txt = txt.replace(anchor, hook, 1)
     assert "# STORM_IMAGE_HOOK_V8" in txt and "storm-lib.sh" in txt and STORM_VER in txt, "router/Makefile post-condition failed"
-    write_text(path, txt)
-    print(f"OK patched router/Makefile (v8 {STORM_VER} + storm-lib.sh + 2026 Mozilla CA + lean Century Gothic)")
+    if txt != orig_txt:
+        write_text(path, txt)
+        print(f"OK patched router/Makefile (v8 {STORM_VER} + clean overlay + RMA symlink)")
+    else:
+        print(f"SKIP router/Makefile (already patched v8 {STORM_VER})")
 
 
 def patch_d11_header():

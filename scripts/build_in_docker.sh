@@ -51,7 +51,19 @@ for arg in "$@"; do
     esac
 done
 
-echo "=== [1/4] Linking Broadcom ARMv7 Toolchain ==="
+echo "=== [0/5] Preflight Environment & Volume Checks ==="
+for req_dir in "${SRC_ROOT}" "${TC_ARM}/bin" "/scripts" "/overlay" "/assets" "/stock_blobs"; do
+    if [ ! -d "${req_dir}" ]; then
+        echo "ERROR: Required build directory missing: ${req_dir}" >&2
+        exit 1
+    fi
+done
+if [ ! -f "/stock_blobs/manifest.json" ]; then
+    echo "ERROR: Missing /stock_blobs/manifest.json - run extract_stock_blobs.py first" >&2
+    exit 1
+fi
+
+echo "=== [1/5] Linking Broadcom ARMv7 Toolchain ==="
 mkdir -p /opt
 ln -sfn "${TC_BASE}" /opt/brcm-arm
 ln -sfn "${TC_BASE}" "${PLATFORM_DIR}/toolchains"
@@ -60,11 +72,11 @@ which arm-brcm-linux-uclibcgnueabi-gcc
 arm-brcm-linux-uclibcgnueabi-gcc --version | head -n 1
 
 if [ "${CLEAN_UPSTREAM}" = "full" ]; then
-    echo "=== [1.5/4] Full Clean Reset of Upstream Tree (${SRC_ROOT}) ==="
+    echo "=== [1.5/5] Full Clean Reset of Upstream Tree (${SRC_ROOT}) ==="
     git -C "${SRC_ROOT}" checkout -- .
     git -C "${SRC_ROOT}" clean -fdx
 elif [ "${CLEAN_UPSTREAM}" = "1" ] || [ "${CLEAN_UPSTREAM}" = "patches" ]; then
-    echo "=== [1.5/4] Resetting Patched Upstream Source Paths (${SRC_ROOT}) ==="
+    echo "=== [1.5/5] Resetting Patched Upstream Source Paths (${SRC_ROOT}) ==="
     rm -f "${PLATFORM_DIR}/include/d11.h"
     git -C "${SRC_ROOT}" checkout -- \
         release/src/router/Makefile \
@@ -88,26 +100,51 @@ elif [ "${CLEAN_UPSTREAM}" = "1" ] || [ "${CLEAN_UPSTREAM}" = "patches" ]; then
         release/src/router/www
 fi
 
-echo "=== [2/4] Applying Idempotent STORM Patches (${STORM_VER}) ==="
+echo "=== [2/5] Applying Idempotent STORM Patches (${STORM_VER}) ==="
 python3 /scripts/apply_storm_patches.py
 
-echo "=== [3/4] Compiling STORM ASUS RT-87U ${STORM_VER} (Merlin 384.13_10 + 382.52545 Blobs + ASUS 388/3006 Pack + Wi-Fi Unlocker) ==="
+echo "=== [3/5] Compiling STORM ASUS RT-87U ${STORM_VER} (Merlin 384.13_10 + 382.52545 Blobs + ASUS 388/3006 Pack + Wi-Fi Unlocker) ==="
 cd "${PLATFORM_DIR}"
 # Remove any stale TRX images before compiling so export can never pick up an old artifact
 rm -f "${PLATFORM_DIR}"/image/RT-AC87U_*.trx
 nice -n 10 make rt-ac87u
 
-echo "=== [4/4] Exporting Verified TRX Artifact ==="
+echo "=== [4/5] Exporting TRX Artifact ==="
 mkdir -p /out
-rm -f /out/STORM_ASUS_RT-87U_1.0.*.trx
+rm -f /out/STORM_ASUS_RT-87U_*.trx
 TRX_SRC="$(ls -t "${PLATFORM_DIR}"/image/RT-AC87U_*.trx 2>/dev/null | head -n 1 || true)"
 if [ -z "${TRX_SRC}" ] || [ ! -f "${TRX_SRC}" ]; then
     echo "ERROR: Built TRX image not found in ${PLATFORM_DIR}/image/"
     ls -la "${PLATFORM_DIR}/image/" || true
     exit 1
 fi
-cp -f "${TRX_SRC}" "/out/STORM_ASUS_RT-87U_${STORM_VER}.trx"
+TRX_OUT="/out/STORM_ASUS_RT-87U_${STORM_VER}.trx"
+cp -f "${TRX_SRC}" "${TRX_OUT}"
 (cd /out && sha256sum "STORM_ASUS_RT-87U_${STORM_VER}.trx" > "SHA256SUMS.txt")
-ls -lh "/out/STORM_ASUS_RT-87U_${STORM_VER}.trx"
+ls -lh "${TRX_OUT}"
 cat "/out/SHA256SUMS.txt"
+
+echo "=== [5/5] Fail-Closed TRX Verification & Build Manifest ==="
+python3 /scripts/verify_firmware.py "${TRX_OUT}" --manifest /stock_blobs/manifest.json --report /out/verify_report.json
+UPSTREAM_SHA="$(git -C "${SRC_ROOT}" rev-parse HEAD 2>/dev/null || echo unknown)"
+python3 - "${STORM_VER}" "${UPSTREAM_SHA}" "${TRX_OUT}" <<'PY'
+import hashlib, json, os, sys
+ver, up_sha, trx_path = sys.argv[1:4]
+with open(trx_path, "rb") as f:
+    trx_bytes = f.read()
+with open("/stock_blobs/manifest.json", "rb") as f:
+    mf_sha = hashlib.sha256(f.read()).hexdigest()
+manifest = {
+    "version": ver,
+    "upstream_merlin_commit": up_sha,
+    "trx_filename": os.path.basename(trx_path),
+    "trx_size_bytes": len(trx_bytes),
+    "trx_sha256": hashlib.sha256(trx_bytes).hexdigest(),
+    "stock_blob_manifest_sha256": mf_sha,
+}
+with open("/out/BUILD_MANIFEST.json", "w", encoding="utf-8", newline="\n") as out:
+    json.dump(manifest, out, indent=2)
+    out.write("\n")
+print("Wrote /out/BUILD_MANIFEST.json")
+PY
 echo "=== BUILD COMPLETE ==="

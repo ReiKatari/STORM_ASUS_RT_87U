@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.33)
+# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.34)
 # Safe for 256 MB RAM (capped domain budgets + checksum-guarded gzipped JFFS cache).
 
 LOG_TAG="STORM-ADBLOCK"
@@ -544,14 +544,22 @@ update_lists() {
     esac
 
     write_builtin_hosts "$RAW_TMP"
-    CA_ARG=""
-    [ -r /etc/ssl/certs/ca-certificates.crt ] && CA_ARG="--cacert /etc/ssl/certs/ca-certificates.crt"
+    CA_PATH="$(storm_ca_file)"
+    NTP_OK="$(nvram get ntp_ready 2>/dev/null)"
+    CUR_YR="$(date +%Y 2>/dev/null)"
+    case "$CUR_YR" in ''|*[!0-9]*) CUR_YR=1970 ;; esac
     FETCHED=0
-    for U in $URLS; do
-        if curl -fsSL $CA_ARG --connect-timeout 8 --max-time 25 "$U" >> "$RAW_TMP" 2>/dev/null; then
-            FETCHED=$((FETCHED + 1))
-        fi
-    done
+    if [ -z "$CA_PATH" ]; then
+        log_msg "AdBlock update aborted HTTPS fetch: missing CA bundle (/etc and /rom)"
+    elif [ "$NTP_OK" != "1" ] && [ "$CUR_YR" -lt 2024 ]; then
+        log_msg "AdBlock update deferred: system clock not NTP-synced yet (year=${CUR_YR})"
+    else
+        for U in $URLS; do
+            if curl -fsSL --cacert "$CA_PATH" --proto =https --proto-redir =https --tlsv1.2 --connect-timeout 8 --max-time 25 "$U" >> "$RAW_TMP" 2>/dev/null; then
+                FETCHED=$((FETCHED + 1))
+            fi
+        done
+    fi
 
     awk -v lim="$LIMIT" '
     BEGIN { cnt = 0; }
@@ -688,6 +696,8 @@ case "$CMD" in
             fi
             cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
             if [ "$CUR_STATS" = "1" ]; then
+                [ -e "$DNS_LOG_DEFAULT" ] || : > "$DNS_LOG_DEFAULT" 2>/dev/null
+                chmod 666 "$DNS_LOG_DEFAULT" 2>/dev/null
                 cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
             else
                 cru d storm_adblock_log 2>/dev/null
@@ -754,6 +764,8 @@ case "$CMD" in
             [ "$HOSTS_CHANGED" = "1" ] && NEED_RELOAD=1
             cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
             if [ "$CUR_STATS" = "1" ]; then
+                [ -e "$DNS_LOG_DEFAULT" ] || : > "$DNS_LOG_DEFAULT" 2>/dev/null
+                chmod 666 "$DNS_LOG_DEFAULT" 2>/dev/null
                 cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
             else
                 cru d storm_adblock_log 2>/dev/null

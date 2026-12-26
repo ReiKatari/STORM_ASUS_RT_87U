@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.33";
+  var STORM_VERSION = "1.0.34";
   var domObs = null;
   var domObsTargets = [];
   var switchObservers = [];
@@ -614,7 +614,7 @@
     "Native": "Нативный (Native)",
     "External": "Внешний",
     "5GHz-1": "5 ГГц-1",
-    "Кабinet": "Кабинет"
+    "Cabinet": "Кабинет"
   };
 
   function ensureStormCssLoaded() {
@@ -932,7 +932,17 @@
     }
   }
 
+  function isEnglishUi() {
+    try {
+      if (typeof window.curPrefLang === "string" && window.curPrefLang.toUpperCase() === "EN") return true;
+      if (typeof window.preferred_lang === "string" && window.preferred_lang.toUpperCase() === "EN") return true;
+      if (parent && parent.window && typeof parent.window.curPrefLang === "string" && parent.window.curPrefLang.toUpperCase() === "EN") return true;
+    } catch (e) {}
+    return false;
+  }
+
   function localizeLegacyUi() {
+    if (isEnglishUi()) return;
     // 1. Buttons & submit inputs
     var btns = document.querySelectorAll('input[type="button"], input[type="submit"], button');
     for (var b = 0; b < btns.length; b++) {
@@ -1543,16 +1553,18 @@
       d += " C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + ", " + c2x.toFixed(1) + " " + c2y.toFixed(1) + ", " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
     }
     var area = d + " L " + pts[pts.length - 1][0].toFixed(1) + " " + (H - padY) + " L " + pts[0][0].toFixed(1) + " " + (H - padY) + " Z";
+    var lastPt = pts[pts.length - 1];
+    var dot = '<circle cx="' + lastPt[0].toFixed(1) + '" cy="' + lastPt[1].toFixed(1) + '" r="' + (pts.length === 1 ? "3.5" : "2.4") + '" fill="#38bdf8"/>';
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="none">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="xMidYMid meet">' +
         '<defs><linearGradient id="nmCpuFill" x1="0" y1="0" x2="0" y2="1">' +
           '<stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.48"/>' +
           '<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.03"/>' +
         '</linearGradient></defs>' +
         '<line x1="0" y1="18" x2="' + W + '" y2="18" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
         '<line x1="0" y1="40" x2="' + W + '" y2="40" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
-        '<path d="' + area + '" fill="url(#nmCpuFill)"/>' +
-        '<path d="' + d + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>' +
+        (pts.length >= 2 ? ('<path d="' + area + '" fill="url(#nmCpuFill)"/><path d="' + d + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>') : '') +
+        dot +
       '</svg>'
     );
   }
@@ -1666,6 +1678,13 @@
       xhr.send();
     }
 
+    window.addEventListener("message", function (ev) {
+      if (ev.origin !== window.location.origin) return;
+      if (ev.data && ev.data.type === "STORM_TELEM" && ev.data.payload) {
+        applyMonitorData(ev.data.payload);
+      }
+    });
+
     updateMonitor(true);
     setInterval(function () { updateMonitor(false); }, 6000);
     document.addEventListener("visibilitychange", function () {
@@ -1680,18 +1699,41 @@
     return "storm-dot";
   }
 
+  var topPollXhr = null;
+  function broadcastTelemetryToIframes(data) {
+    try {
+      var frames = document.querySelectorAll("iframe");
+      for (var i = 0; i < frames.length; i++) {
+        if (frames[i].contentWindow) {
+          frames[i].contentWindow.postMessage({ type: "STORM_TELEM", payload: data }, window.location.origin);
+        }
+      }
+    } catch (e) {}
+  }
+
   function pollTopTelemetry(force) {
     if (!force && document.hidden) return;
     if (!document.getElementById("sp-cpu")) return;
+    if (topPollXhr) {
+      if (!force) return;
+      try { topPollXhr.abort(); } catch (e) {}
+      topPollXhr = null;
+    }
     var xhr = new XMLHttpRequest();
+    topPollXhr = xhr;
     xhr.open("GET", "/storm_api.asp?_t=" + Date.now(), true);
     xhr.timeout = 5000;
+    xhr.ontimeout = function () { if (topPollXhr === xhr) topPollXhr = null; };
+    xhr.onerror = function () { if (topPollXhr === xhr) topPollXhr = null; };
     xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4 || xhr.status !== 200) return;
+      if (xhr.readyState !== 4) return;
+      if (topPollXhr === xhr) topPollXhr = null;
+      if (xhr.status !== 200) return;
       try {
         var data = JSON.parse(xhr.responseText);
         window.__STORM_LAST_DATA = data;
         window.__STORM_LAST_DATA_TS = Date.now();
+        broadcastTelemetryToIframes(data);
         var t = data.telemetry || {};
         var dw = data.dualwan || {};
         var warn = t.warn_temp || 82;
@@ -1707,7 +1749,7 @@
           cpuEl.innerHTML = '<span class="' + dotClassForTemp(t.cpu_temp, warn, crit) + '"></span>ЦП ' + Number(t.cpu_temp).toFixed(0) + '°C';
         }
         if (w24El && t.wifi24_temp !== undefined) {
-          w24El.innerHTML = '<span class="' + dotClassForTemp(t.wifi24_temp, 68, 78) + '"></span>2.4 ГГц ' + (t.wifi24_temp > 0 ? Number(t.wifi24_temp).toFixed(0) + '°C' : '--');
+          w24El.innerHTML = '<span class="' + dotClassForTemp(t.wifi24_temp, t.w24_warn || 90, t.w24_crit || 96) + '"></span>2.4 ГГц ' + (t.wifi24_temp > 0 ? Number(t.wifi24_temp).toFixed(0) + '°C' : '--');
         }
         if (w5El) {
           var w5v = (Number(t.wifi5_temp) > 5) ? Number(t.wifi5_temp) : ((Number(data.qtn_temp) > 5) ? Number(data.qtn_temp) : 0);

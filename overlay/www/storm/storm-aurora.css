@@ -776,7 +776,7 @@ html.storm-in-iframe .tab_NW:hover {
 .tabclick_NW:hover,
 html.storm-in-iframe .tabclick_NW,
 html.storm-in-iframe .tabclick_NW:hover {
-  background: linear-gradient(135deg, var(--storm-accent), var(--storm-accent-2)) !important;
+  background: var(--storm-btn-bg) !important;
   color: #ffffff !important;
   border: 1px solid transparent !important;
   box-shadow: 0 4px 12px var(--storm-glow) !important;
@@ -989,7 +989,7 @@ html.storm-in-iframe .ram_table td {
 }
 
 .tabClicked {
-  background: linear-gradient(135deg, var(--storm-accent), var(--storm-accent-2)) !important;
+  background: var(--storm-btn-bg) !important;
   color: #ffffff !important;
   border-color: transparent !important;
   box-shadow: 0 -2px 12px var(--storm-glow) !important;
@@ -1219,7 +1219,7 @@ html[data-storm-theme="day"] .hintstyle {
 }
 
 .storm-theme-chip.active {
-  background: linear-gradient(135deg, var(--storm-accent), var(--storm-accent-2));
+  background: var(--storm-btn-bg);
   color: #ffffff;
   border-color: transparent;
   box-shadow: 0 4px 14px var(--storm-glow);
@@ -1509,7 +1509,7 @@ input[type="number"] {
 
 .storm-preset-btn:hover, .storm-preset-btn.active {
   border-color: var(--storm-accent);
-  background: linear-gradient(135deg, var(--storm-accent), var(--storm-accent-2));
+  background: var(--storm-btn-bg);
   color: #ffffff;
   box-shadow: 0 4px 14px var(--storm-glow);
 }
@@ -3848,7 +3848,7 @@ table.FormTitle,
 }
 
 #tabMenu .tabClicked {
-  background: linear-gradient(135deg, var(--storm-accent), var(--storm-accent-2)) !important;
+  background: var(--storm-btn-bg) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 5px 15px rgba(var(--storm-accent-rgb), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.33)
+# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.34)
 # Tuned for Broadcom BCM4709 Dual-Core ARM Cortex-A9 (256 MB RAM) + Quantenna QSR1000.
 
 LOG_TAG="STORM-TUNE"
@@ -102,9 +102,13 @@ if [ -r /proc/interrupts ]; then
     done
 fi
 
-# Enable RPS only on br0 & USB 4G interfaces (matching Merlin rc/lan.c; never on Broadcom CTF eth*/vlan*)
-for RPS in /sys/class/net/br0/queues/rx-*/rps_cpus /sys/class/net/usb*/queues/rx-*/rps_cpus; do
+# Enable RPS/RFS only on br0 & USB 4G/LTE interfaces (matching Merlin rc/lan.c; never on Broadcom CTF eth*/vlan*)
+set_sysctl net.core.rps_sock_flow_entries 2048
+for RPS in /sys/class/net/br0/queues/rx-*/rps_cpus /sys/class/net/usb*/queues/rx-*/rps_cpus /sys/class/net/wwan*/queues/rx-*/rps_cpus /sys/class/net/cdc*/queues/rx-*/rps_cpus; do
     [ -w "$RPS" ] && { echo 3 > "$RPS"; } 2>/dev/null
+done
+for RFS in /sys/class/net/br0/queues/rx-*/rps_flow_cnt /sys/class/net/usb*/queues/rx-*/rps_flow_cnt /sys/class/net/wwan*/queues/rx-*/rps_flow_cnt /sys/class/net/cdc*/queues/rx-*/rps_flow_cnt; do
+    [ -w "$RFS" ] && { echo 1024 > "$RFS"; } 2>/dev/null
 done
 
 log_msg "STORM network stack & dual-core IRQ optimization applied"

@@ -104,22 +104,34 @@ def main():
                 ref_vermagic, _ = parse_ko_versions(f.read())
             if ref_vermagic:
                 break
+    if not ref_vermagic:
+        print("ERROR: Could not determine built kernel reference vermagic from target modules", file=sys.stderr)
+        sys.exit(1)
     print(f"Built kernel reference vermagic: {ref_vermagic!r}")
 
     manifest_path = os.path.join(STOCK_BLOBS, "manifest.json")
     if not os.path.exists(manifest_path):
         print(f"ERROR: Missing stock blob manifest: {manifest_path}", file=sys.stderr)
         sys.exit(1)
-    with open(manifest_path, "r", encoding="utf-8") as mf:
-        manifest = json.load(mf)
+    with open(manifest_path, "rb") as mf:
+        manifest_raw = mf.read()
+    manifest_sha256 = hashlib.sha256(manifest_raw).hexdigest()
+    manifest = json.loads(manifest_raw.decode("utf-8"))
     manifest_blobs = manifest.get("blobs")
     if not isinstance(manifest_blobs, dict) or not manifest_blobs:
         print("ERROR: manifest.json contains no blobs dictionary", file=sys.stderr)
         sys.exit(1)
 
-    report = {"swapped": [], "identical": [], "kept_built": [], "verified_sha256": {}}
+    report = {
+        "manifest_sha256": manifest_sha256,
+        "ref_vermagic": ref_vermagic,
+        "swapped": [],
+        "identical": [],
+        "kept_built": [],
+        "verified_sha256": {},
+    }
 
-    # 1. Verify & integrate non-kernel blobs (Quantenna 5GHz & bwdpi certs/rules)
+    # 1. Fail-closed verification & integration of required non-kernel blobs (Quantenna 5GHz & bwdpi)
     for rel in [
         "rom/qtn/boot/topaz-linux.lzma.img",
         "rom/qtn/boot/u-boot.bin",
@@ -128,7 +140,11 @@ def main():
     ]:
         src_f = os.path.join(STOCK_BLOBS, rel)
         dst_f = os.path.join(TARGET_DIR, rel)
-        if os.path.exists(src_f) and os.path.exists(dst_f):
+        if not os.path.exists(src_f):
+            raise RuntimeError(f"Missing required stock blob in {STOCK_BLOBS}: /{rel}")
+        if not os.path.exists(dst_f):
+            raise RuntimeError(f"Missing target destination for stock blob in {TARGET_DIR}: /{rel}")
+        if True:
             with open(src_f, "rb") as sf:
                 s_bytes = sf.read()
             with open(dst_f, "rb") as df:
@@ -197,7 +213,7 @@ def main():
     os.makedirs("/out", exist_ok=True)
     with open("/out/blob_integration_report.json", "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
-    print("\nBlob integration summary:", json.dumps({k: len(v) for k, v in report.items() if k != "verified_sha256"}))
+    print("\nBlob integration summary:", json.dumps({k: len(v) for k, v in report.items() if isinstance(v, list)}))
 
 
 if __name__ == "__main__":

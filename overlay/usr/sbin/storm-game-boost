@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.33)
+# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.34)
 # Uses live iptables nat STORM_OPENNAT chain (hooked into VSERVER) + xt_DSCP + kernel sch_fq_codel.
 # Firewall-hook invariant: 0 service calls, 0 nvram commit calls.
 
@@ -144,7 +144,7 @@ iptables -t nat -F STORM_OPENNAT 2>/dev/null
 iptables -t nat -X STORM_OPENNAT 2>/dev/null
 
 OPENNAT_COUNT=0
-if [ "$EN" = "1" ] && [ -n "$NAT_RULES" ]; then
+if [ -n "$NAT_RULES" ]; then
     iptables -t nat -N STORM_OPENNAT 2>/dev/null
     printf '%s\n' "$NAT_RULES" | tr '<' '\n' > "$RULES_TMP"
     while IFS= read -r ITEM; do
@@ -182,8 +182,10 @@ iptables -t mangle -D POSTROUTING -j STORM_GAME_QOS_OUT 2>/dev/null
 iptables -t mangle -F STORM_GAME_QOS_OUT 2>/dev/null
 iptables -t mangle -X STORM_GAME_QOS_OUT 2>/dev/null
 
+QOS_EN="$(nvram get qos_enable 2>/dev/null)"
+QOS_TYPE="$(nvram get qos_type 2>/dev/null)"
 DEV_COUNT=0
-if [ "$EN" = "1" ]; then
+if [ "$EN" = "1" ] && [ "$QOS_EN" != "1" ]; then
     iptables -t mangle -N STORM_GAME_QOS_IN 2>/dev/null
     iptables -t mangle -I PREROUTING 1 -j STORM_GAME_QOS_IN 2>/dev/null
 
@@ -223,8 +225,6 @@ QDISC_ACTIVE="pfifo_fast"
 WAN_IFS="$(nvram get wan0_gw_ifname 2>/dev/null) $(nvram get wan1_gw_ifname 2>/dev/null)"
 [ -z "$(echo "$WAN_IFS" | tr -d ' ')" ] && WAN_IFS="$(nvram get wan0_ifname 2>/dev/null)"
 
-QOS_EN="$(nvram get qos_enable 2>/dev/null)"
-QOS_TYPE="$(nvram get qos_type 2>/dev/null)"
 if [ "$QOS_EN" = "1" ]; then
     case "$QOS_TYPE" in
         0) QDISC_ACTIVE="traditional_qos" ;;
@@ -232,8 +232,11 @@ if [ "$QOS_EN" = "1" ]; then
         2) QDISC_ACTIVE="bw_limiter" ;;
         *) QDISC_ACTIVE="system_qos" ;;
     esac
-    log_msg "System QoS active (qos_enable=1, qos_type=${QOS_TYPE:-0}) - skipping WAN root qdisc modification"
+    log_msg "System QoS active (qos_enable=1, qos_type=${QOS_TYPE:-0}) - skipping DSCP/WAN qdisc modification"
 else
+    if [ "$EN" = "1" ] && [ "$FQ_EN" = "1" ]; then
+        modprobe sch_fq_codel >/dev/null 2>&1 || true
+    fi
     for WIF in $WAN_IFS; do
         [ -z "$WIF" ] && continue
         ip link show dev "$WIF" >/dev/null 2>&1 || continue
@@ -246,6 +249,8 @@ else
                    "$TC_BIN" qdisc add dev "$WIF" parent 1:10 handle 10: fq_codel quantum 300 ecn 2>/dev/null; then
                     QDISC_ACTIVE="htb+fq_codel (${UP_MBPS} Мбит/с)"
                 else
+                    # Clean up any partial HTB root before falling back to standalone fq_codel
+                    "$TC_BIN" qdisc del dev "$WIF" root 2>/dev/null
                     "$TC_BIN" qdisc replace dev "$WIF" root fq_codel quantum 300 ecn 2>/dev/null && QDISC_ACTIVE="fq_codel"
                 fi
             else

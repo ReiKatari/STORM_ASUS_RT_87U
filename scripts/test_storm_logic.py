@@ -13,6 +13,19 @@ def read_utf8(path):
         return f.read()
 
 
+def read_current_storm_ver():
+    ap_txt = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+    m = re.search(r'^STORM_VER\s*=\s*"([^"]+)"', ap_txt, re.M)
+    if not m:
+        raise RuntimeError("STORM_VER not found in apply_storm_patches.py")
+    ver = m.group(1).strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", ver), f"Invalid STORM_VER: {ver!r}"
+    return ver
+
+
+EXPECTED_VER = read_current_storm_ver()
+
+
 class TestStormAssetsAndLogic(unittest.TestCase):
     def test_zero_forbidden_dashes(self):
         hits = []
@@ -140,7 +153,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("1.1.1.1, 8.8.8.8, 77.88.8.8", asp)
         ab = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-adblock"))
         self.assertIn("restart_updateresolv", ab)
-        self.assertIn("--cacert /etc/ssl/certs/ca-certificates.crt", ab)
+        self.assertIn('--cacert "$CA_PATH"', ab); self.assertIn("storm_ca_file", ab)
 
     def test_rtac87u_hardware_parsers_and_persistence(self):
         tg = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-thermal-guard"))
@@ -245,7 +258,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         m_ver = re.search(r'STORM_VER\s*=\s*"([^"]+)"', ap)
         self.assertIsNotNone(m_ver)
         storm_ver = m_ver.group(1)
-        self.assertEqual(storm_ver, "1.0.33")
+        self.assertEqual(storm_ver, EXPECTED_VER)
         for tok in [
             "STORM_DEFAULTS_PATCH_V3",
             '"storm_wifi_region", "all"',
@@ -523,8 +536,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
         js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
 
-        # 1. Version 1.0.33 & cache-busting ?v= tags
-        self.assertIn('STORM_VER = "1.0.33"', ap)
+        # 1. Dynamic version & cache-busting ?v= tags
+        self.assertIn(f'STORM_VER = "{EXPECTED_VER}"', ap)
         self.assertIn("?v={STORM_VER}", ap)
         bsh = read_utf8(os.path.join(PROJECT_ROOT, "scripts/build_in_docker.sh"))
         self.assertIn("STORM_VER=", bsh)
@@ -685,10 +698,10 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn('send_error(403, "Forbidden", NULL, "App UA not allowed.");', ap)
         self.assertIn('send_error(405, "Method Not Allowed", NULL, "POST required.");', ap)
         self.assertRegex(ap, r'csrf_v2_guard\s*=\s*"""\\t\}\n\\t/\* STORM_HTTPD_CSRF_V2 \*/')
-        self.assertGreaterEqual(ap.count("strtoul(cs, NULL, 16)"), 2)
+        self.assertGreaterEqual(ap.count("strtoul(cs, &endp, 16)"), 2)
         self.assertGreaterEqual(ap.count("wf_chspec_ctlchan("), 2)
         self.assertNotIn("(int)(v & 0xff)", ap)
-        self.assertIn('if (!nvram_safe_get("storm_cfe_0_ccode")[0] && c0[0]) {', ap)
+        self.assertIn('if (!nvram_safe_get("storm_cfe_0_ccode")[0] && c0[0] && strcmp(c0, "#a") != 0) {', ap)
         self.assertIn('href="/images/favicon.png"', ap)
         self.assertIn("STORM_VPNROUTING_PATCH_V5", ap)
         self.assertIn('echo "$ENTRY" | cut', ap)
@@ -762,7 +775,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         ib = load_mod("storm_ib_test", "integrate_382_blobs.py")
         vf = load_mod("storm_vf_test", "verify_firmware.py")
 
-        self.assertEqual(ap.STORM_VER, "1.0.33")
+        self.assertEqual(ap.STORM_VER, EXPECTED_VER)
 
         # 1. Behavioral test: verify_firmware.py fails closed on missing STORM_VER & manifest.json
         with tempfile.TemporaryDirectory() as td:
@@ -911,10 +924,10 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                 qis_out = read_utf8(p_qis)
                 self.assertIn('id="storm-early-theme"', qis_out)
                 self.assertNotIn("storm-aurora.css", qis_out)
-                self.assertIn("storm-aurora.css?v=1.0.33", read_utf8(p_qst))
+                self.assertIn(f"storm-aurora.css?v={EXPECTED_VER}", read_utf8(p_qst))
                 self.assertIn('id="storm-early-theme"', read_utf8(p_qst))
                 self.assertIn('id="storm-early-theme"', read_utf8(p_log))
-                self.assertIn("1.0.33", read_utf8(p_log))
+                self.assertIn(EXPECTED_VER, read_utf8(p_log))
                 ru_out = read_utf8(p_ru)
                 self.assertIn("Условие переключения Failover", ru_out)
                 self.assertIn("Нет клиентов", ru_out)
@@ -932,7 +945,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                 mk_out = read_utf8(p_mk)
                 self.assertIn("STORM_IMAGE_HOOK_V8", mk_out)
                 self.assertIn("storm-lib.sh", mk_out)
-                self.assertIn("1.0.33", mk_out)
+                self.assertIn(EXPECTED_VER, mk_out)
 
                 # Fail-closed assertion when anchor missing
                 wr("httpd/httpd.c", "int main(){}\n")
@@ -966,7 +979,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn("#7c2d12", css)
 
         js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
-        self.assertIn('var STORM_VERSION = "1.0.33";', js)
+        self.assertIn(f'var STORM_VERSION = "{EXPECTED_VER}";', js)
         self.assertIn("__STORM_REDRAW_TA_CHARTS", js)
         self.assertIn("enhanceTrafficAnalyzer", js)
         self.assertIn('"Весь трафик"', js)
@@ -1161,18 +1174,18 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         # 1. Zero user-visible Merlin/asuswrt-merlin in overlay files
         sc = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
-        self.assertIn("1.0.33", sc)
+        self.assertIn(EXPECTED_VER, sc)
         self.assertNotIn("merlin", sc.lower())
 
         ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
-        self.assertIn('var STORM_VERSION = "1.0.33";', ui_js)
+        self.assertIn(f'var STORM_VERSION = "{EXPECTED_VER}";', ui_js)
         for line in ui_js.splitlines():
             if any(k in line for k in ("Ядро ", "fw_note3", "Актуальные сборки STORM ASUS RT-87U основаны", "core-ver")):
                 self.assertNotIn("asuswrt-merlin", line.lower(), f"Merlin branding in storm-ui.js: {line}")
                 self.assertNotIn("merlin", line.lower(), f"Merlin branding in storm-ui.js: {line}")
 
         oc_boot = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-oc-boot"))
-        self.assertIn("1.0.33", oc_boot)
+        self.assertIn(EXPECTED_VER, oc_boot)
         self.assertNotIn("merlin", oc_boot.lower())
 
         adblock = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-adblock"))
@@ -1393,7 +1406,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("apply_storm_patches_v31", ap_path)
         ap = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ap)
-        self.assertEqual(ap.STORM_VER, "1.0.33")
+        self.assertEqual(ap.STORM_VER, EXPECTED_VER)
 
         new_19_keys = (
             "storm_adblock_bl",
@@ -1629,14 +1642,14 @@ class TestStormAssetsAndLogic(unittest.TestCase):
     def test_v32_hardening_and_hygiene(self):
         import importlib.util, tempfile
 
-        # 1. All 14 scripts in overlay/usr/sbin/ have (1.0.33) in header line 2
+        # 1. All 14 scripts in overlay/usr/sbin/ have (EXPECTED_VER) in header line 2
         sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
         scripts = sorted(os.listdir(sbin))
         self.assertEqual(len(scripts), 14, f"Expected 14 scripts in overlay/usr/sbin, found {scripts}")
         for fn in scripts:
             lines = read_utf8(os.path.join(sbin, fn)).splitlines()
             self.assertGreaterEqual(len(lines), 2, fn)
-            self.assertIn("(1.0.33)", lines[1], f"Stale header version in {fn}: {lines[1]}")
+            self.assertIn(f"({EXPECTED_VER})", lines[1], f"Stale header version in {fn}: {lines[1]}")
             self.assertNotIn("(1.0.28)", lines[1], f"Stale 1.0.28 header in {fn}")
             self.assertNotIn("(1.0.31)", lines[1], f"Stale 1.0.31 header in {fn}")
 
@@ -1683,7 +1696,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("apply_storm_patches_v32", ap_path)
         ap = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ap)
-        self.assertEqual(ap.STORM_VER, "1.0.33")
+        self.assertEqual(ap.STORM_VER, EXPECTED_VER)
 
         orig_src, orig_ov, orig_as = ap.SRC, ap.OVERLAY, ap.ASSETS
         with tempfile.TemporaryDirectory() as td:
@@ -1714,6 +1727,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                     '\telse if (!strcmp(script, "storm_oc_reboot"))\n{\n}\n'
                     '\telse if (!strcmp(script, "storm_all"))\n{\n'
                     '\tif (f_exists("/tmp/.storm_dns_need_rc")) { unlink("/tmp/.storm_dns_need_rc"); }\n}\n'
+                    '\telse\n\t{\n\t\tfprintf(stderr, "unrecognized");\n\t}\n'
                 )
                 with open(p_sv, "w", encoding="utf-8", newline="\n") as f:
                     f.write(v2_src)
@@ -1763,6 +1777,174 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             self.assertIsNone(re.search(r"\bservice\s+", s), f"service call outside watchdog: {s}")
             self.assertNotIn("nvram commit", s)
 
+
+    def test_v34_council_36_hardening(self):
+        import contextlib, importlib.util, io, tempfile
+
+        sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
+
+        # 1. Phase 1: storm-lib.sh atomic lock (never steals live PID), spawn_detached, nvram_safe_commit, storm_ca_file
+        lib = read_utf8(os.path.join(sbin, "storm-lib.sh"))
+        for tok in ("spawn_detached()", "atomic_write()", "storm_ca_file()", "nvram_usage_stats()", "nvram_safe_commit()", "skipping steal", "pid.tmp"):
+            self.assertIn(tok, lib, f"Missing in storm-lib.sh: {tok}")
+
+        # OC boot clears storm_oc_boot_pending even if T_NOW <= 0 after 90s uptime + verify PID lock
+        ocb = read_utf8(os.path.join(sbin, "storm-oc-boot"))
+        self.assertIn("VERIFY_PID_FILE", ocb)
+        self.assertIn("storm_schema_ver", ocb)
+        self.assertIn("prevent false rollback", ocb)
+        self.assertNotIn("keeping storm_oc_boot_pending=1", ocb)
+        oca = read_utf8(os.path.join(sbin, "storm-oc-apply"))
+        self.assertIn("VERIFY_PID_FILE", oca)
+        self.assertIn("acquire_lock oc_mgr", oca)
+
+        # Thermal Guard: txpwr1 -1 reset, QTN region=all set_tx_power, TTL<=60s, backoff, spawn_detached, actual_mhz
+        tg = read_utf8(os.path.join(sbin, "storm-thermal-guard"))
+        for tok in ("QTN_TEMP_TTL=60", "QTN_BACKOFF", "QTN_RPC_LOG", "spawn_detached", '"actual_mhz":', '"oc_pending_reboot":', '"nvram_free_bytes":', 'WIFI_REG="$(nvram get storm_wifi_region'):
+            self.assertIn(tok, tg, f"Missing in storm-thermal-guard: {tok}")
+
+        # 2. Phase 2: VPN BLOCK chain before tun1+ RETURN, norm_cidr_token, V6_GUARD_SRCS, DualWAN 3-ping + USB reset, AdBlock pre-create + NTP/CA, GameBoost decoupled OpenNAT, Speedtest policy routing
+        vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
+        self.assertIn("STORM_VPN_BLOCK", vd)
+        self.assertIn("norm_cidr_token()", vd)
+        self.assertIn("V6_GUARD_SRCS", vd)
+        self.assertIn("--dport 853 -j DROP", vd)
+        self.assertLess(vd.find("iptables -A STORM_VPN_BLOCK"), vd.find("iptables -A STORM_VPN_KS -s"))
+
+        dw = read_utf8(os.path.join(sbin, "storm-dualwan-guard"))
+        for tok in ("acquire_lock dualwan_start", "ping -I \"$IFACE\" -c 3 -W 2", "reset_usb_device_driver()", "pidof pppd", "spawn_detached"):
+            self.assertIn(tok, dw, f"Missing in storm-dualwan-guard: {tok}")
+
+        ab = read_utf8(os.path.join(sbin, "storm-adblock"))
+        for tok in ("storm_ca_file", "--proto =https --proto-redir =https --tlsv1.2", "ntp_ready", '[ -e "$DNS_LOG_DEFAULT" ] || : > "$DNS_LOG_DEFAULT"'):
+            self.assertIn(tok, ab, f"Missing in storm-adblock: {tok}")
+
+        gb = read_utf8(os.path.join(sbin, "storm-game-boost"))
+        self.assertIn('if [ -n "$NAT_RULES" ]; then', gb)
+        self.assertIn('if [ "$EN" = "1" ] && [ "$QOS_EN" != "1" ]; then', gb)
+        self.assertIn("modprobe sch_fq_codel", gb)
+
+        st = read_utf8(os.path.join(sbin, "storm-speedtest"))
+        for tok in ("ST_RULE_PRIO=", "WAN_TBL=", "storm_ca_file", "--proto =https --proto-redir =https --tlsv1.2"):
+            self.assertIn(tok, st, f"Missing in storm-speedtest: {tok}")
+
+        # 3. Phase 3: IoT L2/L3 FORWARD isolation + iot_key_set + QTN LED sync, net-tools lock + pause_tick restore, alerts queue + TLS, ops LAA + RMA bundle
+        iot = read_utf8(os.path.join(sbin, "storm-iot-led"))
+        for tok in ("STORM_IOT_FWD", "STORM_IOT_FWD4", "STORM_IOT_FWD6", "sync_qtn_led", '"iot_key_set":', "WAN0_IP"):
+            self.assertIn(tok, iot, f"Missing in storm-iot-led: {tok}")
+
+        nt = read_utf8(os.path.join(sbin, "storm-net-tools"))
+        self.assertIn("acquire_lock net_tools_block 50", nt)
+        self.assertIn('cru a storm_pause_tick', nt)
+
+        al = read_utf8(os.path.join(sbin, "storm-alerts"))
+        for tok in ("QUEUE_FILE=", "flush-queue)", "storm_ca_file", "--proto =https --proto-redir =https --tlsv1.2", '"queued":'):
+            self.assertIn(tok, al, f"Missing in storm-alerts: {tok}")
+
+        ops = read_utf8(os.path.join(sbin, "storm-ops"))
+        for tok in ("CAP_TMP=", "storm_oc_boot_pending", "?[2367ABEF]:*", "write_arch_health()", "build_rma_bundle()", "diag-bundle)", "[REDACTED]"):
+            self.assertIn(tok, ops, f"Missing in storm-ops: {tok}")
+
+        # 4. Phase 5: WebUI zero plaintext secret exposure, early theme, SVG meet, EN mode guard, CSS --storm-btn-bg
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        self.assertNotIn('nvram_char_to_ascii("", "storm_tg_token")', asp)
+        self.assertNotIn('nvram_char_to_ascii("", "storm_iot_key")', asp)
+        self.assertIn('id="storm-early-theme"', asp)
+        self.assertIn('preserveAspectRatio="xMidYMid meet"', asp)
+        self.assertNotIn('preserveAspectRatio="none"', asp)
+        self.assertIn("kv_nvram", asp)
+        self.assertIn("rma_bundle_dl", asp)
+        self.assertIn("diag_bundle", asp)
+        self.assertIn("t.w24_warn || 90", asp)
+
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        self.assertNotIn("Кабinet", ui_js)
+        self.assertIn("isEnglishUi()", ui_js)
+        self.assertIn("broadcastTelemetryToIframes", ui_js)
+        self.assertIn("STORM_TELEM", ui_js)
+        self.assertNotIn('preserveAspectRatio="none"', ui_js)
+
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        self.assertEqual(css.count("{"), css.count("}"))
+        self.assertIn(".storm-theme-chip.active {\n  background: var(--storm-btn-bg);", css)
+
+        # 5. Phase 6: Supply-chain pins, <tspan> SVG wordmark, docs, legal & bump_version.py
+        esb = read_utf8(os.path.join(PROJECT_ROOT, "scripts/extract_stock_blobs.py"))
+        self.assertIn("EXPECTED_ZIP_SHA256", esb)
+        self.assertIn("EXPECTED_TRX_SHA256", esb)
+        self.assertIn("EXPECTED_TRX_CRC32", esb)
+
+        ib = read_utf8(os.path.join(PROJECT_ROOT, "scripts/integrate_382_blobs.py"))
+        self.assertIn("manifest_sha256", ib)
+        self.assertIn("if not ref_vermagic:", ib)
+
+        svg = read_utf8(os.path.join(PROJECT_ROOT, "assets/storm_logo.svg"))
+        self.assertIn("<tspan", svg)
+        self.assertEqual(svg.count("<text "), 1)
+
+        readme = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
+        self.assertIn("GitHub Releases", readme)
+        self.assertIn("Get-FileHash -Algorithm SHA256", readme)
+        self.assertIn("clkfreq=1000,800", readme)
+        self.assertTrue(os.path.isfile(os.path.join(PROJECT_ROOT, "LICENSE")))
+        self.assertTrue(os.path.isfile(os.path.join(PROJECT_ROOT, "THIRD-PARTY-NOTICES.md")))
+        self.assertTrue(os.path.isfile(os.path.join(PROJECT_ROOT, "scripts/bump_version.py")))
+
+        # 6. Silent idempotency check of upgraded C patchers in apply_storm_patches.py (defaults, web, init-broadcom, init, qtn, qtn_monitor, Makefile)
+        ap_path = os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py")
+        spec = importlib.util.spec_from_file_location("apply_storm_patches_v34", ap_path)
+        ap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ap)
+        orig_src, orig_ov, orig_as = ap.SRC, ap.OVERLAY, ap.ASSETS
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                ap.SRC = td
+                ap.OVERLAY = os.path.join(PROJECT_ROOT, "overlay")
+                ap.ASSETS = os.path.join(PROJECT_ROOT, "assets")
+                rdir = os.path.join(td, "release/src/router")
+                for sub in ("shared", "rc/sysdeps/qtn", "httpd", "www"):
+                    os.makedirs(os.path.join(rdir, sub), exist_ok=True)
+                p_def = os.path.join(rdir, "shared/defaults.c")
+                with open(p_def, "w", encoding="utf-8", newline="\n") as f:
+                    f.write('{ "jffs2_scripts", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },\n'
+                            '{ "jffs2_format", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },\n#endif\n')
+                p_web = os.path.join(rdir, "httpd/web.c")
+                with open(p_web, "w", encoding="utf-8", newline="\n") as f:
+                    f.write('static void do_html_get(char *url, int len, char *boundary){}\n'
+                            'struct ej_handler ej_handlers[] = {\n};\n'
+                            'struct mime_handler mime_handlers[] = {\n};\n'
+                            '{ "images/New_ui/icon_titleName.png", MIME_EXCEPTION_MAINPAGE},\n')
+                p_mk = os.path.join(rdir, "Makefile")
+                with open(p_mk, "w", encoding="utf-8", newline="\n") as f:
+                    f.write('\t@$(SRCBASE)/ctools/mksquashfs $(TARGETDIR) $(PLATFORMDIR)/target.image -all-root -noappend -Xbcj arm,armthumb\n')
+
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    ap.patch_defaults_c()
+                    d1 = read_utf8(p_def)
+                    ap.patch_defaults_c()
+                    self.assertEqual(read_utf8(p_def), d1)
+                    self.assertIn("/* STORM_DEFAULTS_PATCH_V7 */", d1)
+                    self.assertIn('"storm_schema_ver"', d1)
+
+                    ap.patch_web_c()
+                    w1 = read_utf8(p_web)
+                    ap.patch_web_c()
+                    self.assertEqual(read_utf8(p_web), w1)
+                    self.assertIn("char chunk[1025];", w1)
+                    self.assertIn("errno == EINTR", w1)
+                    self.assertIn('"diag_bundle"', w1)
+                    self.assertIn('"storm_rma_bundle.tar.gz"', w1)
+                    self.assertIn("fread(post_buf + got", w1)
+
+                    ap.patch_router_makefile()
+                    m1 = read_utf8(p_mk)
+                    ap.patch_router_makefile()
+                    self.assertEqual(read_utf8(p_mk), m1)
+                    self.assertIn("storm_rma_bundle.tar.gz", m1)
+                    self.assertIn("rm -rf $(TARGETDIR)/usr/sbin/storm-*", m1)
+            finally:
+                ap.SRC, ap.OVERLAY, ap.ASSETS = orig_src, orig_ov, orig_as
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

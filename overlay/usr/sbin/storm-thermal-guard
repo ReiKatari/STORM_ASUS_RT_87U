@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.33)
+# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.34)
 # Monitors Broadcom BCM4709 CPU, BCM4360 2.4 GHz radio, and Quantenna QSR1000 5 GHz SoC.
 # Writes live JSON telemetry and cached /tmp/storm_qtn_temp strictly to RAM (/tmp).
 
@@ -10,6 +10,9 @@ TELEM_FILE="/tmp/storm_telemetry.json"
 HIST_FILE="/tmp/storm_history.json"
 HIST_BUF="/tmp/storm_history.csv"
 QTN_TEMP_FILE="/tmp/storm_qtn_temp"
+QTN_TEMP_TS="/tmp/storm_qtn_temp.ts"
+QTN_RPC_LOG="/tmp/storm_qtn_rpc.log"
+QTN_TEMP_TTL=60
 LOG_TAG="STORM-THERMAL"
 INTERVAL=10
 MAX_HIST=60
@@ -29,7 +32,8 @@ if [ -f "$PID_FILE" ]; then
 fi
 SLEEP_PID=""
 echo $$ > "$PID_FILE"
-trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null; rm -f "${TELEM_FILE}.$$" "${HIST_BUF}.$$" "${HIST_FILE}.$$" "/tmp/.storm_qtn_temp.$$" 2>/dev/null; [ "$(cat "$PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$PID_FILE"; exit 0' INT TERM EXIT
+trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null' HUP USR1
+trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null; rm -f "${TELEM_FILE}.$$" "${HIST_BUF}.$$" "${HIST_FILE}.$$" "/tmp/.storm_qtn_temp.$$" "/tmp/.storm_qtn_ts.$$" 2>/dev/null; [ "$(cat "$PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$PID_FILE"; exit 0' INT TERM EXIT
 
 read_wl24_temp() {
     wl -i "$IF24" phy_tempsense 2>/dev/null | awk '{
@@ -64,6 +68,13 @@ qtn_pct_to_dbm() {
     fi
 }
 
+log_qtn_rpc_event() {
+    _TS_E="$(date +%s 2>/dev/null)"
+    [ -z "$_TS_E" ] && _TS_E="0"
+    printf '%s %s\n' "$_TS_E" "$1" >> "$QTN_RPC_LOG" 2>/dev/null
+    tail -n 50 "$QTN_RPC_LOG" > "${QTN_RPC_LOG}.$$" 2>/dev/null && mv -f "${QTN_RPC_LOG}.$$" "$QTN_RPC_LOG" 2>/dev/null
+}
+
 read_qtn5_temp() {
     # Skip QTN RPC and fallback chain immediately unless qtn_ready=1.
     [ "$(nvram get qtn_ready 2>/dev/null)" = "1" ] || return 0
@@ -72,6 +83,22 @@ read_qtn5_temp() {
         BOARD_MAC="$(nvram get 1:macaddr 2>/dev/null)"
         [ -z "$BOARD_MAC" ] && BOARD_MAC="$(nvram get wl1_hwaddr 2>/dev/null)"
     }
+
+    NOW_TS="$(date +%s 2>/dev/null)"
+    case "$NOW_TS" in ''|*[!0-9]*) NOW_TS=0 ;; esac
+
+    # Backoff during QTN RPC hang storms to keep telemetry responsive
+    if [ "$QTN_BACKOFF" -gt 0 ]; then
+        QTN_BACKOFF=$((QTN_BACKOFF - 1))
+        if [ -r "$QTN_TEMP_FILE" ] && [ -r "$QTN_TEMP_TS" ]; then
+            C_TS="$(cat "$QTN_TEMP_TS" 2>/dev/null)"
+            case "$C_TS" in ''|*[!0-9]*) C_TS=0 ;; esac
+            if [ "$NOW_TS" -gt 0 ] && [ "$C_TS" -gt 0 ] && [ $((NOW_TS - C_TS)) -le "$QTN_TEMP_TTL" ]; then
+                awk '{ v = $1 + 0; if (v > 5 && v < 140) printf "%.1f\n", v; exit }' "$QTN_TEMP_FILE" 2>/dev/null
+            fi
+        fi
+        return 0
+    fi
 
     RAW_QTN=""
     if command -v qcsapi_sockrpc >/dev/null 2>&1; then
@@ -103,36 +130,60 @@ read_qtn5_temp() {
                 if (out > 0) printf "%.1f\n", out;
             }')"
         if [ -n "$TQTN" ]; then
+            QTN_FAIL_STREAK=0
+            QTN_BACKOFF=0
             # Atomic write so single-threaded httpd reads cached QTN temp without RPC blocking
             printf '%s\n' "$TQTN" > "/tmp/.storm_qtn_temp.$$" 2>/dev/null && \
                 mv -f "/tmp/.storm_qtn_temp.$$" "$QTN_TEMP_FILE" 2>/dev/null
+            printf '%s\n' "$NOW_TS" > "/tmp/.storm_qtn_ts.$$" 2>/dev/null && \
+                mv -f "/tmp/.storm_qtn_ts.$$" "$QTN_TEMP_TS" 2>/dev/null
             echo "$TQTN"
             return
         fi
     fi
-    if [ -r "$QTN_TEMP_FILE" ]; then
-        CACHED="$(awk '{ v = $1 + 0; if (v > 5 && v < 140) printf "%.1f\n", v; exit }' "$QTN_TEMP_FILE" 2>/dev/null)"
-        if [ -n "$CACHED" ]; then
-            echo "$CACHED"
-            return
+
+    # Record RPC failure and apply backoff after 3 consecutive misses
+    QTN_FAIL_STREAK=$((QTN_FAIL_STREAK + 1))
+    if [ "$QTN_FAIL_STREAK" -ge 3 ]; then
+        QTN_BACKOFF=3
+        log_qtn_rpc_event "QTN get_temperature rpc-miss streak=${QTN_FAIL_STREAK} (backoff 30s)"
+        if [ "$QTN_FAIL_STREAK" -eq 3 ]; then
+            log_msg "WARNING: Quantenna 5 GHz RPC unresponsive (3 consecutive timeouts); backing off"
+        fi
+    fi
+
+    # TTL-bounded cached fallback (<= 60s) so stale temperatures never mask or spoof real readings
+    if [ -r "$QTN_TEMP_FILE" ] && [ -r "$QTN_TEMP_TS" ]; then
+        C_TS="$(cat "$QTN_TEMP_TS" 2>/dev/null)"
+        case "$C_TS" in ''|*[!0-9]*) C_TS=0 ;; esac
+        if [ "$NOW_TS" -gt 0 ] && [ "$C_TS" -gt 0 ] && [ $((NOW_TS - C_TS)) -le "$QTN_TEMP_TTL" ]; then
+            CACHED="$(awk '{ v = $1 + 0; if (v > 5 && v < 140) printf "%.1f\n", v; exit }' "$QTN_TEMP_FILE" 2>/dev/null)"
+            if [ -n "$CACHED" ]; then
+                echo "$CACHED"
+                return
+            fi
         fi
     fi
 }
 
 apply_tx_scale() {
     PCT="$1"
+    WL0_TXP="$(nvram get wl0_txpower 2>/dev/null | tr -dc '0-9')"
+    case "$WL0_TXP" in ''|*[!0-9]*) WL0_TXP=100 ;; esac
+    [ "$WL0_TXP" -lt 1 ] && WL0_TXP=1
+    [ "$WL0_TXP" -gt 100 ] && WL0_TXP=100
+
+    # Always release absolute dBm clamp before applying pwr_percent; cap at min(wl0_txpower, target)
     if [ "$PCT" -ge 100 ]; then
-        WL0_TXP="$(nvram get wl0_txpower 2>/dev/null | tr -dc '0-9')"
-        if [ -z "$WL0_TXP" ] || [ "$WL0_TXP" -ge 100 ] 2>/dev/null; then
-            wl -i "$IF24" txpwr1 -1 >/dev/null 2>&1
-        else
-            [ "$WL0_TXP" -lt 1 ] && WL0_TXP=1
+        wl -i "$IF24" txpwr1 -1 >/dev/null 2>&1
+        if [ "$WL0_TXP" -lt 100 ]; then
             wl -i "$IF24" pwr_percent "$WL0_TXP" >/dev/null 2>&1
         fi
-    elif [ "$PCT" -ge 80 ]; then
-        wl -i "$IF24" txpwr1 -d 17 >/dev/null 2>&1
     else
-        wl -i "$IF24" txpwr1 -d 14 >/dev/null 2>&1
+        EFF_PCT="$PCT"
+        [ "$WL0_TXP" -lt "$EFF_PCT" ] && EFF_PCT="$WL0_TXP"
+        wl -i "$IF24" txpwr1 -1 >/dev/null 2>&1
+        wl -i "$IF24" pwr_percent "$EFF_PCT" >/dev/null 2>&1
     fi
 
     if [ "$(nvram get qtn_ready 2>/dev/null)" = "1" ] && command -v qcsapi_sockrpc >/dev/null 2>&1; then
@@ -146,15 +197,17 @@ apply_tx_scale() {
             [ "$WL1_TXP" -gt 100 ] && WL1_TXP=100
             USER_DBM="$(qtn_pct_to_dbm "$WL1_TXP")"
         fi
+        WIFI_REG="$(nvram get storm_wifi_region 2>/dev/null)"
 
         if [ "$PCT" -ge 100 ]; then
-            if [ -z "$WL1_TXP" ] || [ "$WL1_TXP" -ge 100 ]; then
-                qtn_rpc restore_regulatory_tx_power wifi0 >/dev/null
-            else
+            if [ "$WIFI_REG" = "all" ] || { [ -n "$WL1_TXP" ] && [ "$WL1_TXP" -lt 100 ]; }; then
+                # Under Wi-Fi Unlocker (region=all / wifi0_region=none), avoid restore_regulatory_tx_power clamp
                 QTN_CH="$(qtn_rpc get_channel wifi0 | tr -dc '0-9')"
                 if [ -n "$QTN_CH" ]; then
                     qtn_rpc set_tx_power wifi0 "$QTN_CH" "$USER_DBM" >/dev/null
                 fi
+            else
+                qtn_rpc restore_regulatory_tx_power wifi0 >/dev/null
             fi
         else
             TARGET_DBM=14
@@ -203,10 +256,15 @@ STATE="NORMAL"
 TX_SCALE=100
 EMERG_STREAK=0
 CRIT_STREAK=0
+QTN_FAIL_STREAK=0
+QTN_BACKOFF=0
 PEAK_CPU=0
 PEAK_24=0
 PEAK_5=0
 ACTIONS_TAKEN=0
+NV_TICK=0
+NV_USED=0
+NV_FREE=65536
 
 # Restore TX power on startup in case daemon restarted while throttled
 apply_tx_scale 100
@@ -235,6 +293,15 @@ while true; do
     HYST=5
     W24_WARN=90
     W24_CRIT=96
+
+    # Refresh 64 KB NVRAM usage every 6th cycle (~60s) to avoid unnecessary nvram show overhead
+    if [ "$NV_TICK" -le 0 ]; then
+        set -- $(nvram_usage_stats)
+        NV_USED="${1:-0}"
+        NV_FREE="${2:-65536}"
+        NV_TICK=6
+    fi
+    NV_TICK=$((NV_TICK - 1))
 
     # Single awk pass over /proc/uptime, /proc/stat, /proc/meminfo, and /proc/dmu/temperature
     DMU_FILE="/dev/null"
@@ -355,12 +422,15 @@ while true; do
                 nvram set storm_oc_profile="1000"
                 nvram set storm_oc_boot_pending="0"
                 nvram set storm_oc_rollback_reason="Thermal Guard protective stepdown at ${CPU_T}C"
-                nvram commit
-                if [ "$PREV_STATE" != "EMERGENCY" ]; then
-                    [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send thermal "Thermal Guard: EMERGENCY (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)" </dev/null >/dev/null 2>&1 &
+                nvram_safe_commit 1
+                sync 2>/dev/null
+                if [ -x /usr/sbin/storm-alerts ]; then
+                    run_timeout 4 /usr/sbin/storm-alerts send thermal "Thermal Guard: EMERGENCY (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)" >/dev/null 2>&1
                 fi
                 sleep 2
+                sync 2>/dev/null
                 reboot
+                exit 0
             fi
         # Tier 2 Critical throttle
         elif [ "$CRIT_STREAK" -ge 2 ]; then
@@ -410,11 +480,11 @@ while true; do
     if [ "$STATE" != "$PREV_STATE" ]; then
         case "$STATE" in
             COOLING|THROTTLE|EMERGENCY)
-                [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send thermal "Thermal Guard: ${STATE} (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)" </dev/null >/dev/null 2>&1 &
+                [ -x /usr/sbin/storm-alerts ] && spawn_detached /usr/sbin/storm-alerts send thermal "Thermal Guard: ${STATE} (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)"
                 ;;
             NORMAL)
                 if [ "$PREV_STATE" = "COOLING" ] || [ "$PREV_STATE" = "THROTTLE" ] || [ "$PREV_STATE" = "EMERGENCY" ]; then
-                    [ -x /usr/sbin/storm-alerts ] && /usr/sbin/storm-alerts send thermal "Thermal Guard: ${STATE} (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)" </dev/null >/dev/null 2>&1 &
+                    [ -x /usr/sbin/storm-alerts ] && spawn_detached /usr/sbin/storm-alerts send thermal "Thermal Guard: ${STATE} (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)"
                 fi
                 ;;
         esac
@@ -427,6 +497,15 @@ while true; do
     RB_REASON="$(nvram get storm_oc_rollback_reason 2>/dev/null)"
     TS_NOW="$(date +%s 2>/dev/null)"
     [ -z "$TS_NOW" ] && TS_NOW="$UP_SEC"
+
+    CLK_MHZ="$(printf '%s' "$CLK_NOW" | cut -d',' -f1 | tr -dc '0-9')"
+    [ -z "$CLK_MHZ" ] && CLK_MHZ="1000"
+    OC_PEND_REBOOT=0
+    if [ "$EST_MHZ" -gt 100 ]; then
+        _DIFF=$((CLK_MHZ - EST_MHZ))
+        [ "$_DIFF" -lt 0 ] && _DIFF=$((- _DIFF))
+        [ "$_DIFF" -ge 120 ] && OC_PEND_REBOOT=1
+    fi
 
     CLK_ESC="$(json_esc "$CLK_NOW")"
     OC_ESC="$(json_esc "$OC_PROF")"
@@ -452,16 +531,24 @@ while true; do
   "cpu1_pct": ${CPU1_PCT},
   "mem_total_kb": ${MEM_TOT},
   "mem_used_kb": ${MEM_USED},
+  "nvram_used_bytes": ${NV_USED},
+  "nvram_free_bytes": ${NV_FREE},
   "clkfreq": "${CLK_ESC}",
   "oc_profile": "${OC_ESC}",
   "bogomips": ${BOGOMIPS},
   "est_mhz": ${EST_MHZ},
+  "actual_mhz": ${EST_MHZ},
+  "oc_pending_reboot": ${OC_PEND_REBOOT},
   "guard_enabled": ${GUARD_EN},
   "guard_state": "${STATE_ESC}",
   "tx_scale": ${TX_SCALE},
   "warn_temp": ${WARN_T},
   "crit_temp": ${CRIT_T},
   "emerg_temp": ${EMERG_T},
+  "w24_warn": ${W24_WARN},
+  "w24_crit": ${W24_CRIT},
+  "qtn_warn": ${QTN_WARN},
+  "qtn_crit": ${QTN_CRIT},
   "actions_taken": ${ACTIONS_TAKEN},
   "ctf_disable": "${CTF_ESC}",
   "ctf_fa_mode": "${FA_ESC}",

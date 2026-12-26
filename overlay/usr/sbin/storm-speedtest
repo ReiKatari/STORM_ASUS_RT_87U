@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.33)
+# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.34)
 # Measures real Download, Upload, Ping and Jitter directly from the router (strict TLS).
 
 LOG_TAG="STORM-SPEEDTEST"
@@ -20,7 +20,13 @@ if [ ! -r "$_STORM_LIB" ]; then
 fi
 [ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
 
+ST_RULE_PRIO="9490"
+ST_POLICY_ADDED=0
 cleanup_st() {
+    if [ "$ST_POLICY_ADDED" = "1" ]; then
+        ip rule del prio "$ST_RULE_PRIO" 2>/dev/null
+        ip route flush cache 2>/dev/null
+    fi
     rm -f "$TMP_JSON" "${HIST_JFFS}.tmp.$$" "${HIST_TMP}.tmp.$$" 2>/dev/null
     release_lock speedtest
 }
@@ -103,24 +109,54 @@ case "$TARGET" in
     *) TARGET="auto" ;;
 esac
 
+TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
+[ -z "$TS_NOW" ] && TS_NOW="--"
+
 IFACE=""
+WAN_IP=""
+WAN_GW=""
+WAN_ST=""
+WAN_TBL=""
 if [ "$TARGET" = "wan0" ]; then
     IFACE="$(nvram get wan0_gw_ifname 2>/dev/null)"
     [ -z "$IFACE" ] && IFACE="$(nvram get wan0_ifname 2>/dev/null)"
+    WAN_IP="$(nvram get wan0_ipaddr 2>/dev/null)"
+    WAN_GW="$(nvram get wan0_gateway 2>/dev/null)"
+    WAN_ST="$(nvram get wan0_state_t 2>/dev/null)"
+    WAN_TBL="100"
 elif [ "$TARGET" = "wan1" ]; then
     IFACE="$(nvram get wan1_gw_ifname 2>/dev/null)"
     [ -z "$IFACE" ] && IFACE="$(nvram get wan1_ifname 2>/dev/null)"
+    WAN_IP="$(nvram get wan1_ipaddr 2>/dev/null)"
+    WAN_GW="$(nvram get wan1_gateway 2>/dev/null)"
+    WAN_ST="$(nvram get wan1_state_t 2>/dev/null)"
+    WAN_TBL="200"
 fi
 
 CURL_IF=""
 PING_IF=""
-if [ -n "$IFACE" ] && ip link show dev "$IFACE" >/dev/null 2>&1; then
-    CURL_IF="--interface $IFACE"
+if [ "$TARGET" = "wan0" ] || [ "$TARGET" = "wan1" ]; then
+    if [ -z "$IFACE" ] || ! ip link show dev "$IFACE" >/dev/null 2>&1 || [ "$WAN_ST" != "2" ] || [ -z "$WAN_IP" ] || [ "$WAN_IP" = "0.0.0.0" ]; then
+        write_json "false" "$TARGET" "0" "0" "0" "0" "$TS_NOW" "Канал ${TARGET} не активен или не имеет IP-адреса"
+        log_msg "Speedtest ($TARGET) aborted: interface=${IFACE:-none}, state=${WAN_ST:-0}, ip=${WAN_IP:-0.0.0.0}"
+        exit 1
+    fi
+    # Ensure dedicated policy table has a default route for isolated Dual WAN measurement
+    if ! ip route show table "$WAN_TBL" default 2>/dev/null | grep -q "default"; then
+        if [ -n "$WAN_GW" ] && [ "$WAN_GW" != "0.0.0.0" ]; then
+            ip route replace default via "$WAN_GW" dev "$IFACE" table "$WAN_TBL" 2>/dev/null
+        else
+            ip route replace default dev "$IFACE" table "$WAN_TBL" 2>/dev/null
+        fi
+    fi
+    ip rule del prio "$ST_RULE_PRIO" 2>/dev/null
+    if ip rule add from "${WAN_IP}/32" table "$WAN_TBL" priority "$ST_RULE_PRIO" 2>/dev/null; then
+        ST_POLICY_ADDED=1
+        ip route flush cache 2>/dev/null
+    fi
+    CURL_IF="--interface $WAN_IP"
     PING_IF="-I $IFACE"
 fi
-
-TS_NOW="$(date '+%d.%m.%Y %H:%M' 2>/dev/null)"
-[ -z "$TS_NOW" ] && TS_NOW="--"
 
 write_json "true" "$TARGET" "0" "0" "0" "0" "$TS_NOW" "Измерение задержки и джиттера..."
 
@@ -153,15 +189,16 @@ set -- $PING_RES
 PING_MS="${1:-0}"
 JITTER_MS="${2:-0}"
 
-if [ ! -r "$CA_FILE" ]; then
+CA_FILE="$(storm_ca_file)"
+if [ -z "$CA_FILE" ]; then
     write_json "false" "$TARGET" "0" "0" "$PING_MS" "$JITTER_MS" "$TS_NOW" "Ошибка TLS: отсутствует файл сертификатов CA"
-    log_msg "Speedtest ($TARGET) aborted: missing $CA_FILE"
+    log_msg "Speedtest ($TARGET) aborted: missing CA bundle (/etc and /rom)"
     exit 1
 fi
 
 write_json "true" "$TARGET" "0" "0" "$PING_MS" "$JITTER_MS" "$TS_NOW" "Измерение скорости загрузки..."
 
-DL_RAW="$(curl -sSL --cacert "$CA_FILE" -o /dev/null --connect-timeout 6 --max-time 12 $CURL_IF -w "%{speed_download}" "https://speed.cloudflare.com/__down?bytes=25000000" 2>/dev/null)"
+DL_RAW="$(curl -sSL --cacert "$CA_FILE" --proto =https --proto-redir =https --tlsv1.2 -o /dev/null --connect-timeout 6 --max-time 12 $CURL_IF -w "%{speed_download}" "https://speed.cloudflare.com/__down?bytes=25000000" 2>/dev/null)"
 DL_RC=$?
 DL_BPS="$(printf '%s' "$DL_RAW" | tr ',' '.')"
 if { [ "$DL_RC" -ne 0 ] && [ "$DL_RC" -ne 28 ]; } || [ -z "$DL_BPS" ] || [ "$(speed_positive "$DL_BPS")" != "1" ]; then
@@ -173,7 +210,7 @@ DL_MBPS="$(awk -v b="${DL_BPS:-0}" 'BEGIN { printf "%.1f", (b + 0) * 8.0 / 10000
 
 write_json "true" "$TARGET" "$DL_MBPS" "0" "$PING_MS" "$JITTER_MS" "$TS_NOW" "Измерение скорости отдачи..."
 
-UL_RAW="$(dd if=/dev/zero bs=65536 count=96 2>/dev/null | curl -sSL --cacert "$CA_FILE" -o /dev/null --connect-timeout 6 --max-time 10 $CURL_IF -H "Content-Type: application/octet-stream" -X POST --data-binary @- -w "%{speed_upload}" "https://speed.cloudflare.com/__up" 2>/dev/null)"
+UL_RAW="$(dd if=/dev/zero bs=65536 count=96 2>/dev/null | curl -sSL --cacert "$CA_FILE" --proto =https --proto-redir =https --tlsv1.2 -o /dev/null --connect-timeout 6 --max-time 10 $CURL_IF -H "Content-Type: application/octet-stream" -X POST --data-binary @- -w "%{speed_upload}" "https://speed.cloudflare.com/__up" 2>/dev/null)"
 UL_RC=$?
 UL_BPS="$(printf '%s' "$UL_RAW" | tr ',' '.')"
 if { [ "$UL_RC" -ne 0 ] && [ "$UL_RC" -ne 28 ]; } || [ -z "$UL_BPS" ] || [ "$(speed_positive "$UL_BPS")" != "1" ]; then

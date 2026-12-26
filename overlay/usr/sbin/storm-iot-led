@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.33)
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.34)
 # Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
 
 LOG_TAG="STORM-IOT-LED"
@@ -80,6 +80,21 @@ apply_led_state() {
                 ;;
         esac
     fi
+    sync_qtn_led "$WANT_OFF"
+}
+
+sync_qtn_led() {
+    _LED_OFF="$1"
+    [ "$(nvram get qtn_ready 2>/dev/null)" = "1" ] || return 0
+    command -v qcsapi_sockrpc >/dev/null 2>&1 || return 0
+    _QTN_HOST="$(nvram get QTN_RPC_SERVER 2>/dev/null)"
+    _VAL="1"
+    [ "$_LED_OFF" = "1" ] && _VAL="0"
+    if [ -n "$_QTN_HOST" ]; then
+        run_timeout 2 qcsapi_sockrpc --host "$_QTN_HOST" set_led 1 "$_VAL" >/dev/null 2>&1 || true
+    else
+        run_timeout 2 qcsapi_sockrpc set_led 1 "$_VAL" >/dev/null 2>&1 || true
+    fi
 }
 
 apply_iot_isolation() {
@@ -87,32 +102,63 @@ apply_iot_isolation() {
     IOT_IF="$2"
     IOT_ISO="$(nvram get storm_iot_isolate 2>/dev/null)"
     [ "$IOT_ISO" = "0" ] || IOT_ISO="1"
+    LAN_IF="$(nvram get lan_ifname 2>/dev/null)"
+    [ -z "$LAN_IF" ] && LAN_IF="br0"
+    LAN_IP="$(nvram get lan_ipaddr 2>/dev/null)"
+    WAN0_IP="$(nvram get wan0_ipaddr 2>/dev/null)"
+    WAN1_IP="$(nvram get wan1_ipaddr 2>/dev/null)"
+    BR0_MAC="$(cat "/sys/class/net/${LAN_IF}/address" 2>/dev/null)"
 
     # Always clean up existing STORM_IOT_* rules first (idempotent rebuild or disable cleanup)
     if command -v ebtables >/dev/null 2>&1; then
         ebtables -t broute -D BROUTING -j STORM_IOT_BROUTE 2>/dev/null
         ebtables -t broute -F STORM_IOT_BROUTE 2>/dev/null
         ebtables -t broute -X STORM_IOT_BROUTE 2>/dev/null
+
+        ebtables -t filter -D FORWARD -j STORM_IOT_FWD 2>/dev/null
+        ebtables -t filter -F STORM_IOT_FWD 2>/dev/null
+        ebtables -t filter -X STORM_IOT_FWD 2>/dev/null
+
         if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
-            LAN_IF="$(nvram get lan_ifname 2>/dev/null)"
-            [ -z "$LAN_IF" ] && LAN_IF="br0"
-            LAN_IP="$(nvram get lan_ipaddr 2>/dev/null)"
-            BR0_MAC="$(cat "/sys/class/net/${LAN_IF}/address" 2>/dev/null)"
             ebtables -t broute -N STORM_IOT_BROUTE 2>/dev/null
             ebtables -t broute -I BROUTING 1 -j STORM_IOT_BROUTE 2>/dev/null
-            [ -n "$BR0_MAC" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -d "$BR0_MAC" -p ipv6 -j DROP 2>/dev/null
+            # Block all IPv6 from IoT wireless interface (prevents link-local/ULA admin bypass & lateral access)
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv6 -j DROP 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 53 -j RETURN 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 67:68 -j RETURN 2>/dev/null
-            [ -n "$LAN_IP" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst "$LAN_IP" -j DROP 2>/dev/null
-            [ -n "$LAN_IP" ] && ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dst "$LAN_IP" -j DROP 2>/dev/null
+            # Block direct access to router LAN IP and WAN0/WAN1 IPs (prevents WAN-IP WebUI/SSH/SMB bypass)
+            for _RIP in "$LAN_IP" "$WAN0_IP" "$WAN1_IP"; do
+                if [ -n "$_RIP" ] && [ "$_RIP" != "0.0.0.0" ]; then
+                    ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst "$_RIP" -j DROP 2>/dev/null
+                    ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dst "$_RIP" -j DROP 2>/dev/null
+                fi
+            done
+            # Block L2/L3 lateral RFC1918 & mDNS/SSDP discovery from IoT interface
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-dst 192.168.0.0/16 -j DROP 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-dst 10.0.0.0/8 -j DROP 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-dst 172.16.0.0/12 -j DROP 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst 239.255.255.250 -j DROP 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst 224.0.0.251 -j DROP 2>/dev/null
+
+            # Dedicated L2 bridge FORWARD isolation (restored on every iot_tc call even after wanduck/lan ebtables -F)
+            ebtables -t filter -N STORM_IOT_FWD 2>/dev/null
+            ebtables -t filter -I FORWARD 1 -j STORM_IOT_FWD 2>/dev/null
+            ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -o "$IOT_IF" -j DROP 2>/dev/null
+            if [ -n "$BR0_MAC" ]; then
+                ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -d "$BR0_MAC" -j RETURN 2>/dev/null
+                ebtables -t filter -A STORM_IOT_FWD -o "$IOT_IF" -s "$BR0_MAC" -j RETURN 2>/dev/null
+            fi
+            ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -j DROP 2>/dev/null
+            ebtables -t filter -A STORM_IOT_FWD -o "$IOT_IF" -j DROP 2>/dev/null
         fi
     fi
 
     iptables -D INPUT -j STORM_IOT_IN4 2>/dev/null
     iptables -F STORM_IOT_IN4 2>/dev/null
     iptables -X STORM_IOT_IN4 2>/dev/null
+    iptables -D FORWARD -j STORM_IOT_FWD4 2>/dev/null
+    iptables -F STORM_IOT_FWD4 2>/dev/null
+    iptables -X STORM_IOT_FWD4 2>/dev/null
     if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
         iptables -N STORM_IOT_IN4 2>/dev/null
         iptables -I INPUT 1 -j STORM_IOT_IN4 2>/dev/null
@@ -123,12 +169,22 @@ apply_iot_isolation() {
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -m multiport --dports 137,138,1900,5353 -j DROP 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -j DROP 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -j DROP 2>/dev/null
+
+        iptables -N STORM_IOT_FWD4 2>/dev/null
+        iptables -I FORWARD 1 -j STORM_IOT_FWD4 2>/dev/null
+        iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -o "$LAN_IF" -j DROP 2>/dev/null
+        iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -d 192.168.0.0/16 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -d 10.0.0.0/8 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -d 172.16.0.0/12 -j DROP 2>/dev/null
     fi
 
     if command -v ip6tables >/dev/null 2>&1; then
         ip6tables -D INPUT -j STORM_IOT_IN6 2>/dev/null
         ip6tables -F STORM_IOT_IN6 2>/dev/null
         ip6tables -X STORM_IOT_IN6 2>/dev/null
+        ip6tables -D FORWARD -j STORM_IOT_FWD6 2>/dev/null
+        ip6tables -F STORM_IOT_FWD6 2>/dev/null
+        ip6tables -X STORM_IOT_FWD6 2>/dev/null
         if [ "$IOT_EN" = "1" ] && [ "$IOT_ISO" = "1" ]; then
             ip6tables -N STORM_IOT_IN6 2>/dev/null
             ip6tables -I INPUT 1 -j STORM_IOT_IN6 2>/dev/null
@@ -139,6 +195,12 @@ apply_iot_isolation() {
             ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p tcp -m multiport --dports 80,443,22,23,8443 -j DROP 2>/dev/null
             ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p tcp -j DROP 2>/dev/null
             ip6tables -A STORM_IOT_IN6 -i "$IOT_IF" -p udp -j DROP 2>/dev/null
+
+            ip6tables -N STORM_IOT_FWD6 2>/dev/null
+            ip6tables -I FORWARD 1 -j STORM_IOT_FWD6 2>/dev/null
+            ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -d fe80::/10 -j DROP 2>/dev/null
+            ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -d fc00::/7 -j DROP 2>/dev/null
+            ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -o "$LAN_IF" -j DROP 2>/dev/null
         fi
     fi
 }
@@ -178,8 +240,18 @@ apply_iot_wizard() {
 
     CHANGED=0
     if [ "$IOT_EN" = "1" ]; then
-        if [ -z "$IOT_KEY" ] || [ "${#IOT_KEY}" -lt 8 ]; then
-            log_msg "IoT Wi-Fi rejected: password must be at least 8 characters (refusing open network)"
+        # Server-side sanitization against control chars, newlines, and invalid WPA2 lengths
+        IOT_SSID="$(printf '%s' "$IOT_SSID" | tr -d '\r\n\001-\037\177' | cut -c1-32)"
+        [ -z "$IOT_SSID" ] && IOT_SSID="STORM_IoT_2.4G"
+        case "$IOT_KEY" in
+            *"$STORM_NL"*|*"$(printf '\r')"*)
+                log_msg "IoT Wi-Fi rejected: password contains illegal control characters"
+                apply_iot_tc
+                return 1
+                ;;
+        esac
+        if [ -z "$IOT_KEY" ] || [ "${#IOT_KEY}" -lt 8 ] || [ "${#IOT_KEY}" -gt 63 ]; then
+            log_msg "IoT Wi-Fi rejected: password must be 8-63 characters (refusing open/invalid network)"
             apply_iot_tc
             return 1
         fi
@@ -241,6 +313,9 @@ write_status() {
     IOT_EN="$(nvram get wl0.1_bss_enabled 2>/dev/null)"
     IOT_SSID="$(nvram get wl0.1_ssid 2>/dev/null)"
     IOT_BW="$(nvram get storm_iot_bw 2>/dev/null)"
+    IOT_KEY_VAL="$(nvram get storm_iot_key 2>/dev/null)"
+    IOT_KEY_SET="false"
+    [ "${#IOT_KEY_VAL}" -ge 8 ] && IOT_KEY_SET="true"
     [ -z "$MANUAL" ] && MANUAL="auto"
     [ -z "$IOT_SSID" ] && IOT_SSID="STORM_IoT_2.4G"
     case "$IOT_BW" in ''|*[!0-9]*) IOT_BW=0 ;; esac
@@ -249,7 +324,7 @@ write_status() {
     SSID_ESC="$(json_esc "$IOT_SSID")"
 
     cat > "$TMP_JSON" <<EOF
-{"led_off":$( [ "$LED_DIS" = "1" ] && echo "true" || echo "false" ),"led_sched":$( [ "$SCHED" = "1" ] && echo "true" || echo "false" ),"led_off_hr":${OFF_HR},"led_on_hr":${ON_HR},"led_manual":"${MANUAL_ESC}","iot_active":$( [ "$IOT_EN" = "1" ] && echo "true" || echo "false" ),"iot_ssid":"${SSID_ESC}","iot_bw":${IOT_BW}}
+{"led_off":$( [ "$LED_DIS" = "1" ] && echo "true" || echo "false" ),"led_sched":$( [ "$SCHED" = "1" ] && echo "true" || echo "false" ),"led_off_hr":${OFF_HR},"led_on_hr":${ON_HR},"led_manual":"${MANUAL_ESC}","iot_active":$( [ "$IOT_EN" = "1" ] && echo "true" || echo "false" ),"iot_ssid":"${SSID_ESC}","iot_bw":${IOT_BW},"iot_key_set":${IOT_KEY_SET}}
 EOF
     mv -f "$TMP_JSON" "$STATUS_JSON" 2>/dev/null
 }
@@ -273,9 +348,11 @@ case "$CMD" in
         if [ "$ARG" = "off" ]; then
             nvram set led_disable="1"
             service restart_leds >/dev/null 2>&1
+            sync_qtn_led "1"
         else
             nvram set led_disable="0"
             service restart_leds >/dev/null 2>&1
+            sync_qtn_led "0"
         fi
         write_status
         ;;

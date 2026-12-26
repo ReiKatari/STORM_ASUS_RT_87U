@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.33)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.34)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='
@@ -63,6 +63,67 @@ valid_cidr() {
     }'
 }
 
+# Double-fork helper to spawn fire-and-forget jobs from long-running daemons with 0 zombies
+spawn_detached() {
+    ( "$@" </dev/null >/dev/null 2>&1 & )
+}
+
+# Atomic file write helper: atomic_write <target_path> <content>
+atomic_write() {
+    _AW_DST="$1"
+    _AW_VAL="$2"
+    _AW_TMP="${_AW_DST}.tmp.$$"
+    printf '%s\n' "$_AW_VAL" > "$_AW_TMP" 2>/dev/null && mv -f "$_AW_TMP" "$_AW_DST" 2>/dev/null
+}
+
+# Fail-closed CA bundle lookup (/etc first, /rom fallback)
+storm_ca_file() {
+    for _CA in /etc/ssl/certs/ca-certificates.crt /rom/etc/ssl/certs/ca-certificates.crt /rom/etc/ssl/cert.pem; do
+        if [ -r "$_CA" ] && [ -s "$_CA" ]; then
+            printf '%s' "$_CA"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Measure 64 KB NVRAM usage/free bytes (RT-AC87U NVRAM_SPACE = 65536)
+nvram_usage_stats() {
+    _NV_OUT="$(nvram show 2>&1 | awk '
+        /^size:/ {
+            if (match($0, /[0-9]+/)) used = substr($0, RSTART, RLENGTH) + 0;
+            if (match($0, /\([0-9]+ left\)/)) {
+                s = substr($0, RSTART + 1, RLENGTH - 6) + 0;
+                left = s;
+            }
+        }
+        END {
+            if (used > 0 || left > 0) {
+                printf "%d %d\n", used + 0, left + 0;
+            }
+        }')"
+    if [ -n "$_NV_OUT" ]; then
+        printf '%s\n' "$_NV_OUT"
+    else
+        echo "0 65536"
+    fi
+}
+
+# Guarded nvram commit: blocks commit if < 4096 bytes remain in 64 KB NVRAM (unless force=1)
+nvram_safe_commit() {
+    _NV_FORCE="${1:-0}"
+    if [ "$_NV_FORCE" != "1" ]; then
+        set -- $(nvram_usage_stats)
+        _NV_USED="${1:-0}"
+        _NV_LEFT="${2:-65536}"
+        if [ "$_NV_USED" -gt 0 ] && [ "$_NV_LEFT" -lt 4096 ]; then
+            log_msg "NVRAM GUARD: commit blocked (used=${_NV_USED}B, left=${_NV_LEFT}B < 4096B)"
+            return 1
+        fi
+    fi
+    nvram commit 2>/dev/null
+}
+
 run_timeout() {
     _TO="$1"
     shift
@@ -110,7 +171,7 @@ acquire_lock() {
         fi
         if [ -z "$_LP" ]; then
             _LEMPTY=$((_LEMPTY + 1))
-            if [ "$_LEMPTY" -ge 5 ]; then
+            if [ "$_LEMPTY" -ge 8 ]; then
                 rm -rf "$_LDIR" 2>/dev/null
                 _LEMPTY=0
                 continue
@@ -127,6 +188,11 @@ acquire_lock() {
         fi
         _LW=$((_LW + 1))
         if [ "$_LW" -ge "$_LMAX" ]; then
+            # Never steal a lock held by a still-running process
+            if [ -n "$_LP" ] && kill -0 "$_LP" 2>/dev/null; then
+                log_msg "Lock busy (storm_${_LNAME}, holder PID=${_LP}) - skipping steal"
+                return 1
+            fi
             rm -rf "$_LDIR" 2>/dev/null
             mkdir "$_LDIR" 2>/dev/null || return 1
             break
@@ -137,7 +203,7 @@ acquire_lock() {
             sleep 1
         fi
     done
-    echo $$ > "$_LDIR/pid" 2>/dev/null
+    printf '%s\n' "$$" > "${_LDIR}/pid.tmp" 2>/dev/null && mv -f "${_LDIR}/pid.tmp" "${_LDIR}/pid" 2>/dev/null
     _STORM_LOCK_DIR="$_LDIR"
     return 0
 }

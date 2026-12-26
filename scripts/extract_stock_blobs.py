@@ -5,10 +5,16 @@ import lzma
 import os
 import struct
 import zipfile
+import zlib
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIP_PATH = os.path.join(PROJECT_ROOT, "FW_RT_AC87U_300438252545.zip")
 OUT_DIR = os.path.join(PROJECT_ROOT, "WORK", "stock_382_52545_blobs")
+
+# Fail-closed provenance pins for official ASUS RT-AC87U 3.0.0.4.382.52545
+EXPECTED_ZIP_SHA256 = "c9159b3dd7db59647194ca6c2416b6b6cc7f4292893d0773ae95ccaad8ad3892"
+EXPECTED_TRX_SHA256 = "12c4bf626058fc96955d4c1088a7ef056d12fc3032979ebe117c06d2dfa1811f"
+EXPECTED_TRX_CRC32 = 0x20B3DF47
 
 BLOB_PATHS = [
     "/lib/modules/2.6.36.4brcmarm/kernel/drivers/net/wl.ko",
@@ -166,15 +172,35 @@ class SquashFSReader:
 
 
 def main():
+    if not os.path.isfile(ZIP_PATH):
+        raise FileNotFoundError(f"Missing stock firmware archive: {ZIP_PATH}")
+    with open(ZIP_PATH, "rb") as zf:
+        zip_sha = hashlib.sha256(zf.read()).hexdigest()
+    if zip_sha != EXPECTED_ZIP_SHA256:
+        raise RuntimeError(f"Stock ZIP SHA-256 mismatch: got={zip_sha} expected={EXPECTED_ZIP_SHA256}")
+
     os.makedirs(OUT_DIR, exist_ok=True)
     with zipfile.ZipFile(ZIP_PATH) as z:
-        trx_name = [n for n in z.namelist() if n.endswith(".trx")][0]
+        trx_names = [n for n in z.namelist() if n.endswith(".trx")]
+        if not trx_names:
+            raise RuntimeError(f"No .trx file inside {ZIP_PATH}")
+        trx_name = trx_names[0]
         trx = z.read(trx_name)
-    _, length, crc32, _, off0, off1, _ = struct.unpack("<4sIIIIII", trx[:28])
+
+    trx_sha = hashlib.sha256(trx).hexdigest()
+    if trx_sha != EXPECTED_TRX_SHA256:
+        raise RuntimeError(f"Stock TRX SHA-256 mismatch: got={trx_sha} expected={EXPECTED_TRX_SHA256}")
+    magic, length, crc32, _, off0, off1, _ = struct.unpack("<4sIIIIII", trx[:28])
+    calc_crc = (~zlib.crc32(trx[12:length])) & 0xFFFFFFFF
+    if magic != b"HDR0" or length != len(trx) or crc32 != calc_crc or crc32 != EXPECTED_TRX_CRC32:
+        raise RuntimeError(f"Stock TRX integrity failed: magic={magic!r} len={length}/{len(trx)} crc=0x{crc32:08x}/0x{calc_crc:08x}")
+
     sq = SquashFSReader(trx[off1:])
     manifest = {
         "source_zip": os.path.basename(ZIP_PATH),
+        "source_zip_sha256": zip_sha,
         "source_trx": trx_name,
+        "source_trx_sha256": trx_sha,
         "trx_size": len(trx),
         "trx_crc32": f"0x{crc32:08x}",
         "blobs": {},

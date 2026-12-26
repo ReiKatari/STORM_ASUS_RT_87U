@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.33)
+# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.34)
 # Firewall-hook invariant: 'restore-blocks' makes 0 service calls, 0 nvram commit calls, and 0 JFFS writes.
 
 LOG_TAG="STORM-NETTOOLS"
@@ -371,8 +371,15 @@ case "$CMD" in
         snapshot_clients
         ;;
     restore-blocks)
+        acquire_lock net_tools_block 50
         restore_blocks
+        if [ -n "$(get_active_paused_list)" ]; then
+            cru a storm_pause_tick "* * * * * /usr/sbin/storm-net-tools pause-tick" >/dev/null 2>&1
+        else
+            cru d storm_pause_tick >/dev/null 2>&1
+        fi
         snapshot_clients
+        release_lock net_tools_block
         ;;
     block|unblock)
         UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"

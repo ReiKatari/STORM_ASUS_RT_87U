@@ -1,7 +1,6 @@
 """Build canonical STORM neon squircle icons, favicons, multi-size ICOs, and SVG wordmark."""
 import argparse
 import os
-import shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -252,8 +251,7 @@ def main():
     <rect x="0" y="0" width="36" height="36" rx="9" fill="#040E1A" stroke="url(#stormRimGrad)" stroke-width="1.8"/>
     <path d="M21 6 L11 20 H18 L15 30 L26 16 H19 Z" fill="url(#boltGrad)" filter="url(#glow)"/>
   </g>
-  <text x="48" y="28" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" fill="url(#stormTextGrad)">STORM</text>
-  <text x="131" y="28" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" letter-spacing="0.8" fill="#F1F5F9">ASUS RT-87U</text>
+  <text x="48" y="28" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="1.0"><tspan fill="url(#stormTextGrad)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="#F1F5F9">ASUS RT-87U</tspan></text>
 </svg>
 """
     with open(os.path.join(ASSETS_DIR, "storm_logo.svg"), "w", encoding="utf-8", newline="\n") as f:

@@ -1,4 +1,6 @@
 {
+  "manifest_sha256": "da7e91e62f12e0be7331a6d6315e6c9c12dfb312253ec98e9b9d450c0bccf754",
+  "ref_vermagic": "2.6.36.4brcmarm SMP preempt mod_unload modversions ARMv7 ",
   "swapped": [
     "/lib/modules/2.6.36.4brcmarm/kernel/fs/tntfs.ko",
     "/lib/modules/2.6.36.4brcmarm/kernel/fs/tfat.ko",

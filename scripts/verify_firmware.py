@@ -59,7 +59,14 @@ def load_manifest(manifest_path):
     return manifest
 
 
-def verify_trx(trx_path):
+def is_elf32_arm(blob):
+    if len(blob) < 52 or blob[:4] != b"\x7fELF":
+        return False
+    # EI_CLASS=1 (ELF32), EI_DATA=1 (LSB), e_machine=40 (EM_ARM)
+    return blob[4] == 1 and blob[5] == 1 and struct.unpack("<H", blob[18:20])[0] == 40
+
+
+def verify_trx(trx_path, manifest_path=None):
     report = {"trx_path": trx_path, "checks": [], "passed": True}
 
     def check(name, ok, detail=""):
@@ -72,7 +79,8 @@ def verify_trx(trx_path):
     print(f"=== VERIFYING {os.path.basename(trx_path)} ===")
     ap_path = os.path.join(SCRIPT_DIR, "apply_storm_patches.py")
     storm_ver, ap_txt = read_storm_ver(ap_path)
-    manifest_path = os.path.join(PROJECT_ROOT, "WORK", "stock_382_52545_blobs", "manifest.json")
+    if not manifest_path:
+        manifest_path = os.path.join(PROJECT_ROOT, "WORK", "stock_382_52545_blobs", "manifest.json")
     manifest = load_manifest(manifest_path)
 
     with open(trx_path, "rb") as f:
@@ -454,6 +462,49 @@ def verify_trx(trx_path):
           and "sync-ks6" in vd_sh
           and "storm_vpn_ks6" in vd_sh,
           "verified dedicated rotated /tmp/storm_adblock_dns.log + multi-source IPv6 Kill Switch sync-ks6")
+
+    # Verify ELF32 ARMv7 headers on compiled system binaries
+    elf_bad = [p for p, b in [("/usr/sbin/httpd", httpd_bin), ("/sbin/rc", rc_bin), ("/usr/lib/libshared.so", libshared_bin)] if not is_elf32_arm(b)]
+    check("ELF32 ARMv7 Binary Headers (EM_ARM=40)", not elf_bad, f"invalid={elf_bad}")
+
+    # Verify 1.0.34 Council-36 Hardening invariants inside final SquashFS
+    lib_sh = read_sq_text("/usr/sbin/storm-lib.sh")
+    iot_sh = read_sq_text("/usr/sbin/storm-iot-led")
+    al_sh = read_sq_text("/usr/sbin/storm-alerts")
+    ops_sh = read_sq_text("/usr/sbin/storm-ops")
+    vd_post440 = "\n".join(vd_sh.splitlines()[440:])
+    vd_illegal_hook = any(
+        (not ln.strip().startswith("#")) and (ln.strip().startswith("service ") or " service " in ln or "nvram commit" in ln)
+        for ln in vd_post440.splitlines()
+    )
+    check("1.0.34 Council-36 Security, Stability & RMA Hardening",
+          "spawn_detached()" in lib_sh
+          and "nvram_safe_commit()" in lib_sh
+          and "storm_ca_file()" in lib_sh
+          and "prevent false rollback" in ob
+          and "STORM_VPN_BLOCK" in vd_sh
+          and "V6_GUARD_SRCS" in vd_sh
+          and not vd_illegal_hook
+          and "STORM_IOT_FWD4" in iot_sh
+          and "STORM_IOT_FWD6" in iot_sh
+          and "iot_key_set" in iot_sh
+          and "QUEUE_FILE" in al_sh
+          and "--proto =https" in al_sh
+          and "build_rma_bundle()" in ops_sh
+          and "storm_arch_health.json" in ops_sh
+          and 'nvram_char_to_ascii("", "storm_tg_token")' not in sc_asp
+          and 'nvram_char_to_ascii("", "storm_iot_key")' not in sc_asp
+          and 'id="storm-early-theme"' in sc_asp
+          and "isEnglishUi()" in ui_js
+          and "Кабinet" not in ui_js
+          and b"diag_bundle" in httpd_bin
+          and b"storm_rma_bundle.tar.gz" in httpd_bin
+          and b"storm_schema_ver" in libshared_bin,
+          "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle & EN UI guard")
+
+    # Record top-20 largest files for flash budget visibility
+    top_files = sorted(((p, info.get("size", 0)) for p, info in sq.files.items()), key=lambda x: x[1], reverse=True)[:20]
+    report["top_20_largest_files"] = [{"path": p, "size_bytes": sz} for p, sz in top_files]
     ca_txt = read_sq_text("/rom/etc/ssl/certs/ca-certificates.crt")
     check("Fresh 2026 Mozilla CA Bundle (Stubby DoT + curl TLS)",
           "ISRG Root X1" in ca_txt and "ISRG Root X2" in ca_txt and "DST Root CA X3" not in ca_txt and ca_txt.count("BEGIN CERTIFICATE") >= 100,
@@ -504,11 +555,19 @@ def verify_trx(trx_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python verify_firmware.py <path/to/firmware.trx>")
-        sys.exit(2)
+    import argparse
+    parser = argparse.ArgumentParser(description="Fail-closed QA verifier for STORM ASUS RT-87U .trx images.")
+    parser.add_argument("trx_path", help="Path to the .trx firmware image.")
+    parser.add_argument("--manifest", default=None, help="Optional path to stock 382.52545 manifest.json.")
+    parser.add_argument("--report", default=None, help="Optional output path for machine-readable verify_report.json.")
+    args = parser.parse_args()
     try:
-        res = verify_trx(sys.argv[1])
+        res = verify_trx(args.trx_path, manifest_path=args.manifest)
+        if args.report:
+            with open(args.report, "w", encoding="utf-8", newline="\n") as rf:
+                json.dump(res, rf, indent=2, ensure_ascii=False)
+                rf.write("\n")
+            print(f"Wrote verification report: {args.report}")
     except Exception as exc:
         print(f"FAIL-CLOSED ERROR: {exc}", file=sys.stderr)
         sys.exit(1)

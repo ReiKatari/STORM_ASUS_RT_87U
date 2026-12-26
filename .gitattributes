@@ -2,6 +2,15 @@
 *.sh text eol=lf
 overlay/usr/sbin/* text eol=lf
 *.svg text eol=lf
+*.py text eol=lf
+*.asp text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.htm text eol=lf
+*.crt text eol=lf
+Dockerfile text eol=lf
+*.json text eol=lf
+*.md text eol=lf
 *.woff2 binary
 *.png binary
 *.jpg binary

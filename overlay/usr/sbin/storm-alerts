@@ -1,13 +1,16 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.33)
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.34)
 # Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
 
 LOG_TAG="STORM-ALERTS"
 OUT_JSON="/tmp/storm_alerts.json"
 STATE_FILE="/tmp/storm_alerts_state"
+QUEUE_FILE="/tmp/storm_alerts_queue"
+QUEUE_MAX=16
 CFG_TMP="/tmp/.storm_tg_cfg.$$"
 JSON_TMP="/tmp/.storm_alerts.json.$$"
 STATE_TMP="/tmp/.storm_alerts_state.$$"
+QUEUE_TMP="/tmp/.storm_alerts_queue.$$"
 
 _STORM_LIB="/usr/sbin/storm-lib.sh"
 if [ ! -r "$_STORM_LIB" ]; then
@@ -17,8 +20,9 @@ fi
 [ -r "$_STORM_LIB" ] && . "$_STORM_LIB"
 
 cleanup_alerts() {
-    rm -f "$CFG_TMP" "$JSON_TMP" "$STATE_TMP" 2>/dev/null
+    rm -f "$CFG_TMP" "$JSON_TMP" "$STATE_TMP" "$QUEUE_TMP" 2>/dev/null
     release_lock storm_alerts_cd
+    release_lock storm_alerts_q
 }
 trap cleanup_alerts INT TERM EXIT
 
@@ -106,8 +110,13 @@ write_status() {
     _MSG_ESC="$(json_esc "$(clean_msg_text "$LAST_MSG")")"
     (
         umask 022
-        cat > "$JSON_TMP" <<EOF
-{"enabled":${_EN_J},"token_set":${_TK_J},"chat_set":${_CH_J},"last_ts":"${_TS_ESC}","last_event":"${_EV_ESC}","last_ok":${LAST_OK},"last_msg":"${_MSG_ESC}"}
+        _QLEN=0
+    if [ -s "$QUEUE_FILE" ]; then
+        _QLEN="$(wc -l < "$QUEUE_FILE" 2>/dev/null | tr -d ' ')"
+        case "$_QLEN" in ''|*[!0-9]*) _QLEN=0 ;; esac
+    fi
+    cat > "$JSON_TMP" <<EOF
+{"enabled":${_EN_J},"token_set":${_TK_J},"chat_set":${_CH_J},"last_ts":"${_TS_ESC}","last_event":"${_EV_ESC}","last_ok":${LAST_OK},"last_msg":"${_MSG_ESC}","queued":${_QLEN}}
 EOF
     )
     chmod 644 "$JSON_TMP" 2>/dev/null
@@ -183,7 +192,14 @@ do_send() {
         return 1
     fi
 
+    _CLEAN_MSG="$(clean_msg_text "$_RAW_MSG")"
+    [ -z "$_CLEAN_MSG" ] && _CLEAN_MSG="Уведомление STORM ASUS RT-87U (${_EV})"
+
+    # Priority cooldown: EMERGENCY thermal and rollback bypass regular cooldown windows
     _CD_SEC="$(event_cooldown_sec "$_EV")"
+    case "$_CLEAN_MSG" in
+        *EMERGENCY*|*Автооткат*) _CD_SEC=0 ;;
+    esac
     if [ "$_CD_SEC" -gt 0 ]; then
         acquire_lock storm_alerts_cd 10
         _CD_FILE="/tmp/storm_alert_cd_${_EV}"
@@ -206,15 +222,14 @@ do_send() {
         release_lock storm_alerts_cd
     fi
 
-    _CLEAN_MSG="$(clean_msg_text "$_RAW_MSG")"
-    [ -z "$_CLEAN_MSG" ] && _CLEAN_MSG="Уведомление STORM ASUS RT-87U (${_EV})"
     _FULL_MSG="[${_TS_NOW}] ${_CLEAN_MSG}"
 
-    _CA_ARG=""
-    if [ -r /etc/ssl/certs/ca-certificates.crt ]; then
-        _CA_ARG="--cacert /etc/ssl/certs/ca-certificates.crt"
-    elif [ -r /rom/etc/ssl/certs/ca-certificates.crt ]; then
-        _CA_ARG="--cacert /rom/etc/ssl/certs/ca-certificates.crt"
+    _CA_PATH="$(storm_ca_file)"
+    if [ -z "$_CA_PATH" ]; then
+        save_state "$_TS_NOW" "$_EV" "false" "Ошибка TLS: отсутствует файл CA сертификатов"
+        write_status
+        log_msg "Alert aborted (${_EV}): missing CA bundle"
+        return 1
     fi
 
     (
@@ -223,7 +238,7 @@ do_send() {
     )
     chmod 600 "$CFG_TMP" 2>/dev/null
 
-    if curl -fsS --connect-timeout 6 --max-time 10 $_CA_ARG -K "$CFG_TMP" \
+    if curl -fsS --connect-timeout 6 --max-time 10 --cacert "$_CA_PATH" --proto =https --proto-redir =https --tlsv1.2 -K "$CFG_TMP" \
         --data-urlencode "chat_id=${CHAT}" \
         --data-urlencode "text=${_FULL_MSG}" >/dev/null 2>&1; then
         rm -f "$CFG_TMP" 2>/dev/null
@@ -233,9 +248,19 @@ do_send() {
         return 0
     else
         rm -f "$CFG_TMP" 2>/dev/null
+        # Enqueue failed alert (except test) into bounded RAM queue (<= 16 items) for retry on recovery
+        if [ "$_EV" != "test" ] && [ "${_SKIP_ENQUEUE:-0}" != "1" ]; then
+            acquire_lock storm_alerts_q 10 wait && {
+                _Q_CLEAN="$(printf '%s' "$_CLEAN_MSG" | tr '|' ' ')"
+                printf '%s|%s|%s\n' "$_TS_NOW" "$_EV" "$_Q_CLEAN" >> "$QUEUE_FILE" 2>/dev/null
+                tail -n "$QUEUE_MAX" "$QUEUE_FILE" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null
+                chmod 600 "$QUEUE_FILE" 2>/dev/null
+                release_lock storm_alerts_q
+            }
+        fi
         save_state "$_TS_NOW" "$_EV" "false" "Ошибка отправки в Telegram (${_EV})"
         write_status
-        log_msg "Alert send failed (${_EV})"
+        log_msg "Alert send failed (${_EV}); queued in RAM for retry"
         return 1
     fi
 }
@@ -281,8 +306,42 @@ case "$CMD" in
         do_send "boot" "STORM ASUS RT-87U запущен (${_TS_B}, профиль ${_CLK} МГц)"
         exit $?
         ;;
+    flush-queue)
+        [ -s "$QUEUE_FILE" ] || { write_status; exit 0; }
+        if [ "$TOKEN_OK" != "1" ] || [ "$CHAT_OK" != "1" ]; then
+            write_status
+            exit 0
+        fi
+        acquire_lock storm_alerts_q 10 nowait || exit 0
+        _REMAIN_TMP="/tmp/.storm_alerts_rem.$$"
+        : > "$_REMAIN_TMP"
+        _STOP_FLUSH=0
+        while IFS='|' read -r _QTS _QEV _QMSG; do
+            [ -z "$_QEV" ] && continue
+            if [ "$_STOP_FLUSH" = "1" ]; then
+                printf '%s|%s|%s\n' "$_QTS" "$_QEV" "$_QMSG" >> "$_REMAIN_TMP"
+                continue
+            fi
+            _SKIP_ENQUEUE=1
+            if ! do_send "$_QEV" "[Отложено ${_QTS}] ${_QMSG}"; then
+                printf '%s|%s|%s\n' "$_QTS" "$_QEV" "$_QMSG" >> "$_REMAIN_TMP"
+                _STOP_FLUSH=1
+            fi
+            _SKIP_ENQUEUE=0
+        done < "$QUEUE_FILE"
+        if [ -s "$_REMAIN_TMP" ]; then
+            tail -n "$QUEUE_MAX" "$_REMAIN_TMP" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null
+            chmod 600 "$QUEUE_FILE" 2>/dev/null
+        else
+            rm -f "$QUEUE_FILE" 2>/dev/null
+        fi
+        rm -f "$_REMAIN_TMP" 2>/dev/null
+        release_lock storm_alerts_q
+        write_status
+        exit 0
+        ;;
     *)
-        echo "Usage: $0 {send <event> <message>|test|boot|status}" >&2
+        echo "Usage: $0 {send <event> <message>|test|boot|flush-queue|status}" >&2
         exit 1
         ;;
 esac

@@ -1,10 +1,11 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.33)
+# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.34)
 # RAM frequency is strictly locked at 800 MHz to prevent BCM4709 CFE bootloop.
 
 PROFILE="$1"
 ACTION="$2"
 LOG_TAG="STORM-OC"
+VERIFY_PID_FILE="/var/run/storm-oc-verify.pid"
 
 _STORM_LIB="/usr/sbin/storm-lib.sh"
 if [ ! -r "$_STORM_LIB" ]; then
@@ -34,11 +35,23 @@ case "$PROFILE" in
         ;;
 esac
 
+acquire_lock oc_mgr 40 wait || true
+
+# Cancel any active 90s boot-verification timer so it cannot clobber the new profile
+if [ -r "$VERIFY_PID_FILE" ]; then
+    OLD_VPID="$(cat "$VERIFY_PID_FILE" 2>/dev/null)"
+    if [ -n "$OLD_VPID" ] && kill -0 "$OLD_VPID" 2>/dev/null; then
+        kill "$OLD_VPID" 2>/dev/null
+    fi
+    rm -f "$VERIFY_PID_FILE" 2>/dev/null
+fi
+
 # Enforce RAM strictly at 800 MHz
 TARGET_CLK="${CPU_MHZ},800"
-CUR_CLK="$(nvram get clkfreq 2>/dev/null)"
+CUR_CLK="$(nvram get clkfreq 2>/dev/null | tr -d ' \t\r\n')"
+CUR_PROF="$(nvram get storm_oc_profile 2>/dev/null | tr -d ' \t\r\n')"
 
-if [ "$CUR_CLK" = "$TARGET_CLK" ]; then
+if [ "$CUR_CLK" = "$TARGET_CLK" ] && [ "$CUR_PROF" = "$CPU_MHZ" ]; then
     oc_log "clkfreq already set to $TARGET_CLK (skipping pending arm and nvram commit)"
 else
     nvram set storm_oc_profile="$CPU_MHZ"
@@ -53,12 +66,14 @@ else
         nvram set storm_oc_boot_fails="0"
     fi
     nvram set clkfreq="$TARGET_CLK"
-    nvram commit
+    nvram_safe_commit 1
     oc_log "Applied safe clkfreq=$TARGET_CLK (RAM locked at 800 MHz, rollback watchdog armed)"
 fi
 
+release_lock oc_mgr
+
 if [ "$ACTION" = "reboot" ]; then
     oc_log "Rebooting to activate $TARGET_CLK..."
-    (sleep 3; reboot) </dev/null >/dev/null 2>&1 &
+    (sleep 3; sync 2>/dev/null; reboot) </dev/null >/dev/null 2>&1 &
 fi
 exit 0

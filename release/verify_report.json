@@ -1,0 +1,446 @@
+{
+  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.34.trx",
+  "checks": [
+    {
+      "name": "TRX Magic",
+      "ok": true,
+      "detail": "magic=b'HDR0'"
+    },
+    {
+      "name": "TRX Length",
+      "ok": true,
+      "detail": "hdr=39,456,768 file=39,456,768"
+    },
+    {
+      "name": "TRX Flash Ceiling",
+      "ok": true,
+      "detail": "37.63 MB <= 60 MB"
+    },
+    {
+      "name": "TRX Inverted CRC32",
+      "ok": true,
+      "detail": "hdr=0x69d3d27c calc=0x69d3d27c"
+    },
+    {
+      "name": "ASUS Model Tail (RT-AC87U)",
+      "ok": true,
+      "detail": "tail=b'RT-AC87U\\x00\\x00\\x00\\x00'"
+    },
+    {
+      "name": "Kernel LZMA Decompress",
+      "ok": true,
+      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@1d1cd77aa6fc) (gcc version 4.5.3 (Buildroot 2012.02) ) #54 SMP PREEM"
+    },
+    {
+      "name": "SquashFS 4.0 XZ Walk",
+      "ok": true,
+      "detail": "ver=4.0 comp=4 files=2251"
+    },
+    {
+      "name": "Core Broadcom & Quantenna 5 GHz Blobs",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "382.52545 Blob Match (topaz-linux.lzma.img)",
+      "ok": true,
+      "detail": "sha=c05bab747045faf0"
+    },
+    {
+      "name": "382.52545 Blob Match (u-boot.bin)",
+      "ok": true,
+      "detail": "sha=ee33ae258d828d0c"
+    },
+    {
+      "name": "382.52545 Blob Match (rule.trf)",
+      "ok": true,
+      "detail": "sha=a5087ca204550ef1"
+    },
+    {
+      "name": "382.52545 Blob Match (ntdasus2014.cert)",
+      "ok": true,
+      "detail": "sha=4e915f652d5948fc"
+    },
+    {
+      "name": "382.52545 Blob Match (tntfs.ko)",
+      "ok": true,
+      "detail": "sha=a31e5b09e19fde68"
+    },
+    {
+      "name": "382.52545 Blob Match (tfat.ko)",
+      "ok": true,
+      "detail": "sha=5da307346324a903"
+    },
+    {
+      "name": "382.52545 Blob Match (thfsplus.ko)",
+      "ok": true,
+      "detail": "sha=01649dd7189a5459"
+    },
+    {
+      "name": "382.52545 Blob Match (tdts.ko)",
+      "ok": true,
+      "detail": "sha=ca47cdcaaff89187"
+    },
+    {
+      "name": "382.52545 Blob Match (tdts_udb.ko)",
+      "ok": true,
+      "detail": "sha=082e843b975be9e8"
+    },
+    {
+      "name": "382.52545 Blob Match (tdts_udbfw.ko)",
+      "ok": true,
+      "detail": "sha=951c797cb143ed54"
+    },
+    {
+      "name": "wl.ko vermagic ABI",
+      "ok": true,
+      "detail": "[b'vermagic=2.6.36.4brcmarm SMP preempt mod_unload modversions ARMv7 ']"
+    },
+    {
+      "name": "et.ko Quantenna 5 GHz bhdr_enable Support (Merlin native)",
+      "ok": true,
+      "detail": "native Merlin et.ko preserved for RGMII Port 5 QSR1000"
+    },
+    {
+      "name": "Daemon storm-oc-boot",
+      "ok": true,
+      "detail": "mode=0o755 size=10097 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-oc-apply",
+      "ok": true,
+      "detail": "mode=0o755 size=2309 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-thermal-guard",
+      "ok": true,
+      "detail": "mode=0o755 size=21688 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-dualwan-guard",
+      "ok": true,
+      "detail": "mode=0o755 size=14856 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-net-tune",
+      "ok": true,
+      "detail": "mode=0o755 size=4999 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-vpn-director",
+      "ok": true,
+      "detail": "mode=0o755 size=38653 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-adblock",
+      "ok": true,
+      "detail": "mode=0o755 size=29567 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-speedtest",
+      "ok": true,
+      "detail": "mode=0o755 size=9069 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-game-boost",
+      "ok": true,
+      "detail": "mode=0o755 size=10592 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-iot-led",
+      "ok": true,
+      "detail": "mode=0o755 size=17883 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-net-tools",
+      "ok": true,
+      "detail": "mode=0o755 size=23506 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-alerts",
+      "ok": true,
+      "detail": "mode=0o755 size=10950 B crlf=False"
+    },
+    {
+      "name": "Daemon storm-ops",
+      "ok": true,
+      "detail": "mode=0o755 size=17774 B crlf=False"
+    },
+    {
+      "name": "Shared Library storm-lib.sh",
+      "ok": true,
+      "detail": "mode=0o644 size=5965 B crlf=False"
+    },
+    {
+      "name": "Zero conntrack -F in Daemons",
+      "ok": true,
+      "detail": "hits=[]"
+    },
+    {
+      "name": "STORM AURORA FLUID UI Assets",
+      "ok": true,
+      "detail": "checked 16, missing=[]"
+    },
+    {
+      "name": "STORM Custom Favicon Applied",
+      "ok": true,
+      "detail": "sha=39ef43251bfc689b"
+    },
+    {
+      "name": "Global CSS Inline (index_style.css, zero @import)",
+      "ok": true,
+      "detail": "inlined fonts + aurora CSS + zero @import + Network Map tab/font fixes"
+    },
+    {
+      "name": "Native Menu Registration (menuTree.js)",
+      "ok": true,
+      "detail": "registered in require/modules/menuTree.js"
+    },
+    {
+      "name": "Global JS Injection & Zero-FOUC Early Theme (state.js)",
+      "ok": true,
+      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.34"
+    },
+    {
+      "name": "STORM Login Screen & Early Theme (Main_Login.asp)",
+      "ok": true,
+      "detail": "branded login + zero-FOUC early theme (1.0.34)"
+    },
+    {
+      "name": "Lean CSS Architecture (zero 3x dup + no QIS_wizard double aurora CSS)",
+      "ok": true,
+      "detail": "QIS_wizard uses inlined index_style.css only; qis steps use storm-aurora.css + early theme"
+    },
+    {
+      "name": "STORM Password Screen (Main_Password.asp)",
+      "ok": true,
+      "detail": "themed + early theme + localized Russian (HTML entities survive www/Makefile)"
+    },
+    {
+      "name": "Century Gothic Font & Tab/Scorebar Fixes",
+      "ok": true,
+      "detail": "Century Gothic WOFF2 + #tabMenu pill dock + #scorebar inset-shadow killed"
+    },
+    {
+      "name": "QIS Dynamic Theme/UI Injection (qis/QIS_internet_type.htm)",
+      "ok": true,
+      "detail": "storm-ui.js wired into QIS steps"
+    },
+    {
+      "name": "Thermal Guard QTN-ready, timeout, single-awk CPU0/1 & 5G TX scale",
+      "ok": true,
+      "detail": "verified anti-hang timeout, single-awk CPU0/1, 5G TX scale & temp parsers"
+    },
+    {
+      "name": "Dual WAN Guard carrier fast-fail, probe validation & per-IP NAT conntrack flush",
+      "ok": true,
+      "detail": "verified carrier fast-fail, safe probes, wrap-safe speed & per-IP conntrack"
+    },
+    {
+      "name": "OC Boot QIS-safe & FD-safe watchdog",
+      "ok": true,
+      "detail": "verified QIS-safe first boot + exit 0 guard"
+    },
+    {
+      "name": "httpd C Endpoint (storm_telemetry + storm_cmd + v31 JSON/cmds + cached qtn_temp + setsid + CSRF/POST)",
+      "ok": true,
+      "detail": "compiled into /usr/sbin/httpd (ver=1.0.34, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
+    },
+    {
+      "name": "ej_storm_telemetry Zero Synchronous get_qtn_temperature()",
+      "ok": true,
+      "detail": "reads cached /tmp/storm_qtn_temp with 120s mtime TTL instead of blocking RPC"
+    },
+    {
+      "name": "rc Service Hooks (zero-deadlock norc + boot + firewall + dnsmasq + iot_broute + fqcodel)",
+      "ok": true,
+      "detail": "all 15 hooks + norc + fqcodel_v2 + iot_tc restore + bounded adblock dns log compiled into /sbin/rc"
+    },
+    {
+      "name": "libshared STORM NVRAM Defaults (Core + ASUS 388/3006 Pack + Wi-Fi Unlocker)",
+      "ok": true,
+      "detail": "compiled into /usr/lib/libshared.so"
+    },
+    {
+      "name": "Wi-Fi Unlocker 2.4 GHz (#a/0 1-13 + Forced 40 MHz OBSS OFF) in rc",
+      "ok": true,
+      "detail": "compiled into /sbin/rc without touching CFE"
+    },
+    {
+      "name": "Wi-Fi Unlocker 5 GHz Quantenna (region=none ALL 36-165 + safe Auto pool)",
+      "ok": true,
+      "detail": "verified in /sbin/rc and /rom/qtn/router_command.sh"
+    },
+    {
+      "name": "Wi-Fi Unlocker 5 GHz Channel Lists & chanspec.js dedup",
+      "ok": true,
+      "detail": "verified in libshared.so, chanspec.js (deduped 80M/40M), Advanced_Wireless_Content.asp"
+    },
+    {
+      "name": "Dead Fonts Removed (zero unused jetbrains-mono and inter WOFF2)",
+      "ok": true,
+      "detail": "clean Century Gothic font payload"
+    },
+    {
+      "name": "RU.dict & Guest_network.asp Typo/Localization Fixes",
+      "ok": true,
+      "detail": "verified RU.dict (Failover/clients/spacing/Discovery) and Guest_network.asp Facebook Wi-Fi"
+    },
+    {
+      "name": "Aurora CSS Control, QIS & Table Selectors",
+      "ok": true,
+      "detail": "verified controls, tables, QIS & add/remove/edit SVG exclusion in storm-aurora.css"
+    },
+    {
+      "name": "Login CSS Theme Token (--storm-btn-bg)",
+      "ok": true,
+      "detail": "verified --storm-btn-bg in /www/storm/storm-login.css"
+    },
+    {
+      "name": "QIS_welcome.htm Root Favicon Path (zero 404)",
+      "ok": true,
+      "detail": "verified absolute /images/favicon.png in /www/qis/QIS_welcome.htm"
+    },
+    {
+      "name": "SVG Asset Clean LF (storm_logo.svg)",
+      "ok": true,
+      "detail": "size=1651 B, zero CR bytes"
+    },
+    {
+      "name": "Version Parity (1.0.34)",
+      "ok": true,
+      "detail": "all UI/14 daemon headers/C components match 1.0.34, stale=[]"
+    },
+    {
+      "name": "VPN Director Hook in vpnrouting.sh (rgw=0/1 + route-pre-down args)",
+      "ok": true,
+      "detail": "syncs on all tunnel UP (incl. rgw=0/1) and DOWN events"
+    },
+    {
+      "name": "Live Open NAT (STORM_OPENNAT nat chain) & Zero Deadlock Daemons",
+      "ok": true,
+      "detail": "verified live STORM_OPENNAT, norc AdBlock/IoT, BusyBox cmdline, strict TLS speedtest, UI fixes"
+    },
+    {
+      "name": "1.0.32 Runtime Hardening (Bounded AdBlock DNS Log + Multi-Source IPv6 KS Sync)",
+      "ok": true,
+      "detail": "verified dedicated rotated /tmp/storm_adblock_dns.log + multi-source IPv6 Kill Switch sync-ks6"
+    },
+    {
+      "name": "ELF32 ARMv7 Binary Headers (EM_ARM=40)",
+      "ok": true,
+      "detail": "invalid=[]"
+    },
+    {
+      "name": "1.0.34 Council-36 Security, Stability & RMA Hardening",
+      "ok": true,
+      "detail": "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle & EN UI guard"
+    },
+    {
+      "name": "Fresh 2026 Mozilla CA Bundle (Stubby DoT + curl TLS)",
+      "ok": true,
+      "detail": "certs=118, ISRG_X2=True, expired_DST_X3=False"
+    },
+    {
+      "name": "Scanned Text Files Present",
+      "ok": true,
+      "detail": "scanned=50, missing=[]"
+    },
+    {
+      "name": "Zero Em/En Dashes (#2093)",
+      "ok": true,
+      "detail": "hits=[]"
+    },
+    {
+      "name": "Zero v/V Version Prefix (#2169)",
+      "ok": true,
+      "detail": "hits=[]"
+    }
+  ],
+  "passed": true,
+  "size": 39456768,
+  "sha256": "bc74495da5aa97c658bb85be85b334d739d85aed7fe19544bf70d21e5b373352",
+  "version": "1.0.34",
+  "top_20_largest_files": [
+    {
+      "path": "/usr/lib/libsmbclient.so.0",
+      "size_bytes": 5452156
+    },
+    {
+      "path": "/rom/qtn/boot/topaz-linux.lzma.img",
+      "size_bytes": 5016152
+    },
+    {
+      "path": "/usr/sbin/Tor",
+      "size_bytes": 4941792
+    },
+    {
+      "path": "/lib/modules/2.6.36.4brcmarm/kernel/drivers/net/wl.ko",
+      "size_bytes": 4659556
+    },
+    {
+      "path": "/www/images/New_ui/TrafficAnalyzer.gif",
+      "size_bytes": 3962224
+    },
+    {
+      "path": "/usr/lib/libstdc++.so.6",
+      "size_bytes": 3955611
+    },
+    {
+      "path": "/usr/sbin/samba_multicall",
+      "size_bytes": 3501820
+    },
+    {
+      "path": "/usr/lib/libcrypto.so.1.1",
+      "size_bytes": 1938736
+    },
+    {
+      "path": "/usr/lib/libasusnatnl.so",
+      "size_bytes": 1723708
+    },
+    {
+      "path": "/usr/lib/libavcodec.so.58",
+      "size_bytes": 1470732
+    },
+    {
+      "path": "/usr/lib/libcrypto.so.1.0.0",
+      "size_bytes": 1364724
+    },
+    {
+      "path": "/usr/bwdpi/tdts_udbfw.ko",
+      "size_bytes": 1232620
+    },
+    {
+      "path": "/usr/lib/libxml2.so.2",
+      "size_bytes": 1081388
+    },
+    {
+      "path": "/www/js/ouiDB.js",
+      "size_bytes": 976448
+    },
+    {
+      "path": "/usr/bwdpi/tdts_udb.ko",
+      "size_bytes": 940922
+    },
+    {
+      "path": "/sbin/rc",
+      "size_bytes": 920588
+    },
+    {
+      "path": "/usr/bwdpi/rule.trf",
+      "size_bytes": 915561
+    },
+    {
+      "path": "/usr/lib/libiconv.so.2.5.1",
+      "size_bytes": 913164
+    },
+    {
+      "path": "/usr/networkmap/networkmap.oui.js",
+      "size_bytes": 857230
+    },
+    {
+      "path": "/usr/bwdpi/tdts.ko",
+      "size_bytes": 753492
+    }
+  ]
+}

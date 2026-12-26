@@ -3,10 +3,13 @@ FW_RT_AC87U_*.zip
 *.trx
 release/*.trx
 WORK/
+out/
 
-# Python / OS / IDE artifacts
+# Python / logs / OS / IDE artifacts
 __pycache__/
 *.py[cod]
+*.log
+*.bak
 .DS_Store
 Thumbs.db
 .vscode/

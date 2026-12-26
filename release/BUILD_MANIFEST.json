@@ -1,0 +1,8 @@
+{
+  "version": "1.0.34",
+  "upstream_merlin_commit": "26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7",
+  "trx_filename": "STORM_ASUS_RT-87U_1.0.34.trx",
+  "trx_size_bytes": 39456768,
+  "trx_sha256": "bc74495da5aa97c658bb85be85b334d739d85aed7fe19544bf70d21e5b373352",
+  "stock_blob_manifest_sha256": "da7e91e62f12e0be7331a6d6315e6c9c12dfb312253ec98e9b9d450c0bccf754"
+}
