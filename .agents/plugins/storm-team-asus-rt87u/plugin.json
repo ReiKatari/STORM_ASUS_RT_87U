@@ -1,0 +1,12 @@
+{
+  "name": "storm-team-asus-rt87u",
+  "displayName": "STORM TEAM - STORM ASUS RT-87U",
+  "version": "7.0.0",
+  "description": "Tailored STORM TEAM v7.0 AAA council (44 Master/Principal/Tier-1 specialists across 18 teams) for STORM ASUS RT-87U (replaces legacy storm-rt87u-council): Approved STORM HYPER VELVET 2.0.0 Unified Design, Rust-First (confirmation-gated), 3-phase Audit->Build->Verify, and Cluster C Synergy.",
+  "suggestedPrompts": [
+    "Run Phase 1 AAA Audit & Blueprint for STORM ASUS RT-87U with our STORM TEAM council",
+    "Check Ecosystem Unification and STORM Synergy opportunities for STORM ASUS RT-87U",
+    "Run independent Phase 3 VERIFIER release gate for STORM ASUS RT-87U"
+  ],
+  "logo": "assets/logo.svg"
+}

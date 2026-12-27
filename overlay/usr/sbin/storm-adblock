@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.34)
+# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.35)
 # Safe for 256 MB RAM (capped domain budgets + checksum-guarded gzipped JFFS cache).
 
 LOG_TAG="STORM-ADBLOCK"
@@ -426,14 +426,14 @@ apply_dot_preset() {
             if [ "$PRESET" = "off" ] && [ "$OLD_EN" = "1" ] && [ "$MANAGED" != "1" ]; then
                 log_msg "Preserving native DoT configuration (storm_dot_preset=custom)"
                 nvram set storm_dot_preset="custom"
-                nvram commit >/dev/null 2>&1
+                nvram_safe_commit 0 >/dev/null 2>&1
                 return 0
             fi
             ;;
         apply|apply_norc)
             if [ "$MANAGED" != "1" ]; then
                 nvram set storm_dot_managed="1"
-                [ "$PRESET" = "custom" ] && nvram commit >/dev/null 2>&1
+                [ "$PRESET" = "custom" ] && nvram_safe_commit 0 >/dev/null 2>&1
             fi
             ;;
     esac
@@ -476,7 +476,7 @@ apply_dot_preset() {
     if [ "$NEW_PROF" != "$OLD_PROF" ]; then nvram set dnspriv_profile="$NEW_PROF"; DOT_CHANGED=1; fi
     if [ "$NEW_LIST" != "$OLD_LIST" ]; then nvram set dnspriv_rulelist="$NEW_LIST"; DOT_CHANGED=1; fi
     if [ "$DOT_CHANGED" = "1" ]; then
-        nvram commit >/dev/null 2>&1
+        nvram_safe_commit 0 >/dev/null 2>&1
     fi
 }
 

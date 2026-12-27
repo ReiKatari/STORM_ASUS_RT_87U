@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.34)
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.35)
 # Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
 
 LOG_TAG="STORM-IOT-LED"
@@ -125,6 +125,7 @@ apply_iot_isolation() {
             # Block all IPv6 from IoT wireless interface (prevents link-local/ULA admin bypass & lateral access)
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv6 -j DROP 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 53 -j RETURN 2>/dev/null
+            ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dport 53 -j RETURN 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 67:68 -j RETURN 2>/dev/null
             # Block direct access to router LAN IP and WAN0/WAN1 IPs (prevents WAN-IP WebUI/SSH/SMB bypass)
             for _RIP in "$LAN_IP" "$WAN0_IP" "$WAN1_IP"; do
@@ -147,9 +148,11 @@ apply_iot_isolation() {
             if [ -n "$BR0_MAC" ]; then
                 ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -d "$BR0_MAC" -j RETURN 2>/dev/null
                 ebtables -t filter -A STORM_IOT_FWD -o "$IOT_IF" -s "$BR0_MAC" -j RETURN 2>/dev/null
+                ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -j DROP 2>/dev/null
+                ebtables -t filter -A STORM_IOT_FWD -o "$IOT_IF" -j DROP 2>/dev/null
+            else
+                log_msg "IoT L2 bridge MAC unavailable for ${LAN_IF}; kept IoT-to-IoT L2 drop and L3 isolation"
             fi
-            ebtables -t filter -A STORM_IOT_FWD -i "$IOT_IF" -j DROP 2>/dev/null
-            ebtables -t filter -A STORM_IOT_FWD -o "$IOT_IF" -j DROP 2>/dev/null
         fi
     fi
 
@@ -165,13 +168,14 @@ apply_iot_isolation() {
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp --dport 53 -j ACCEPT 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp --dport 53 -j ACCEPT 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp --dport 67:68 -j ACCEPT 2>/dev/null
-        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -m multiport --dports 80,443,22,23,8443,445 -j DROP 2>/dev/null
-        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -m multiport --dports 137,138,1900,5353 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -m multiport --dports 80,443,22,23,8443,445,853 -j DROP 2>/dev/null
+        iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -m multiport --dports 137,138,1900,5353,853 -j DROP 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p tcp -j DROP 2>/dev/null
         iptables -A STORM_IOT_IN4 -i "$IOT_IF" -p udp -j DROP 2>/dev/null
 
         iptables -N STORM_IOT_FWD4 2>/dev/null
         iptables -I FORWARD 1 -j STORM_IOT_FWD4 2>/dev/null
+        iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -o "$IOT_IF" -j DROP 2>/dev/null
         iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -o "$LAN_IF" -j DROP 2>/dev/null
         iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -d 192.168.0.0/16 -j DROP 2>/dev/null
         iptables -A STORM_IOT_FWD4 -i "$IOT_IF" -d 10.0.0.0/8 -j DROP 2>/dev/null
@@ -198,6 +202,7 @@ apply_iot_isolation() {
 
             ip6tables -N STORM_IOT_FWD6 2>/dev/null
             ip6tables -I FORWARD 1 -j STORM_IOT_FWD6 2>/dev/null
+            ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -o "$IOT_IF" -j DROP 2>/dev/null
             ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -d fe80::/10 -j DROP 2>/dev/null
             ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -d fc00::/7 -j DROP 2>/dev/null
             ip6tables -A STORM_IOT_FWD6 -i "$IOT_IF" -o "$LAN_IF" -j DROP 2>/dev/null
@@ -287,7 +292,7 @@ apply_iot_wizard() {
     fi
 
     if [ "$CHANGED" = "1" ]; then
-        nvram commit >/dev/null 2>&1
+        nvram_safe_commit 0 >/dev/null 2>&1
         case "$CMD" in
             *_norc)
                 touch /tmp/.storm_iot_need_wl 2>/dev/null
@@ -336,7 +341,7 @@ case "$CMD" in
             on|off|auto)
                 if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
                     nvram set storm_led_manual="$ARG"
-                    nvram commit >/dev/null 2>&1
+                    nvram_safe_commit 0 >/dev/null 2>&1
                 fi
                 apply_led_state
                 ;;
@@ -367,7 +372,7 @@ case "$CMD" in
             on|off|auto)
                 if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
                     nvram set storm_led_manual="$ARG"
-                    nvram commit >/dev/null 2>&1
+                    nvram_safe_commit 0 >/dev/null 2>&1
                 fi
                 apply_led_state
                 ;;
@@ -377,7 +382,7 @@ case "$CMD" in
                 else
                     nvram set storm_led_manual="off"
                 fi
-                nvram commit >/dev/null 2>&1
+                nvram_safe_commit 0 >/dev/null 2>&1
                 apply_led_state
                 ;;
         esac

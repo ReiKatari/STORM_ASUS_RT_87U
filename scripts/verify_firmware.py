@@ -99,6 +99,8 @@ def verify_trx(trx_path, manifest_path=None):
     check("TRX Length", length == len(data), f"hdr={length:,} file={len(data):,}")
     check("TRX Flash Ceiling", len(data) <= MAX_SAFE_TRX_BYTES, f"{len(data)/1024/1024:.2f} MB <= 60 MB")
     check("TRX Inverted CRC32", calc_inv_crc == crc32, f"hdr=0x{crc32:08x} calc=0x{calc_inv_crc:08x}")
+    offsets_ok = (28 <= off0 < off1 <= length) and (off2 == 0 or (off1 <= off2 <= length))
+    check("TRX Partition Offset Bounds", offsets_ok, f"off0={off0} off1={off1} off2={off2} len={length}")
 
     tail = data[-64:]
     check("ASUS Model Tail (RT-AC87U)", b"RT-AC87U" in tail, f"tail={tail[4:16]!r}")
@@ -129,14 +131,11 @@ def verify_trx(trx_path, manifest_path=None):
     kept_built = set()
     bir_path = os.path.join(os.path.dirname(os.path.abspath(trx_path)), "blob_integration_report.json")
     if os.path.exists(bir_path):
-        try:
-            with open(bir_path, "r", encoding="utf-8") as bf:
-                bir = json.load(bf)
-            for item in bir.get("kept_built", []):
-                if isinstance(item, dict) and item.get("path"):
-                    kept_built.add(item["path"])
-        except Exception as exc:
-            print(f"  [WARN] Could not parse {bir_path}: {exc}")
+        with open(bir_path, "r", encoding="utf-8") as bf:
+            bir = json.load(bf)
+        for item in bir.get("kept_built", []):
+            if isinstance(item, dict) and item.get("path"):
+                kept_built.add(item["path"])
 
     for qpath in ALL_INTEGRATED_BLOBS:
         if qpath not in sq.files:
@@ -233,6 +232,7 @@ def verify_trx(trx_path, manifest_path=None):
         "/www/storm/storm-aurora.css",
         "/www/storm/storm-login.css",
         "/www/storm/storm-ui.js",
+        "/www/storm/storm-uniform-icon-grid.js",
         "/www/storm/storm-bg-dark.webp",
         "/www/storm/storm-bg-day.webp",
         "/www/storm/icon_64.png",
@@ -477,6 +477,31 @@ def verify_trx(trx_path, manifest_path=None):
         (not ln.strip().startswith("#")) and (ln.strip().startswith("service ") or " service " in ln or "nvram commit" in ln)
         for ln in vd_post440.splitlines()
     )
+    oc_apply_sh = read_sq_text("/usr/sbin/storm-oc-apply")
+    uig_js = read_sq_text("/www/storm/storm-uniform-icon-grid.js")
+    nt_sh = read_sq_text("/usr/sbin/storm-net-tools")
+    ntune_sh = read_sq_text("/usr/sbin/storm-net-tune")
+    check("1.0.35 STORM TEAM v7.0 & HYPER VELVET 2.0.0 Hardening",
+          'TARGET_CLK="${CPU_MHZ},800"' in oc_apply_sh
+          and ",1000" not in oc_apply_sh
+          and "--f-width:" in aurora_css
+          and "--ico-violet:" in aurora_css
+          and "WARHAMMER 40K" in ui_js
+          and "StormUniformIconGrid" in uig_js
+          and "btnToggleSidebar" in ui_js
+          and "appearancePreview" in sc_asp
+          and "guide-shell" in sc_asp
+          and "<linearGradient" not in ui_js
+          and "<linearGradient" not in sc_asp
+          and "[REDACTED-PEM]" in ops_sh
+          and "VERIFY_PID=$!" in ob
+          and "_BYPASS_COOLDOWN" in al_sh
+          and "STORM_BLOCK_IN" in nt_sh
+          and "rps_sock_flow_entries 0" in ntune_sh
+          and 'wl -i "$IF24" pwr_percent "$WL0_TXP"' in tg
+          and "-p udp --dport 853 -j DROP" in vd_sh,
+          "verified HYPER VELVET 2.0.0 design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
+
     check("1.0.34 Council-36 Security, Stability & RMA Hardening",
           "spawn_detached()" in lib_sh
           and "nvram_safe_commit()" in lib_sh
@@ -520,6 +545,7 @@ def verify_trx(trx_path, manifest_path=None):
         "/www/storm/storm-aurora.css",
         "/www/storm/storm-login.css",
         "/www/storm/storm-ui.js",
+        "/www/storm/storm-uniform-icon-grid.js",
         "/www/Main_Login.asp",
         "/www/Main_Password.asp",
         "/www/RU.dict",

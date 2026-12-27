@@ -1,9 +1,9 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.34)
+# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.35)
 # Ensures default safe 1200,800 OC with automatic rollback to 1000,800 on instability.
 
 LOG_TAG="STORM-OC-BOOT"
-STORM_VER="1.0.34"
+STORM_VER="1.0.35"
 STORM_SCHEMA_TARGET="2"
 VERIFY_PID_FILE="/var/run/storm-oc-verify.pid"
 
@@ -48,7 +48,11 @@ read_actual_mhz() {
 }
 
 # Serialize boot OC initialization and verification against storm-oc-apply
-acquire_lock oc_mgr 40 wait || true
+if ! acquire_lock oc_mgr 40 wait; then
+    log_msg "Skipping boot OC check: oc_mgr lock busy"
+    exit 0
+fi
+trap 'release_lock oc_mgr' INT TERM EXIT
 
 # Initialize default STORM NVRAM settings on first boot
 INIT_DONE="$(nvram get storm_oc_initialized 2>/dev/null)"
@@ -182,10 +186,12 @@ if [ "$PENDING" = "1" ]; then
     fi
 
     (
-        echo $$ > "$VERIFY_PID_FILE" 2>/dev/null
-        trap '[ "$(cat "$VERIFY_PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$VERIFY_PID_FILE"; exit 0' INT TERM EXIT
+        trap 'release_lock oc_mgr; rm -f "$VERIFY_PID_FILE" 2>/dev/null; exit 0' INT TERM EXIT
         sleep 90
-        acquire_lock oc_mgr 30 wait || true
+        if ! acquire_lock oc_mgr 30 wait; then
+            log_msg "Overclock boot verify deferred: oc_mgr lock busy"
+            exit 0
+        fi
         # Abort if profile was already cleared or modified by storm-oc-apply
         if [ "$(nvram get storm_oc_boot_pending 2>/dev/null)" != "1" ]; then
             release_lock oc_mgr
@@ -198,8 +204,24 @@ if [ "$PENDING" = "1" ]; then
             T_NOW="$(read_cpu_temp)"
             case "$T_NOW" in ''|*[!0-9]*) T_NOW=0 ;; esac
         fi
+        CRIT="$(nvram get storm_thermal_crit 2>/dev/null)"
+        case "$CRIT" in ''|*[!0-9]*) CRIT=88 ;; esac
         EMERG="$(nvram get storm_thermal_emerg 2>/dev/null)"
         case "$EMERG" in ''|*[!0-9]*) EMERG=93 ;; esac
+        if [ "$T_NOW" -ge "$CRIT" ] && [ "$T_NOW" -lt "$EMERG" ]; then
+            log_msg "Elevated temperature (${T_NOW}C >= ${CRIT}C) at 90s burn-in; rechecking in 30s"
+            release_lock oc_mgr
+            sleep 30
+            if ! acquire_lock oc_mgr 30 wait; then
+                exit 0
+            fi
+            if [ "$(nvram get storm_oc_boot_pending 2>/dev/null)" != "1" ]; then
+                release_lock oc_mgr
+                exit 0
+            fi
+            T_NOW="$(read_cpu_temp)"
+            case "$T_NOW" in ''|*[!0-9]*) T_NOW=0 ;; esac
+        fi
         ACT_MHZ="$(read_actual_mhz)"
         [ -z "$ACT_MHZ" ] && ACT_MHZ="0"
         if [ "$T_NOW" -le 0 ]; then
@@ -233,6 +255,8 @@ if [ "$PENDING" = "1" ]; then
         fi
         release_lock oc_mgr
     ) </dev/null >/dev/null 2>&1 &
+    VERIFY_PID=$!
+    printf '%s\n' "$VERIFY_PID" > "$VERIFY_PID_FILE" 2>/dev/null
 fi
 
 release_lock oc_mgr

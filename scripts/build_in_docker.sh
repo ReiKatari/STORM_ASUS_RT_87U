@@ -29,6 +29,10 @@ export TC_ARM="${TC_BASE}/hndtools-arm-linux-2.6.36-uclibc-4.5.3"
 # Append Broadcom toolchain AFTER system bin so modern host autotools remain default
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${TC_ARM}/bin"
 export LD_LIBRARY_PATH="${TC_ARM}/lib:${LD_LIBRARY_PATH:-}"
+export KBUILD_BUILD_USER="storm"
+export KBUILD_BUILD_HOST="rt87u"
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "${SRC_ROOT}" log -1 --format=%ct 2>/dev/null || date +%s)}"
+export STORM_GIT_COMMIT="${STORM_GIT_COMMIT:-unknown}"
 
 # Optional clean upstream source reset: --clean-upstream (patched paths) or --clean-upstream=full
 CLEAN_UPSTREAM="${CLEAN_UPSTREAM:-0}"
@@ -127,20 +131,28 @@ cat "/out/SHA256SUMS.txt"
 echo "=== [5/5] Fail-Closed TRX Verification & Build Manifest ==="
 python3 /scripts/verify_firmware.py "${TRX_OUT}" --manifest /stock_blobs/manifest.json --report /out/verify_report.json
 UPSTREAM_SHA="$(git -C "${SRC_ROOT}" rev-parse HEAD 2>/dev/null || echo unknown)"
-python3 - "${STORM_VER}" "${UPSTREAM_SHA}" "${TRX_OUT}" <<'PY'
+python3 - "${STORM_VER}" "${UPSTREAM_SHA}" "${TRX_OUT}" "${SOURCE_DATE_EPOCH}" "${STORM_GIT_COMMIT}" <<'PY'
 import hashlib, json, os, sys
-ver, up_sha, trx_path = sys.argv[1:4]
+ver, up_sha, trx_path, sde, storm_sha = sys.argv[1:6]
 with open(trx_path, "rb") as f:
     trx_bytes = f.read()
 with open("/stock_blobs/manifest.json", "rb") as f:
     mf_sha = hashlib.sha256(f.read()).hexdigest()
+vr_sha = ""
+if os.path.exists("/out/verify_report.json"):
+    with open("/out/verify_report.json", "rb") as vf:
+        vr_sha = hashlib.sha256(vf.read()).hexdigest()
 manifest = {
     "version": ver,
+    "design_system_version": "2.0.0",
+    "storm_git_commit": storm_sha,
     "upstream_merlin_commit": up_sha,
+    "source_date_epoch": int(sde) if sde.isdigit() else 0,
     "trx_filename": os.path.basename(trx_path),
     "trx_size_bytes": len(trx_bytes),
     "trx_sha256": hashlib.sha256(trx_bytes).hexdigest(),
     "stock_blob_manifest_sha256": mf_sha,
+    "verify_report_sha256": vr_sha,
 }
 with open("/out/BUILD_MANIFEST.json", "w", encoding="utf-8", newline="\n") as out:
     json.dump(manifest, out, indent=2)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.34)
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.35)
 
 LOG_TAG="STORM-OPS"
 OUT_JSON="/tmp/storm_ops.json"
@@ -10,6 +10,8 @@ STATE_TMP="/tmp/.storm_ops_state.$$"
 SEEN_TMP="/tmp/.storm_ops_seen.$$"
 KNOWN_TMP=""
 CAP_TMP=""
+RMA_STAGE=""
+RMA_TMP=""
 HEALTH_JSON="/tmp/storm_arch_health.json"
 RMA_BUNDLE="/tmp/storm_rma_bundle.tar.gz"
 
@@ -24,6 +26,9 @@ cleanup_ops() {
     rm -f "$JSON_TMP" "$STATE_TMP" "$SEEN_TMP" "/tmp/.storm_health.json.$$" 2>/dev/null
     [ -n "$KNOWN_TMP" ] && rm -f "$KNOWN_TMP" 2>/dev/null
     [ -n "$CAP_TMP" ] && rm -f "$CAP_TMP" 2>/dev/null
+    [ -n "$RMA_STAGE" ] && rm -rf "$RMA_STAGE" 2>/dev/null
+    [ -n "$RMA_TMP" ] && rm -f "$RMA_TMP" 2>/dev/null
+    release_lock diag_bundle
     release_lock ops_mac_watch
 }
 trap cleanup_ops INT TERM EXIT
@@ -159,7 +164,9 @@ write_status() {
 
     set -- $(nvram_usage_stats)
     _NV_USED="${1:-0}"
-    _NV_FREE="${2:-65536}"
+    _NV_FREE="${2:-0}"
+    case "$_NV_USED" in ''|*[!0-9]*) _NV_USED=0 ;; esac
+    case "$_NV_FREE" in ''|*[!0-9]*) _NV_FREE=0 ;; esac
     _JFFS_FREE_KB=0
     if [ -d /jffs ]; then
         _JFFS_FREE_KB="$(df -k /jffs 2>/dev/null | awk 'NR==2{print $4+0; exit}')"
@@ -261,13 +268,39 @@ EOF
 }
 
 build_rma_bundle() {
-    _BD="/tmp/.storm_rma_stage.$$"
-    rm -rf "$_BD" 2>/dev/null
-    mkdir -p "$_BD" 2>/dev/null || return 1
+    acquire_lock diag_bundle 20 nowait || {
+        log_msg "RMA diagnostic bundle generation already in progress"
+        return 1
+    }
+    _FREE_TMP="$(df -k /tmp 2>/dev/null | awk 'NR==2{print $4+0; exit}')"
+    case "$_FREE_TMP" in
+        ''|*[!0-9]*) _FREE_TMP=8192 ;;
+    esac
+    if [ "$_FREE_TMP" -lt 4096 ]; then
+        log_msg "RMA bundle aborted: low /tmp space (${_FREE_TMP} KB < 4096 KB)"
+        release_lock diag_bundle
+        return 1
+    fi
+
+    _OLD_UMASK="$(umask)"
+    umask 077
+    RMA_STAGE="/tmp/.storm_rma_stage.$$"
+    RMA_TMP="${RMA_BUNDLE}.$$"
+    rm -rf "$RMA_STAGE" "$RMA_TMP" 2>/dev/null
+    mkdir -p "$RMA_STAGE" 2>/dev/null || {
+        umask "$_OLD_UMASK"
+        release_lock diag_bundle
+        return 1
+    }
     {
         echo "=== STORM ASUS RT-87U RMA DIAGNOSTIC BUNDLE ==="
         date 2>/dev/null
         uname -a 2>/dev/null
+        echo "productid=$(nvram get productid 2>/dev/null)"
+        echo "model=$(nvram get model 2>/dev/null)"
+        echo "bl_version=$(nvram get bl_version 2>/dev/null)"
+        echo "boardrev=$(nvram get boardrev 2>/dev/null)"
+        echo "firmver=$(nvram get firmver 2>/dev/null).$(nvram get buildno 2>/dev/null)_$(nvram get extendno 2>/dev/null)"
         echo "clkfreq=$(nvram get clkfreq 2>/dev/null)"
         echo "storm_oc_profile=$(nvram get storm_oc_profile 2>/dev/null)"
         echo "storm_oc_boot_pending=$(nvram get storm_oc_boot_pending 2>/dev/null)"
@@ -275,36 +308,87 @@ build_rma_bundle() {
         echo "storm_oc_rollback_reason=$(nvram get storm_oc_rollback_reason 2>/dev/null)"
         echo "qtn_ready=$(nvram get qtn_ready 2>/dev/null)"
         echo "ctf_disable=$(nvram get ctf_disable 2>/dev/null)"
+        [ -r /proc/mtd ] && { echo "--- /proc/mtd ---"; cat /proc/mtd 2>/dev/null; }
         df -h /tmp /jffs 2>/dev/null
         free 2>/dev/null
-    } > "$_BD/summary.txt" 2>/dev/null
+    } > "$RMA_STAGE/summary.txt" 2>/dev/null
 
     # Copy RAM JSON telemetry snapshots (none hold secrets)
     for _JF in /tmp/storm_*.json /tmp/storm_qtn_rpc.log; do
-        [ -r "$_JF" ] && cp -f "$_JF" "$_BD/" 2>/dev/null
+        [ -r "$_JF" ] && cp -f "$_JF" "$RMA_STAGE/" 2>/dev/null
     done
 
-    # Redact all sensitive NVRAM entries (passwords, PSK, tokens, private keys, certificates)
-    nvram show 2>/dev/null | awk -F'=' '
-        BEGIN { IGNORECASE=1 }
-        $1 ~ /(passwd|password|psk|secret|token|priv|key|cert|vpn_crt_|http_username|pppoe_username|ddns_passwd|storm_tg_token|storm_iot_key)/ {
-            print $1 "=[REDACTED]"
-            next
+    # BusyBox-safe case-insensitive multiline stateful NVRAM redactor (no GNU IGNORECASE)
+    nvram show 2>/dev/null | awk '
+        BEGIN {
+            in_pem = 0;
+            in_secret = 0;
+        }
+        in_pem {
+            if ($0 ~ /-----END[ \t][^-]*-----/) {
+                in_pem = 0;
+            }
+            next;
+        }
+        /-----BEGIN[ \t][^-]*-----/ {
+            in_pem = ($0 ~ /-----END[ \t][^-]*-----/) ? 0 : 1;
+            if ($0 ~ /^[A-Za-z0-9_.:-]+=/) {
+                in_secret = 0;
+                eq = index($0, "=");
+                print substr($0, 1, eq - 1) "=[REDACTED-PEM]";
+            } else if (!in_secret) {
+                print "[REDACTED-PEM]";
+            }
+            next;
+        }
+        /^[A-Za-z0-9_.:-]+=/ {
+            in_secret = 0;
+            eq = index($0, "=");
+            k = substr($0, 1, eq - 1);
+            lk = tolower(k);
+            if (lk ~ /(pass|pwd|psk|secret|token|priv|key|cert|crt|auth|acc_list|userlist|clientlist|username|tg_chat|custom_clientlist|dhcp_staticlist|pppoe_|ddns_|radius_|https_crt|sshd_auth|vpn_crt_|vpn_client[0-9]+_custom|storm_tg_|storm_iot_key)/) {
+                print k "=[REDACTED]";
+                in_secret = 1;
+                next;
+            }
+            print $0;
+            next;
+        }
+        in_secret {
+            next;
         }
         { print }
-    ' > "$_BD/nvram_sanitized.txt" 2>/dev/null
+    ' > "$RMA_STAGE/nvram_sanitized.txt" 2>/dev/null
 
-    ip rule show > "$_BD/ip_rule.txt" 2>/dev/null
-    ip route show > "$_BD/ip_route.txt" 2>/dev/null
-    iptables -S > "$_BD/iptables_filter.txt" 2>/dev/null
-    iptables -t nat -S > "$_BD/iptables_nat.txt" 2>/dev/null
-    dmesg | tail -n 150 > "$_BD/dmesg_tail.txt" 2>/dev/null
-    [ -r /tmp/syslog.log ] && tail -n 200 /tmp/syslog.log > "$_BD/syslog_tail.txt" 2>/dev/null
+    ip rule show > "$RMA_STAGE/ip_rule.txt" 2>/dev/null
+    ip route show > "$RMA_STAGE/ip_route.txt" 2>/dev/null
+    iptables -S > "$RMA_STAGE/iptables_filter.txt" 2>/dev/null
+    iptables -t nat -S > "$RMA_STAGE/iptables_nat.txt" 2>/dev/null
+    dmesg | tail -n 150 | sed -E 's/bot[0-9]{6,15}:[A-Za-z0-9_-]{20,64}/bot[REDACTED]/g' > "$RMA_STAGE/dmesg_tail.txt" 2>/dev/null
+    if [ -r /tmp/syslog.log ]; then
+        tail -n 200 /tmp/syslog.log | sed -E 's/bot[0-9]{6,15}:[A-Za-z0-9_-]{20,64}/bot[REDACTED]/g' > "$RMA_STAGE/syslog_tail.txt" 2>/dev/null
+    fi
 
-    tar -czf "${RMA_BUNDLE}.$$" -C "$_BD" . 2>/dev/null && mv -f "${RMA_BUNDLE}.$$" "$RMA_BUNDLE" 2>/dev/null
-    chmod 644 "$RMA_BUNDLE" 2>/dev/null
-    rm -rf "$_BD" 2>/dev/null
-    log_msg "Generated sanitized RMA diagnostic bundle at $RMA_BUNDLE"
+    if command -v sha256sum >/dev/null 2>&1; then
+        (cd "$RMA_STAGE" && sha256sum * > checksums.sha256 2>/dev/null) || true
+    elif command -v md5sum >/dev/null 2>&1; then
+        (cd "$RMA_STAGE" && md5sum * > checksums.md5 2>/dev/null) || true
+    fi
+
+    if tar -czf "$RMA_TMP" -C "$RMA_STAGE" . 2>/dev/null; then
+        chmod 600 "$RMA_TMP" 2>/dev/null
+        mv -f "$RMA_TMP" "$RMA_BUNDLE" 2>/dev/null
+        RMA_TMP=""
+        log_msg "Generated sanitized RMA diagnostic bundle at $RMA_BUNDLE (0600)"
+    else
+        rm -f "$RMA_TMP" 2>/dev/null
+        RMA_TMP=""
+        log_msg "ERROR: failed to pack RMA diagnostic bundle"
+    fi
+    rm -rf "$RMA_STAGE" 2>/dev/null
+    RMA_STAGE=""
+    umask "$_OLD_UMASK"
+    release_lock diag_bundle
 }
 
 CMD="${1:-status}"

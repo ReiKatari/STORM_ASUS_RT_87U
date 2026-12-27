@@ -1,21 +1,26 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.34 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.35 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.34"
+STORM_VER = "1.0.35"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
     'try{var d=document.documentElement,'
     't=localStorage.getItem("storm_ui_theme")||"midnight",'
     'a=localStorage.getItem("storm_ui_accent")||"violet",'
-    'm=localStorage.getItem("storm_ui_anim")||"full";'
+    'lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},'
+    'm=localStorage.getItem("storm_ui_anim")||"full",'
+    'f=localStorage.getItem("storm_ui_font")||"Century Gothic";'
+    'if(lm[a])a=lm[a];'
     'd.setAttribute("data-storm-theme",t);'
+    'd.setAttribute("data-theme",t);'
     'd.setAttribute("data-storm-accent",a);'
-    'd.setAttribute("data-storm-anim",m);}catch(e){}'
+    'd.setAttribute("data-storm-anim",m);'
+    'd.setAttribute("data-storm-font",f);}catch(e){}'
 )
 STORM_EARLY_THEME_TAG = f'<script id="storm-early-theme" type="text/javascript">{STORM_THEME_INIT_JS}</script>\n'
 
@@ -1584,12 +1589,15 @@ def patch_www_sources():
                     '\t\t\tif(percent < 1 && app_traffic > 0) percent = 1;\n'
                     '\t\t\tif(percent > 100) percent = 100;\n'
                     '\t\t\ttraffic_temp = translate_traffic(app_traffic);\n'
-                    '\t\t\tvar _itemLabel = used_data_array[i][0];\n'
+                    '\t\t\tvar _itemLabel = String(used_data_array[i][0] || "");\n'
                     '\t\t\tif(type != "router" && clientList[used_data_array[i][0]] != undefined){\n'
-                    '\t\t\t\t_itemLabel = getClientCurrentName(used_data_array[i][0]);\n'
+                    '\t\t\t\t_itemLabel = String(getClientCurrentName(used_data_array[i][0]) || _itemLabel);\n'
                     '\t\t\t}\n'
-                    '\t\t\tcode += "<tr class=\'storm-ta-app-row\' onClick=\\"show_individual_info_block(\'" + used_data_array[i][0] + "\', \'" + type + "\')\\">";\n'
-                    '\t\t\tcode += "<td class=\'storm-ta-app-name\' title=\\"" + _itemLabel + "\\">" + _itemLabel + "</td>";\n'
+                    '\t\t\tvar _safeLabel = _itemLabel.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;");\n'
+                    '\t\t\tvar _safeKey = String(used_data_array[i][0] || "").replace(/[^A-Za-z0-9_.:-]/g,"");\n'
+                    '\t\t\tvar _safeType = (type === "router") ? "router" : "apps";\n'
+                    '\t\t\tcode += "<tr class=\'storm-ta-app-row\' onClick=\\"show_individual_info_block(\'" + _safeKey + "\', \'" + _safeType + "\')\\">";\n'
+                    '\t\t\tcode += "<td class=\'storm-ta-app-name\' title=\\"" + _safeLabel + "\\">" + _safeLabel + "</td>";\n'
                     '\t\t\tcode += "<td class=\'storm-ta-app-bar-cell\'><div class=\'storm-ta-bar-track\'><div class=\'storm-ta-bar-fill\' style=\'width:" + percent + "%;\'></div></div></td>";\n'
                     '\t\t\tcode += "<td class=\'storm-ta-app-val\'>" + traffic_temp[0] + " " + traffic_temp[1] + "</td>";\n'
                     '\t\t\tcode += "</tr>";\n'
@@ -1666,7 +1674,8 @@ def patch_www_sources():
                 r"if\(i == 0\)\s*code \+= '<div onclick=\\\'change_top5_clients[\s\S]*?else if\(i != 5\)\s*code \+= '<div onclick=\\\'change_top5_clients[^\n]+;",
                 lambda _m: (
                     'if(i != 5)\n'
-                    '\t\t\t\tcode += \'<div class="storm-ta-client-item\' + (i==0 ? \' active\' : \'\') + \'" data-idx="\' + i + \'" onclick=\\\'change_top5_clients("\' + i + \'","\' + type + \'");\\\'><span class="storm-ta-dot" style="background:\' + color[i] + \';"></span><span class="storm-ta-cname">\' + top5_info[top5_info[i]].name + \'</span><span class="storm-ta-cpct">\' + percent + \'%</span></div>\';'
+                    '\t\t\t\tvar _pieSafeName = String((top5_info[top5_info[i]] && top5_info[top5_info[i]].name) || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;");\n'
+                    '\t\t\t\tcode += \'<div class="storm-ta-client-item\' + (i==0 ? \' active\' : \'\') + \'" data-idx="\' + i + \'" onclick=\\\'change_top5_clients("\' + i + \'","\' + (type === "router" ? "router" : "apps") + \'");\\\'><span class="storm-ta-dot" style="background:\' + color[i] + \';"></span><span class="storm-ta-cname">\' + _pieSafeName + \'</span><span class="storm-ta-cpct">\' + percent + \'%</span></div>\';'
                 ),
                 ta_new,
                 count=1,

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.34)
+# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.35)
 # Monitors Broadcom BCM4709 CPU, BCM4360 2.4 GHz radio, and Quantenna QSR1000 5 GHz SoC.
 # Writes live JSON telemetry and cached /tmp/storm_qtn_temp strictly to RAM (/tmp).
 
@@ -173,12 +173,10 @@ apply_tx_scale() {
     [ "$WL0_TXP" -lt 1 ] && WL0_TXP=1
     [ "$WL0_TXP" -gt 100 ] && WL0_TXP=100
 
-    # Always release absolute dBm clamp before applying pwr_percent; cap at min(wl0_txpower, target)
+    # Always release absolute dBm clamp and restore pwr_percent explicitly (even at WL0_TXP=100)
     if [ "$PCT" -ge 100 ]; then
         wl -i "$IF24" txpwr1 -1 >/dev/null 2>&1
-        if [ "$WL0_TXP" -lt 100 ]; then
-            wl -i "$IF24" pwr_percent "$WL0_TXP" >/dev/null 2>&1
-        fi
+        wl -i "$IF24" pwr_percent "$WL0_TXP" >/dev/null 2>&1
     else
         EFF_PCT="$PCT"
         [ "$WL0_TXP" -lt "$EFF_PCT" ] && EFF_PCT="$WL0_TXP"
@@ -258,6 +256,7 @@ EMERG_STREAK=0
 CRIT_STREAK=0
 QTN_FAIL_STREAK=0
 QTN_BACKOFF=0
+PREV_QTN_READY=0
 PEAK_CPU=0
 PEAK_24=0
 PEAK_5=0
@@ -298,10 +297,20 @@ while true; do
     if [ "$NV_TICK" -le 0 ]; then
         set -- $(nvram_usage_stats)
         NV_USED="${1:-0}"
-        NV_FREE="${2:-65536}"
+        NV_FREE="${2:-0}"
+        case "$NV_USED" in ''|*[!0-9]*) NV_USED=0 ;; esac
+        case "$NV_FREE" in ''|*[!0-9]*) NV_FREE=0 ;; esac
         NV_TICK=6
     fi
     NV_TICK=$((NV_TICK - 1))
+
+    CUR_QTN_READY="$(nvram get qtn_ready 2>/dev/null)"
+    if [ "$CUR_QTN_READY" = "1" ] && [ "$PREV_QTN_READY" != "1" ]; then
+        PREV_QTN_READY=1
+        apply_tx_scale "$TX_SCALE"
+    elif [ "$CUR_QTN_READY" != "1" ]; then
+        PREV_QTN_READY=0
+    fi
 
     # Single awk pass over /proc/uptime, /proc/stat, /proc/meminfo, and /proc/dmu/temperature
     DMU_FILE="/dev/null"
@@ -393,8 +402,9 @@ while true; do
     CLK_NOW="$(nvram get clkfreq 2>/dev/null | tr -d '"\\\r\n\t')"
     [ -z "$CLK_NOW" ] && CLK_NOW="1000,800"
 
+    RADIO_EMERG=105
     if [ "$GUARD_EN" = "1" ] && { [ "$CPU_INT" -gt 0 ] || [ "$W24_INT" -gt 0 ] || [ "$Q5_INT" -gt 0 ]; }; then
-        if [ "$CPU_INT" -ge "$EMERG_T" ]; then
+        if [ "$CPU_INT" -ge "$EMERG_T" ] || [ "$W24_INT" -ge "$RADIO_EMERG" ] || [ "$Q5_INT" -ge "$RADIO_EMERG" ]; then
             EMERG_STREAK=$((EMERG_STREAK + 1))
         else
             EMERG_STREAK=0
@@ -442,8 +452,11 @@ while true; do
                 ACTIONS_TAKEN=$((ACTIONS_TAKEN + 1))
                 log_msg "THROTTLE active: CPU=${CPU_T}C 2.4G=${W24_T}C 5G=${Q5_T}C (TX=65%, bg nice=19)"
             fi
-        # Tier 1 Soft cooling
+        # Tier 1 Soft cooling (with THROTTLE -> COOLING downward hysteresis)
         elif [ "$CPU_INT" -ge "$WARN_T" ] || [ "$W24_INT" -ge "$W24_WARN" ] || [ "$Q5_INT" -ge "$QTN_WARN" ]; then
+            REC_CRIT_CPU=$((CRIT_T - HYST))
+            REC_CRIT_W24=$((W24_CRIT - HYST))
+            REC_CRIT_QTN=$((QTN_CRIT - HYST))
             if [ "$STATE" = "NORMAL" ] || [ "$STATE" = "MONITOR" ]; then
                 STATE="COOLING"
                 TX_SCALE=80
@@ -451,6 +464,12 @@ while true; do
                 renice_bg_daemons 12
                 ACTIONS_TAKEN=$((ACTIONS_TAKEN + 1))
                 log_msg "COOLING active: CPU=${CPU_T}C 2.4G=${W24_T}C 5G=${Q5_T}C (TX=80%, bg nice=12)"
+            elif [ "$STATE" = "THROTTLE" ] && [ "$CPU_INT" -le "$REC_CRIT_CPU" ] && [ "$W24_INT" -le "$REC_CRIT_W24" ] && [ "$Q5_INT" -le "$REC_CRIT_QTN" ]; then
+                STATE="COOLING"
+                TX_SCALE=80
+                apply_tx_scale 80
+                renice_bg_daemons 12
+                log_msg "THROTTLE stepped down to COOLING: CPU=${CPU_T}C 2.4G=${W24_T}C 5G=${Q5_T}C (TX=80%, bg nice=12)"
             fi
         else
             # Hysteresis recovery check

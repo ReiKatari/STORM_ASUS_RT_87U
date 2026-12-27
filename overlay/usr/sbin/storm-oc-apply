@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.34)
+# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.35)
 # RAM frequency is strictly locked at 800 MHz to prevent BCM4709 CFE bootloop.
 
 PROFILE="$1"
@@ -35,7 +35,11 @@ case "$PROFILE" in
         ;;
 esac
 
-acquire_lock oc_mgr 40 wait || true
+if ! acquire_lock oc_mgr 40 wait; then
+    oc_log "Refused OC apply: oc_mgr lock busy"
+    exit 1
+fi
+trap 'release_lock oc_mgr' INT TERM EXIT
 
 # Cancel any active 90s boot-verification timer so it cannot clobber the new profile
 if [ -r "$VERIFY_PID_FILE" ]; then

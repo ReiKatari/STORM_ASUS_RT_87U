@@ -172,7 +172,14 @@ def main():
         "usr/bwdpi/tdts_udb.ko",
         "usr/bwdpi/tdts_udbfw.ko",
     ]
+    # Atomic Trend Micro DPI group: all 3 tdts*.ko modules must swap together or stay built together
+    bwdpi_atomic_group = {
+        "usr/bwdpi/tdts.ko",
+        "usr/bwdpi/tdts_udb.ko",
+        "usr/bwdpi/tdts_udbfw.ko",
+    }
 
+    evaluated = {}
     for rel in ko_candidates:
         src_f = os.path.join(STOCK_BLOBS, rel)
         dst_f = os.path.join(TARGET_DIR, rel)
@@ -186,8 +193,7 @@ def main():
         report["verified_sha256"]["/" + rel] = s_sha
         d_sha = hashlib.sha256(d_bytes).hexdigest()
         if s_sha == d_sha:
-            print(f"  [IDENTICAL] /{rel} ({s_sha[:12]})")
-            report["identical"].append("/" + rel)
+            evaluated[rel] = {"state": "identical", "src": src_f, "dst": dst_f, "s_sha": s_sha}
             continue
 
         s_vm, s_vers = parse_ko_versions(s_bytes)
@@ -203,12 +209,42 @@ def main():
                 mismatches.append(f"{sym}(vs built ko): 0x{crc:08x} != 0x{d_vers[sym]:08x}")
 
         if not mismatches and len(s_vers) > 0:
-            shutil.copy2(src_f, dst_f)
-            print(f"  [SWAPPED ABI-OK] /{rel} ({len(s_vers)} syms matched, {len(d_bytes):,} -> {len(s_bytes):,} B)")
+            evaluated[rel] = {
+                "state": "swap_ok",
+                "src": src_f,
+                "dst": dst_f,
+                "s_sha": s_sha,
+                "syms": len(s_vers),
+                "d_len": len(d_bytes),
+                "s_len": len(s_bytes),
+            }
+        else:
+            evaluated[rel] = {"state": "keep_built", "reason": mismatches[:3]}
+
+    # Enforce atomic swap/keep for Trend Micro bwdpi modules so mismatched tdts*.ko versions never mix
+    bwdpi_present = [r for r in bwdpi_atomic_group if r in evaluated]
+    if bwdpi_present and any(evaluated[r]["state"] == "keep_built" for r in bwdpi_present):
+        for r in bwdpi_present:
+            if evaluated[r]["state"] == "swap_ok":
+                evaluated[r] = {
+                    "state": "keep_built",
+                    "reason": ["atomic bwdpi group lock: sibling tdts*.ko had ABI diff"],
+                }
+
+    for rel in ko_candidates:
+        info = evaluated.get(rel)
+        if not info:
+            continue
+        if info["state"] == "identical":
+            print(f"  [IDENTICAL] /{rel} ({info['s_sha'][:12]})")
+            report["identical"].append("/" + rel)
+        elif info["state"] == "swap_ok":
+            shutil.copy2(info["src"], info["dst"])
+            print(f"  [SWAPPED ABI-OK] /{rel} ({info['syms']} syms matched, {info['d_len']:,} -> {info['s_len']:,} B)")
             report["swapped"].append("/" + rel)
         else:
-            print(f"  [KEPT BUILT]     /{rel} (ABI diff: {mismatches[:3]})")
-            report["kept_built"].append({"path": "/" + rel, "reason": mismatches[:3]})
+            print(f"  [KEPT BUILT]     /{rel} (ABI diff: {info['reason']})")
+            report["kept_built"].append({"path": "/" + rel, "reason": info["reason"]})
 
     os.makedirs("/out", exist_ok=True)
     with open("/out/blob_integration_report.json", "w", encoding="utf-8") as f:

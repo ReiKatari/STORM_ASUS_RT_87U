@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.34";
+  var STORM_VERSION = "1.0.35";
   var domObs = null;
   var domObsTargets = [];
   var switchObservers = [];
@@ -205,32 +205,85 @@
   }
 
   var THEMES = [
-    { id: "midnight",  label: "ПОЛНОЧЬ" },
-    { id: "night",     label: "НОЧЬ" },
-    { id: "dark",      label: "ТЕМНАЯ" },
-    { id: "day",       label: "ДЕНЬ" },
-    { id: "fantasy",   label: "ФЭНТЕЗИ" },
-    { id: "cyberpunk", label: "КИБЕРПАНК" },
-    { id: "warhammer", label: "ИМПЕРИУМ" },
-    { id: "elemental", label: "СТИХИЯ" },
-    { id: "storm",     label: "ШТОРМ" }
+    { id: "midnight",  label: "MIDNIGHT" },
+    { id: "night",     label: "NIGHT" },
+    { id: "dark",      label: "DARK" },
+    { id: "day",       label: "DAY" },
+    { id: "fantasy",   label: "FANTASY" },
+    { id: "cyberpunk", label: "CYBERPUNK" },
+    { id: "warhammer", label: "WARHAMMER 40K" },
+    { id: "elemental", label: "ELEMENTAL" },
+    { id: "storm",     label: "STORM" }
   ];
 
   var ACCENTS = [
-    { id: "violet",  hex: "#8b5cf6", label: "Фиолетовый" },
-    { id: "cyan",    hex: "#06b6d4", label: "Бирюзовый" },
-    { id: "blue",    hex: "#3b82f6", label: "Синий" },
-    { id: "emerald", hex: "#10b981", label: "Изумрудный" },
-    { id: "lime",    hex: "#84cc16", label: "Лайм" },
-    { id: "yellow",  hex: "#eab308", label: "Желтый" },
-    { id: "gold",    hex: "#d4af37", label: "Золотой" },
-    { id: "amber",   hex: "#f59e0b", label: "Янтарный" },
-    { id: "orange",  hex: "#f97316", label: "Оранжевый" },
-    { id: "crimson", hex: "#ef4444", label: "Алый" },
-    { id: "pink",    hex: "#ec4899", label: "Розовый" },
-    { id: "magenta", hex: "#d946ef", label: "Пурпурный" },
-    { id: "silver",  hex: "#cbd5e1", label: "Серебро" }
+    { id: "violet",   hex: "#8b5cf6", label: "Violet" },
+    { id: "cyan",     hex: "#06b6d4", label: "Cyan" },
+    { id: "blue",     hex: "#3b82f6", label: "Blue" },
+    { id: "indigo",   hex: "#6366f1", label: "Indigo" },
+    { id: "teal",     hex: "#14b8a6", label: "Teal" },
+    { id: "emerald",  hex: "#10b981", label: "Emerald" },
+    { id: "lime",     hex: "#84cc16", label: "Lime" },
+    { id: "amber",    hex: "#f59e0b", label: "Amber" },
+    { id: "orange",   hex: "#f97316", label: "Orange" },
+    { id: "crimson",  hex: "#ef4444", label: "Crimson" },
+    { id: "rose",     hex: "#f43f5e", label: "Rose" },
+    { id: "pink",     hex: "#ec4899", label: "Pink" },
+    { id: "platinum", hex: "#e2e8f0", label: "Platinum" }
   ];
+
+  var FONTS = [
+    "Century Gothic", "Inter Variable", "Plus Jakarta Sans", "Geist Sans",
+    "Manrope", "Outfit", "Montserrat", "Rubik", "Orbitron", "JetBrains Mono", "Fira Code"
+  ];
+
+  var LEGACY_ACCENT_MAP = {
+    yellow: "amber",
+    gold: "amber",
+    magenta: "pink",
+    silver: "platinum"
+  };
+
+  function normalizeThemeId(id) {
+    var k = String(id || "").toLowerCase().trim();
+    for (var i = 0; i < THEMES.length; i++) {
+      if (THEMES[i].id === k) return k;
+    }
+    return "midnight";
+  }
+
+  function normalizeAccentId(id) {
+    var k = String(id || "").toLowerCase().trim();
+    if (LEGACY_ACCENT_MAP[k]) k = LEGACY_ACCENT_MAP[k];
+    for (var i = 0; i < ACCENTS.length; i++) {
+      if (ACCENTS[i].id === k || ACCENTS[i].hex === k) return ACCENTS[i].id;
+    }
+    return "violet";
+  }
+
+  function normalizeFontName(name) {
+    var s = String(name || "").trim();
+    for (var i = 0; i < FONTS.length; i++) {
+      if (FONTS[i].toLowerCase() === s.toLowerCase()) return FONTS[i];
+    }
+    return "Century Gothic";
+  }
+
+  function setClass(el, cls, on) {
+    if (!el || !el.classList) return;
+    if (on) el.classList.add(cls);
+    else el.classList.remove(cls);
+  }
+
+  function closestEl(node, sel) {
+    var cur = node;
+    while (cur && cur.nodeType === 1) {
+      if (cur.matches && cur.matches(sel)) return cur;
+      if (cur.msMatchesSelector && cur.msMatchesSelector(sel)) return cur;
+      cur = cur.parentElement || cur.parentNode;
+    }
+    return null;
+  }
 
   // Unique colorful semantic 3D glass SVG icons per menu section (zero duplicates)
   var MENU_ICONS = {
@@ -643,41 +696,65 @@
     try { localStorage.setItem(key, val); } catch (e) {}
   }
 
-  function syncChildIframesTheme(themeId, accentId, animMode) {
+  function syncBodyThemeClass(doc, themeId) {
+    if (!doc || !doc.body || !themeId) return;
+    for (var i = 0; i < THEMES.length; i++) {
+      doc.body.classList.remove("theme-" + THEMES[i].id);
+    }
+    doc.body.classList.add("theme-" + themeId);
+  }
+
+  function syncChildIframesTheme(themeId, accentId, animMode, fontName) {
     try {
       var frames = document.querySelectorAll("iframe");
       for (var i = 0; i < frames.length; i++) {
         try {
           var doc = frames[i].contentDocument || (frames[i].contentWindow && frames[i].contentWindow.document);
           if (!doc || !doc.documentElement) continue;
-          if (themeId) doc.documentElement.setAttribute("data-storm-theme", themeId);
+          if (themeId) {
+            doc.documentElement.setAttribute("data-storm-theme", themeId);
+            doc.documentElement.setAttribute("data-theme", themeId);
+            syncBodyThemeClass(doc, themeId);
+          }
           if (accentId) doc.documentElement.setAttribute("data-storm-accent", accentId);
           if (animMode) doc.documentElement.setAttribute("data-storm-anim", animMode);
+          if (fontName) doc.documentElement.setAttribute("data-storm-font", fontName);
           if (doc.body) doc.body.classList.add("storm-in-iframe");
         } catch (ie) {}
       }
     } catch (e) {}
   }
 
-  function applyTheme(themeId, accentId, animMode) {
+  function applyTheme(themeId, accentId, animMode, fontName) {
     var html = document.documentElement;
     if (themeId) {
-      html.setAttribute("data-storm-theme", themeId);
-      setSaved("storm_ui_theme", themeId);
+      var safeT = normalizeThemeId(themeId);
+      html.setAttribute("data-storm-theme", safeT);
+      html.setAttribute("data-theme", safeT);
+      syncBodyThemeClass(document, safeT);
+      setSaved("storm_ui_theme", safeT);
     }
     if (accentId) {
-      html.setAttribute("data-storm-accent", accentId);
-      setSaved("storm_ui_accent", accentId);
+      var safeA = normalizeAccentId(accentId);
+      html.setAttribute("data-storm-accent", safeA);
+      setSaved("storm_ui_accent", safeA);
     }
     if (animMode) {
-      html.setAttribute("data-storm-anim", animMode);
-      setSaved("storm_ui_anim", animMode);
+      var safeM = (String(animMode) === "minimal") ? "minimal" : "full";
+      html.setAttribute("data-storm-anim", safeM);
+      setSaved("storm_ui_anim", safeM);
+    }
+    if (fontName) {
+      var safeF = normalizeFontName(fontName);
+      html.setAttribute("data-storm-font", safeF);
+      setSaved("storm_ui_font", safeF);
     }
     syncDrawerActive();
     syncChildIframesTheme(
       html.getAttribute("data-storm-theme"),
       html.getAttribute("data-storm-accent"),
-      html.getAttribute("data-storm-anim")
+      html.getAttribute("data-storm-anim"),
+      html.getAttribute("data-storm-font")
     );
     if (typeof window.__STORM_REDRAW_TA_CHARTS === "function") {
       try { window.__STORM_REDRAW_TA_CHARTS(); } catch (e) {}
@@ -691,8 +768,18 @@
   applyTheme(
     getSaved("storm_ui_theme", "midnight"),
     getSaved("storm_ui_accent", "violet"),
-    getSaved("storm_ui_anim", "full")
+    getSaved("storm_ui_anim", "full"),
+    getSaved("storm_ui_font", "Century Gothic")
   );
+  if (getSaved("storm_sidebar_collapsed", "0") === "1") {
+    document.documentElement.classList.add("storm-sidebar-collapsed");
+  }
+  try {
+    var _docLang = isEnglishUi() ? "en" : "ru";
+    if (!document.documentElement.getAttribute("lang")) {
+      document.documentElement.setAttribute("lang", _docLang);
+    }
+  } catch (e) {}
 
   function showToast(msg) {
     var el = document.getElementById("storm-toast");
@@ -715,19 +802,19 @@
     var chips = document.querySelectorAll(".storm-theme-chip");
     for (var i = 0; i < chips.length; i++) {
       var tActive = chips[i].getAttribute("data-theme") === curT;
-      chips[i].classList.toggle("active", tActive);
+      setClass(chips[i], "active", tActive);
       chips[i].setAttribute("aria-pressed", tActive ? "true" : "false");
     }
     var gems = document.querySelectorAll(".storm-gem");
     for (var j = 0; j < gems.length; j++) {
       var gActive = gems[j].getAttribute("data-accent") === curA;
-      gems[j].classList.toggle("active", gActive);
+      setClass(gems[j], "active", gActive);
       gems[j].setAttribute("aria-pressed", gActive ? "true" : "false");
     }
     var animBtns = document.querySelectorAll(".storm-anim-chip");
     for (var k = 0; k < animBtns.length; k++) {
       var mActive = animBtns[k].getAttribute("data-anim") === curM;
-      animBtns[k].classList.toggle("active", mActive);
+      setClass(animBtns[k], "active", mActive);
       animBtns[k].setAttribute("aria-pressed", mActive ? "true" : "false");
     }
   }
@@ -735,7 +822,7 @@
   function setDrawerOpen(open) {
     var d = document.getElementById("storm-theme-drawer");
     if (!d) return;
-    d.classList.toggle("open", !!open);
+    setClass(d, "open", !!open);
     var btn = document.getElementById("sp-theme-btn");
     if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
   }
@@ -774,20 +861,20 @@
     });
 
     box.addEventListener("click", function (ev) {
-      var tBtn = ev.target.closest(".storm-theme-chip");
+      var tBtn = closestEl(ev.target, ".storm-theme-chip");
       if (tBtn) {
         applyTheme(tBtn.getAttribute("data-theme"), null, null);
         showToast("Тема: " + tBtn.textContent);
         return;
       }
-      var gBtn = ev.target.closest(".storm-gem");
+      var gBtn = closestEl(ev.target, ".storm-gem");
       if (gBtn) {
         var aid = gBtn.getAttribute("data-accent");
         applyTheme(null, aid, null);
         showToast("Акцент: " + (gBtn.title || aid));
         return;
       }
-      var mBtn = ev.target.closest(".storm-anim-chip");
+      var mBtn = closestEl(ev.target, ".storm-anim-chip");
       if (mBtn) {
         var mid = mBtn.getAttribute("data-anim");
         applyTheme(null, null, mid);
@@ -803,7 +890,7 @@
     document.addEventListener("click", function (ev) {
       if (!box.classList.contains("open")) return;
       if (box.contains(ev.target)) return;
-      if (ev.target.closest && (ev.target.closest("#sp-theme-btn") || ev.target.closest("#storm-float-theme-btn") || ev.target.closest(".storm-studio-compact"))) return;
+      if (closestEl(ev.target, "#sp-theme-btn") || closestEl(ev.target, "#storm-float-theme-btn") || closestEl(ev.target, ".storm-studio-compact")) return;
       setDrawerOpen(false);
     });
     syncDrawerActive();
@@ -819,13 +906,17 @@
     var bar = document.createElement("div");
     bar.id = "storm-topbar";
     bar.innerHTML =
+      '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+      '<button type="button" id="btnToggleSidebar" title="Свернуть или развернуть боковое меню" aria-label="Переключить боковую панель" aria-expanded="true">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
+      '</button>' +
       '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="Центр управления STORM ASUS RT-87U">' +
         '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
         '<div class="storm-brand-text">' +
           '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
           '<span class="storm-brand-sub">ПРОШИВКА ' + STORM_VERSION + '</span>' +
         '</div>' +
-      '</a>' +
+      '</a></div>' +
       '<div class="storm-pills">' +
         '<a class="storm-pill" href="/STORM_Center.asp" id="sp-cpu" title="Температура процессора Broadcom BCM4709"><span class="storm-dot" id="sd-cpu"></span>ЦП --°C</a>' +
         '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w24" title="Температура модуля 2.4 ГГц"><span class="storm-dot" id="sd-w24"></span>2.4 ГГц --°C</a>' +
@@ -838,6 +929,17 @@
       '</div>';
 
     document.body.insertBefore(bar, document.body.firstChild);
+    var sbBtn = document.getElementById("btnToggleSidebar");
+    if (sbBtn) {
+      var isCol = document.documentElement.classList.contains("storm-sidebar-collapsed");
+      sbBtn.setAttribute("aria-expanded", isCol ? "false" : "true");
+      sbBtn.addEventListener("click", function () {
+        var next = !document.documentElement.classList.contains("storm-sidebar-collapsed");
+        setClass(document.documentElement, "storm-sidebar-collapsed", next);
+        sbBtn.setAttribute("aria-expanded", next ? "false" : "true");
+        setSaved("storm_sidebar_collapsed", next ? "1" : "0");
+      });
+    }
     buildThemeDrawer();
     var themeBtn = document.getElementById("sp-theme-btn");
     themeBtn.setAttribute("aria-expanded", "false");
@@ -1120,13 +1222,11 @@
       gWrap.className = "storm-nm-medallion storm-nm-clients";
       gWrap.style.margin = "0 auto";
       gWrap.innerHTML =
-        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
-          '<defs><linearGradient id="gnG" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>' +
-          '<rect x="4" y="4" width="40" height="40" rx="14" fill="url(#gnG)"/>' +
+        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
           '<circle cx="19" cy="18" r="4.5" fill="#ffffff"/>' +
-          '<circle cx="30" cy="19.5" r="3.5" fill="#ffffff" fill-opacity="0.82"/>' +
+          '<circle cx="30" cy="19.5" r="3.5" fill="#ffffff" fill-opacity="0.84"/>' +
           '<path d="M10.5 34c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="#ffffff" stroke-opacity="0.82" stroke-width="2.3" stroke-linecap="round"/>' +
+          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="#ffffff" stroke-opacity="0.84" stroke-width="2.3" stroke-linecap="round"/>' +
         '</svg>';
       gImg.parentNode.replaceChild(gWrap, gImg);
     }
@@ -1168,7 +1268,7 @@
     btn.addEventListener("click", function () {
       var anim = document.documentElement.getAttribute("data-storm-anim");
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: (anim === "minimal" || reduced) ? "auto" : "smooth" });
+      try { window.scrollTo({ top: 0, behavior: (anim === "minimal" || reduced) ? "auto" : "smooth" }); } catch (e) { window.scrollTo(0, 0); }
     });
     document.body.appendChild(btn);
     var ticking = false;
@@ -1176,7 +1276,7 @@
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(function () {
-        btn.classList.toggle("visible", (window.scrollY || document.documentElement.scrollTop || 0) > 300);
+        setClass(btn, "visible", (window.scrollY || document.documentElement.scrollTop || 0) > 300);
         ticking = false;
       });
     }, { passive: true });
@@ -1283,45 +1383,29 @@
   var NM_SVGS = {
     wan1:
       '<div class="storm-nm-medallion storm-nm-wan1">' +
-        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
-          '<defs>' +
-            '<linearGradient id="nmBg1" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>' +
-            '<radialGradient id="nmHi1" cx="32%" cy="26%" r="65%"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.75"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></radialGradient>' +
-          '</defs>' +
-          '<circle cx="24" cy="24" r="19" fill="url(#nmBg1)"/>' +
-          '<circle cx="24" cy="24" r="19" fill="url(#nmHi1)"/>' +
-          '<ellipse cx="24" cy="24" rx="9" ry="18.5" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.8"/>' +
-          '<path d="M6.5 18h35M6.5 30h35M24 5.5v37" stroke="#ffffff" stroke-opacity="0.78" stroke-width="1.6" stroke-linecap="round"/>' +
-          '<circle cx="38" cy="11" r="5" fill="#10b981" stroke="#0f172a" stroke-width="2"/>' +
+        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
+          '<ellipse cx="24" cy="24" rx="9" ry="17" stroke="#ffffff" stroke-opacity="0.88" stroke-width="1.9"/>' +
+          '<path d="M7 18h34M7 30h34M24 7v34" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.7" stroke-linecap="round"/>' +
+          '<circle cx="37" cy="11" r="4.8" fill="var(--ico-emerald, #34d399)" stroke="#0f172a" stroke-width="2"/>' +
         '</svg>' +
       '</div>',
     wan2:
       '<div class="storm-nm-medallion storm-nm-wan2">' +
-        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
-          '<defs>' +
-            '<linearGradient id="nmBg2" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#ec4899"/></linearGradient>' +
-            '<radialGradient id="nmHi2" cx="32%" cy="24%" r="65%"><stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.7"/><stop offset="100%" stop-color="#9333ea" stop-opacity="0"/></radialGradient>' +
-          '</defs>' +
-          '<circle cx="24" cy="24" r="19" fill="url(#nmBg2)"/>' +
-          '<circle cx="24" cy="24" r="19" fill="url(#nmHi2)"/>' +
+        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
           '<path d="M12.5 21a16.5 16.5 0 0123 0" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<path d="M16.5 26.5a11 11 0 0115 0" stroke="#ffffff" stroke-opacity="0.9" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<path d="M20.5 31.5a5.5 5.5 0 017 0" stroke="#ffffff" stroke-opacity="0.95" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M16.5 26.5a11 11 0 0115 0" stroke="#ffffff" stroke-opacity="0.92" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M20.5 31.5a5.5 5.5 0 017 0" stroke="#ffffff" stroke-opacity="0.96" stroke-width="2.4" stroke-linecap="round"/>' +
           '<circle cx="24" cy="35" r="2.8" fill="#ffffff"/>' +
-          '<circle cx="38" cy="11" r="5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>' +
+          '<circle cx="37" cy="11" r="4.8" fill="var(--ico-sky, #38bdf8)" stroke="#0f172a" stroke-width="2"/>' +
         '</svg>' +
       '</div>',
     router:
       '<div class="storm-nm-medallion storm-nm-router">' +
-        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:56px;height:56px;border-radius:14px;display:block;box-shadow:0 6px 20px rgba(139,92,246,0.5);">' +
+        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:54px;height:54px;border-radius:12px;display:block;box-shadow:0 6px 20px rgba(139,92,246,0.45);">' +
       '</div>',
     clients:
       '<div class="storm-nm-medallion storm-nm-clients">' +
-        '<svg viewBox="0 0 48 48" width="44" height="44" fill="none">' +
-          '<defs>' +
-            '<linearGradient id="nmBg3" x1="4" y1="4" x2="44" y2="44"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient>' +
-          '</defs>' +
-          '<rect x="4" y="4" width="40" height="40" rx="14" fill="url(#nmBg3)"/>' +
+        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
           '<rect x="9" y="12" width="21" height="14" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2"/>' +
           '<path d="M7 29.5h25" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>' +
           '<rect x="27" y="18" width="12" height="19" rx="2.5" fill="#0f172a" fill-opacity="0.35" stroke="#ffffff" stroke-width="2"/>' +
@@ -1329,10 +1413,9 @@
         '</svg>' +
       '</div>',
     shield:
-      '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;margin-left:5px;" fill="none">' +
-        '<path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="url(#shG)" stroke="#34d399" stroke-width="1.3"/>' +
-        '<defs><linearGradient id="shG" x1="4" y1="2" x2="20" y2="22"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>' +
-        '<path d="M8.5 12l2.3 2.3 4.8-4.8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;margin-left:5px;" fill="none" aria-hidden="true">' +
+        '<path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="var(--ico-emerald, #34d399)" fill-opacity="0.24" stroke="var(--ico-emerald, #34d399)" stroke-width="1.8"/>' +
+        '<path d="M8.5 12l2.3 2.3 4.8-4.8" stroke="var(--ico-emerald, #34d399)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>' +
       '</svg>'
   };
 
@@ -1556,14 +1639,10 @@
     var lastPt = pts[pts.length - 1];
     var dot = '<circle cx="' + lastPt[0].toFixed(1) + '" cy="' + lastPt[1].toFixed(1) + '" r="' + (pts.length === 1 ? "3.5" : "2.4") + '" fill="#38bdf8"/>';
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="xMidYMid meet">' +
-        '<defs><linearGradient id="nmCpuFill" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.48"/>' +
-          '<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.03"/>' +
-        '</linearGradient></defs>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="График загрузки процессора">' +
         '<line x1="0" y1="18" x2="' + W + '" y2="18" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
         '<line x1="0" y1="40" x2="' + W + '" y2="40" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/>' +
-        (pts.length >= 2 ? ('<path d="' + area + '" fill="url(#nmCpuFill)"/><path d="' + d + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>') : '') +
+        (pts.length >= 2 ? ('<path d="' + area + '" fill="var(--ico-violet, #c084fc)" fill-opacity="0.22"/><path d="' + d + '" fill="none" stroke="var(--ico-sky, #38bdf8)" stroke-width="2.2"/>') : '') +
         dot +
       '</svg>'
     );
@@ -1577,7 +1656,8 @@
     if (!rtTable) return;
 
     // Hide legacy black-and-green CRT oscilloscope rows (rows 1..n after tab bar row 0)
-    var rows = rtTable.querySelectorAll(":scope > tbody > tr");
+    var tbody = rtTable.tBodies && rtTable.tBodies[0] ? rtTable.tBodies[0] : rtTable;
+    var rows = tbody.children || [];
     for (var i = 1; i < rows.length; i++) {
       rows[i].style.display = "none";
     }
@@ -1929,29 +2009,24 @@
       imgField.style.width = "100%";
       imgField.innerHTML =
         '<div class="storm-qis-net-card">' +
-          '<svg viewBox="0 0 280 150" width="260" height="140" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-            '<defs>' +
-              '<linearGradient id="qisG1" x1="0" y1="0" x2="280" y2="150" gradientUnits="userSpaceOnUse">' +
-                '<stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#06b6d4"/>' +
-              '</linearGradient>' +
-            '</defs>' +
-            '<rect x="16" y="42" width="70" height="66" rx="16" fill="rgba(139,92,246,0.16)" stroke="url(#qisG1)" stroke-width="1.8"/>' +
-            '<circle cx="51" cy="69" r="14" stroke="url(#qisG1)" stroke-width="2"/>' +
-            '<ellipse cx="51" cy="69" rx="7" ry="14" stroke="url(#qisG1)" stroke-width="1.5"/>' +
-            '<line x1="37" y1="69" x2="65" y2="69" stroke="url(#qisG1)" stroke-width="1.5"/>' +
+          '<svg viewBox="0 0 280 150" width="260" height="140" fill="none" role="img" aria-label="Схема подключения кабеля WAN к STORM ASUS RT-87U">' +
+            '<rect x="16" y="42" width="70" height="66" rx="14" fill="var(--ico-violet, #c084fc)" fill-opacity="0.16" stroke="var(--ico-violet, #c084fc)" stroke-width="1.8"/>' +
+            '<circle cx="51" cy="69" r="14" stroke="var(--ico-sky, #38bdf8)" stroke-width="2"/>' +
+            '<ellipse cx="51" cy="69" rx="7" ry="14" stroke="var(--ico-sky, #38bdf8)" stroke-width="1.5"/>' +
+            '<line x1="37" y1="69" x2="65" y2="69" stroke="var(--ico-sky, #38bdf8)" stroke-width="1.5"/>' +
             '<text x="51" y="99" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="700">ИНТЕРНЕТ</text>' +
-            '<path d="M88 75 L154 75" stroke="url(#qisG1)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>' +
-            '<circle cx="121" cy="75" r="5" fill="#10b981"/>' +
-            '<rect x="156" y="34" width="108" height="82" rx="16" fill="rgba(6,182,212,0.14)" stroke="url(#qisG1)" stroke-width="1.8"/>' +
-            '<line x1="176" y1="54" x2="176" y2="38" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
-            '<line x1="198" y1="54" x2="198" y2="36" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
-            '<line x1="222" y1="54" x2="222" y2="36" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
-            '<line x1="244" y1="54" x2="244" y2="38" stroke="url(#qisG1)" stroke-width="2.6" stroke-linecap="round"/>' +
-            '<rect x="170" y="54" width="80" height="24" rx="7" fill="rgba(15,23,42,0.55)" stroke="url(#qisG1)" stroke-width="1.6"/>' +
-            '<circle cx="184" cy="66" r="3" fill="#10b981"/>' +
-            '<circle cx="195" cy="66" r="3" fill="#06b6d4"/>' +
-            '<circle cx="206" cy="66" r="3" fill="#8b5cf6"/>' +
-            '<rect x="224" y="63" width="16" height="6" rx="2" fill="#06b6d4" fill-opacity="0.7"/>' +
+            '<path d="M88 75 L154 75" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>' +
+            '<circle cx="121" cy="75" r="5" fill="var(--ico-emerald, #34d399)"/>' +
+            '<rect x="156" y="34" width="108" height="82" rx="14" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.14" stroke="var(--ico-cyan, #22d3ee)" stroke-width="1.8"/>' +
+            '<line x1="176" y1="54" x2="176" y2="38" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="198" y1="54" x2="198" y2="36" stroke="var(--ico-sky, #38bdf8)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="222" y1="54" x2="222" y2="36" stroke="var(--ico-indigo, #818cf8)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="244" y1="54" x2="244" y2="38" stroke="var(--ico-violet, #c084fc)" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<rect x="170" y="54" width="80" height="24" rx="7" fill="rgba(15,23,42,0.55)" stroke="var(--ico-cyan, #22d3ee)" stroke-width="1.6"/>' +
+            '<circle cx="184" cy="66" r="3" fill="var(--ico-emerald, #34d399)"/>' +
+            '<circle cx="195" cy="66" r="3" fill="var(--ico-cyan, #22d3ee)"/>' +
+            '<circle cx="206" cy="66" r="3" fill="var(--ico-violet, #c084fc)"/>' +
+            '<rect x="224" y="63" width="16" height="6" rx="2" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.7"/>' +
             '<text x="210" y="96" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="800">STORM RT-87U</text>' +
             '<text x="210" y="108" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="8.5">ПОРТ WAN &middot; 1 ГБИТ/С</text>' +
           '</svg>' +
@@ -2074,6 +2149,10 @@
   window.STORM_UI = {
     version: STORM_VERSION,
     themes: THEMES,
+    fonts: FONTS,
+    normalizeThemeId: normalizeThemeId,
+    normalizeAccentId: normalizeAccentId,
+    normalizeFontName: normalizeFontName,
     accents: ACCENTS,
     applyTheme: applyTheme,
     setTheme: function (t) { applyTheme(t, null, null); },

@@ -1,10 +1,10 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.34)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.35)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='
 '
-[ -z "$LOG_TAG" ] && LOG_TAG="STORM"
+[ -z "${LOG_TAG:-}" ] && LOG_TAG="STORM"
 
 HAS_USLEEP=0
 command -v usleep >/dev/null 2>&1 && HAS_USLEEP=1
@@ -104,18 +104,26 @@ nvram_usage_stats() {
         }')"
     if [ -n "$_NV_OUT" ]; then
         printf '%s\n' "$_NV_OUT"
+        return 0
     else
-        echo "0 65536"
+        echo "-1 0"
+        return 1
     fi
 }
 
-# Guarded nvram commit: blocks commit if < 4096 bytes remain in 64 KB NVRAM (unless force=1)
+# Guarded nvram commit: fail-closed on parse failure or < 4096 bytes left in 64 KB NVRAM (unless force=1)
 nvram_safe_commit() {
     _NV_FORCE="${1:-0}"
     if [ "$_NV_FORCE" != "1" ]; then
-        set -- $(nvram_usage_stats)
-        _NV_USED="${1:-0}"
-        _NV_LEFT="${2:-65536}"
+        _NV_RES="$(nvram_usage_stats)"
+        _NV_RC=$?
+        set -- $_NV_RES
+        _NV_USED="${1:--1}"
+        _NV_LEFT="${2:-0}"
+        if [ "$_NV_RC" -ne 0 ] || [ "$_NV_USED" -lt 0 ]; then
+            log_msg "NVRAM GUARD: commit blocked (unable to read 64 KB NVRAM usage - fail-closed)"
+            return 1
+        fi
         if [ "$_NV_USED" -gt 0 ] && [ "$_NV_LEFT" -lt 4096 ]; then
             log_msg "NVRAM GUARD: commit blocked (used=${_NV_USED}B, left=${_NV_LEFT}B < 4096B)"
             return 1
@@ -170,6 +178,9 @@ acquire_lock() {
             continue
         fi
         if [ -z "$_LP" ]; then
+            if [ "$_LMODE" = "nowait" ]; then
+                return 1
+            fi
             _LEMPTY=$((_LEMPTY + 1))
             if [ "$_LEMPTY" -ge 8 ]; then
                 rm -rf "$_LDIR" 2>/dev/null

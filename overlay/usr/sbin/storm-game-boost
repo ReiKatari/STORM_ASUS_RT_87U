@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.34)
+# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.35)
 # Uses live iptables nat STORM_OPENNAT chain (hooked into VSERVER) + xt_DSCP + kernel sch_fq_codel.
 # Firewall-hook invariant: 0 service calls, 0 nvram commit calls.
 
@@ -196,13 +196,18 @@ if [ "$EN" = "1" ] && [ "$QOS_EN" != "1" ]; then
     for DIP in $DEVS; do
         if valid_ip "$DIP"; then
             iptables -t mangle -A STORM_GAME_QOS_IN -s "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_IN -s "$DIP" -j RETURN 2>/dev/null
             iptables -t mangle -A STORM_GAME_QOS_IN -d "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_IN -d "$DIP" -j RETURN 2>/dev/null
             iptables -t mangle -A STORM_GAME_QOS_OUT -s "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_OUT -s "$DIP" -j RETURN 2>/dev/null
             iptables -t mangle -A STORM_GAME_QOS_OUT -d "$DIP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_OUT -d "$DIP" -j RETURN 2>/dev/null
             DEV_COUNT=$((DEV_COUNT + 1))
         elif valid_mac "$DIP"; then
             MAC_UP="$(printf '%s' "$DIP" | tr 'a-f' 'A-F')"
             iptables -t mangle -A STORM_GAME_QOS_IN -m mac --mac-source "$MAC_UP" -j DSCP --set-dscp-class EF 2>/dev/null
+            iptables -t mangle -A STORM_GAME_QOS_IN -m mac --mac-source "$MAC_UP" -j RETURN 2>/dev/null
             DEV_COUNT=$((DEV_COUNT + 1))
         fi
     done

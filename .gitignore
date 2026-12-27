@@ -20,3 +20,10 @@ Thumbs.db
 *storm_git_token*
 .env
 .env.*
+# Private keys, VPN profiles, RMA bundles & runtime dumps
+*.pem
+*.key
+*.p12
+*.ovpn
+storm_rma_bundle*.tar.gz
+known_macs*

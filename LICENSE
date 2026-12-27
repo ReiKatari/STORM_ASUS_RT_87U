@@ -1,17 +1,30 @@
-GNU GENERAL PUBLIC LICENSE
-Version 2, June 1991
+GNU General Public License v2.0 (GPL-2.0-only)
 
-Copyright (C) 1989, 1991 Free Software Foundation, Inc.
-51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
+STORM ASUS RT-87U consists of original source patches, BusyBox ash daemons,
+Python build/verification tooling, and WebUI assets distributed together with
+modifications to GPLv2-licensed upstream projects (Asuswrt-Merlin and Linux 2.6.36).
 
-Everyone is permitted to copy and distribute verbatim copies
-of this license document, but changing it is not allowed.
+1. License Terms
+   Modifications to GPLv2-licensed components and combined firmware images
+   built from them are licensed under the GNU General Public License, Version 2
+   (June 1991). The canonical license text is published by the Free Software
+   Foundation at:
+   https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
 
-This repository contains source patches, scripts, BusyBox ash daemons,
-and WebUI components built on top of Asuswrt-Merlin and the Linux 2.6.36
-kernel for ASUS RT-AC87U. Source modifications to GPLv2-licensed upstream
-components are distributed under the terms of the GNU General Public
-License, Version 2.
+2. Complete Corresponding Source (GPLv2 Section 3(b) Written Offer)
+   The complete corresponding source code for all STORM patches, scripts,
+   WebUI assets, and Docker build recipes is publicly available at:
+   - https://github.com/ReiKatari/STORM_ASUS_RT_87U
+   - https://stormgamesworld.ru/programs?repo=STORM_ASUS_RT_87U
 
-Full canonical GPLv2 license text:
-https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+   Upstream Asuswrt-Merlin (384.13_10) source code is publicly available at:
+   - https://github.com/RMerl/asuswrt-merlin.ng
+
+   Where binary firmware images are distributed under GPLv2 Section 3(b),
+   corresponding source code remains available for at least three years from
+   the date of distribution via the public repositories above.
+
+3. Third-Party Components and Proprietary Blobs
+   See THIRD-PARTY-NOTICES.md for the full license inventory of third-party
+   open-source components, CA certificates, filter lists, and excluded
+   proprietary hardware drivers.

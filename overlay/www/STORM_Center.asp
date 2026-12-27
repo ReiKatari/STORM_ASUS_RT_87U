@@ -1,5 +1,5 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru">
 <head>
 <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -9,10 +9,11 @@
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="icon" href="images/favicon.png">
 <title>STORM ASUS RT-87U - Центр управления</title>
-<script id="storm-early-theme">(function(){try{var d=document.documentElement;var t=localStorage.getItem("storm_ui_theme")||"midnight";var a=localStorage.getItem("storm_ui_accent")||"violet";var m=localStorage.getItem("storm_ui_anim")||"full";d.setAttribute("data-storm-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
+<script id="storm-early-theme">(function(){try{var d=document.documentElement;var t=localStorage.getItem("storm_ui_theme")||"midnight";var a=localStorage.getItem("storm_ui_accent")||"violet";var lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"};if(lm[a])a=lm[a];var m=localStorage.getItem("storm_ui_anim")||"full";var f=localStorage.getItem("storm_ui_font")||"Century Gothic";d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
+<script type="text/javascript" src="/storm/storm-uniform-icon-grid.js"></script>
 <script type="text/javascript" src="/general.js"></script>
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
@@ -594,7 +595,7 @@ function renderHistoryChart(hist) {
   if (pCpu.length >= 2) {
     var dCpu = buildSplinePath(pCpu);
     areaCpu = '<path d="' + dCpu + ' L ' + pCpu[pCpu.length - 1][0].toFixed(1) + ' ' + (padT + innerH) +
-              ' L ' + pCpu[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="url(#gCpu)"/>';
+              ' L ' + pCpu[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="var(--ico-violet, #c084fc)" fill-opacity="0.20"/>';
   }
   var grid = "";
   [40, 60, 80, 100].forEach(function (g) {
@@ -604,14 +605,10 @@ function renderHistoryChart(hist) {
   });
 
   svg.innerHTML =
-    '<defs><linearGradient id="gCpu" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.45"/>' +
-      '<stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02"/>' +
-    '</linearGradient></defs>' +
     grid + areaCpu +
-    seriesSvg(p5g, "#ec4899", 2, "5 ГГц Quantenna") +
-    seriesSvg(p24, "#06b6d4", 2, "2.4 ГГц BCM4360") +
-    seriesSvg(pCpu, "#a78bfa", 2.6, "Процессор BCM4709");
+    seriesSvg(p5g, "var(--ico-pink, #f472b6)", 2, "5 ГГц Quantenna") +
+    seriesSvg(p24, "var(--ico-cyan, #22d3ee)", 2, "2.4 ГГц BCM4360") +
+    seriesSvg(pCpu, "var(--ico-violet, #c084fc)", 2.6, "Процессор BCM4709");
 }
 
 function renderSpeedChart(hist) {
@@ -645,14 +642,14 @@ function renderSpeedChart(hist) {
   if (pDl.length >= 2) {
     var dDl = buildSplinePath(pDl);
     area = '<path d="' + dDl + ' L ' + pDl[pDl.length - 1][0].toFixed(1) + ' ' + (padT + innerH) +
-           ' L ' + pDl[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="url(#gSpd)"/>';
-    pathDl = '<path d="' + dDl + '" fill="none" stroke="#06b6d4" stroke-width="2.6"/>';
-    pathUl = '<path d="' + buildSplinePath(pUl) + '" fill="none" stroke="#a78bfa" stroke-width="2"/>';
+           ' L ' + pDl[0][0].toFixed(1) + ' ' + (padT + innerH) + ' Z" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.20"/>';
+    pathDl = '<path d="' + dDl + '" fill="none" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2.6"/>';
+    pathUl = '<path d="' + buildSplinePath(pUl) + '" fill="none" stroke="var(--ico-violet, #c084fc)" stroke-width="2"/>';
   }
   var dots = "";
   for (var m = 0; m < pDl.length; m++) {
-    dots += '<circle cx="' + pDl[m][0].toFixed(1) + '" cy="' + pDl[m][1].toFixed(1) + '" r="' + (pDl.length === 1 ? "4" : "2.6") + '" fill="#06b6d4"><title>Загрузка (' + escHtml(pDl[m][3]) + '): ' + pDl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
-    dots += '<circle cx="' + pUl[m][0].toFixed(1) + '" cy="' + pUl[m][1].toFixed(1) + '" r="' + (pUl.length === 1 ? "3.5" : "2.2") + '" fill="#a78bfa"><title>Отдача (' + escHtml(pUl[m][3]) + '): ' + pUl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
+    dots += '<circle cx="' + pDl[m][0].toFixed(1) + '" cy="' + pDl[m][1].toFixed(1) + '" r="' + (pDl.length === 1 ? "4" : "2.6") + '" fill="var(--ico-cyan, #22d3ee)"><title>Загрузка (' + escHtml(pDl[m][3]) + '): ' + pDl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
+    dots += '<circle cx="' + pUl[m][0].toFixed(1) + '" cy="' + pUl[m][1].toFixed(1) + '" r="' + (pUl.length === 1 ? "3.5" : "2.2") + '" fill="var(--ico-violet, #c084fc)"><title>Отдача (' + escHtml(pUl[m][3]) + '): ' + pUl[m][2].toFixed(1) + ' Мбит/с</title></circle>';
   }
   var grid = "";
   [0, Math.round(maxV / 2), maxV].forEach(function (g) {
@@ -660,12 +657,7 @@ function renderSpeedChart(hist) {
     grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3,4"/>' +
             '<text x="2" y="' + (gy + 3.5).toFixed(1) + '" font-size="10.5" fill="var(--storm-text-muted)" font-family="var(--storm-mono)">' + g + '</text>';
   });
-  svg.innerHTML =
-    '<defs><linearGradient id="gSpd" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#06b6d4" stop-opacity="0.42"/>' +
-      '<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.02"/>' +
-    '</linearGradient></defs>' +
-    grid + area + pathUl + pathDl + dots;
+  svg.innerHTML = grid + area + pathUl + pathDl + dots;
 }
 
 function fmtSpeed(kbps) {
@@ -1218,7 +1210,13 @@ function buildStormProfileObject() {
     : (pad2Zero(now.getDate()) + "." + pad2Zero(now.getMonth() + 1) + "." + now.getFullYear() + " " + pad2Zero(now.getHours()) + ":" + pad2Zero(now.getMinutes()));
   return {
     format: "storm-rt87u-profile/1",
-    firmware: "1.0.34",
+    ecosystem_profile: {
+      theme: document.documentElement.getAttribute("data-storm-theme") || "midnight",
+      accent: document.documentElement.getAttribute("data-storm-accent") || "violet",
+      font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
+      design_system: "STORM HYPER VELVET 2.0.0"
+    },
+    firmware: "1.0.35",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1254,8 +1252,20 @@ function exportStormProfile() {
 }
 
 function applyImportedProfileObject(obj) {
+  /* Also accept canonical STORM ecosystem_profile.json (theme/accent/font) */
+  if (obj && typeof obj === "object" && !obj.format && (obj.theme || obj.accent || obj.font)) {
+    var ecoT = (window.STORM_UI && window.STORM_UI.normalizeThemeId) ? window.STORM_UI.normalizeThemeId(obj.theme) : "midnight";
+    var ecoA = (window.STORM_UI && window.STORM_UI.normalizeAccentId) ? window.STORM_UI.normalizeAccentId(obj.accent) : "violet";
+    var ecoF = (window.STORM_UI && window.STORM_UI.normalizeFontName) ? window.STORM_UI.normalizeFontName(obj.font) : "Century Gothic";
+    if (window.STORM_UI) window.STORM_UI.applyTheme(ecoT, ecoA, null, ecoF);
+    var fFontEl = document.getElementById("f_font");
+    if (fFontEl) fFontEl.value = ecoF;
+    renderAppearanceSummary();
+    setProfileStatus("ok", "Применен единый профиль оформления ecosystem_profile.json (" + ecoT.toUpperCase() + " / " + ecoA + " / " + ecoF + ").");
+    return { ok: true, applied: 3 };
+  }
   if (!obj || typeof obj !== "object" || obj.format !== "storm-rt87u-profile/1" || !obj.settings || typeof obj.settings !== "object" || Array.isArray(obj.settings)) {
-    var badMsg = "Неверный формат файла: ожидается JSON формата storm-rt87u-profile/1 с разделом settings.";
+    var badMsg = "Неверный формат файла: ожидается JSON формата storm-rt87u-profile/1 или ecosystem_profile.json.";
     setProfileStatus("err", badMsg);
     return { ok: false, error: badMsg };
   }
@@ -1299,8 +1309,17 @@ function applyImportedProfileObject(obj) {
       case "storm_dw_guard":      setChk("f_dwguard", s); applied++; break;
       case "storm_dw_flush":      setChk("f_dwflush", s); applied++; break;
       case "storm_dw_probes":     setVal("f_probes", s.trim().replace(/[\s,;]+/g, ", ")); applied++; break;
-      case "storm_ui_theme":      nextTheme = s; applied++; break;
-      case "storm_ui_accent":     nextAccent = s; applied++; break;
+      case "storm_ui_theme":
+        if (["midnight","night","dark","day","fantasy","cyberpunk","warhammer","elemental","storm"].indexOf(s.toLowerCase()) !== -1) {
+          nextTheme = s.toLowerCase(); applied++;
+        } else ignoredKeys.push(k);
+        break;
+      case "storm_ui_accent":
+        if (["violet","cyan","blue","indigo","teal","emerald","lime","amber","orange","crimson","rose","pink","platinum","yellow","gold","magenta","silver"].indexOf(s.toLowerCase()) !== -1) {
+          nextAccent = (window.STORM_UI && window.STORM_UI.normalizeAccentId) ? window.STORM_UI.normalizeAccentId(s) : s.toLowerCase();
+          applied++;
+        } else ignoredKeys.push(k);
+        break;
       case "storm_ui_anim":
         if (s === "full" || s === "minimal") { nextAnim = s; setVal("f_anim", s); applied++; } else ignoredKeys.push(k);
         break;
@@ -1510,7 +1529,7 @@ function updateDashboard(data) {
   var clkStr = String(t.clkfreq || curClkFreq).replace(",", " / ");
   setTxt("kv_clk", clkStr + " МГц");
   var actMhz = t.actual_mhz || t.est_mhz || 0;
-  setTxt("kv_bogo", actMhz ? ("~" + actMhz + " МГц" + (t.oc_pending_reboot ? " (нужен ребут)" : "")) : "--");
+  setTxt("kv_bogo", actMhz ? ("~" + actMhz + " МГц" + (t.oc_pending_reboot ? " (требуется перезагрузка)" : "")) : "--");
   setTxt("kv_bmips", t.bogomips ? (String(t.bogomips) + " у.е.") : "--");
   setTxt("kv_load", t.cpu_load !== undefined ? (t.cpu_load + "%") : "--");
 
@@ -1522,7 +1541,7 @@ function updateDashboard(data) {
   if (nvUsed > 0 || nvFree > 0) {
     var nvTot = nvUsed + nvFree;
     var nvCls = (nvFree > 0 && nvFree < 6144) ? "storm-kv-v storm-c-err" : "storm-kv-v";
-    setTxt("kv_nvram", (nvUsed / 1024).toFixed(1) + " / " + (nvTot / 1024).toFixed(0) + " КБ (своб. " + (nvFree / 1024).toFixed(1) + " КБ)", nvCls);
+    setTxt("kv_nvram", (nvUsed / 1024).toFixed(1) + " / " + (nvTot / 1024).toFixed(0) + " КБ (свободно " + (nvFree / 1024).toFixed(1) + " КБ)", nvCls);
   }
   setTxt("kv_ctf", (t.ctf_disable === "1") ? "Отключено" : (t.ctf_fa_mode === "2" ? "Активно (CTF + FA)" : "Активно (CTF)"));
 
@@ -1886,7 +1905,22 @@ function renderAppearanceSummary() {
   }
 }
 
+function syncStormQuickGrid() {
+  var g = document.getElementById("storm_quick_grid");
+  if (g && window.StormUniformIconGrid && window.StormUniformIconGrid.sync) {
+    window.StormUniformIconGrid.sync(g, { maxLines: 3 });
+  }
+}
+
 function observeThemeSummary() {
+  var qg = document.getElementById("storm_quick_grid");
+  if (qg && window.StormUniformIconGrid && window.StormUniformIconGrid.observe) {
+    window.StormUniformIconGrid.observe(qg, { maxLines: 3 });
+  }
+  var fFont = document.getElementById("f_font");
+  if (fFont) {
+    fFont.value = document.documentElement.getAttribute("data-storm-font") || "Century Gothic";
+  }
   if (typeof MutationObserver === "undefined") return;
   try {
     var mo = new MutationObserver(function () {
@@ -2524,6 +2558,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 </script>
 </head>
 <body onload="initial();" onunLoad="return unload_body();">
+<a href="#storm_main_content" class="storm-skip-link">Перейти к основному содержимому</a>
 <div id="TopBanner"></div>
 <div id="Loading" class="popup_bg"></div>
 <iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
@@ -2608,11 +2643,11 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
       <div id="tabMenu" class="submenuBlock"></div>
       <table width="98%" border="0" align="left" cellpadding="0" cellspacing="0">
         <tr>
-          <td valign="top" class="FormTitle">
+          <td valign="top" class="FormTitle" id="storm_main_content" role="main">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px 16px;flex-wrap:wrap;gap:10px;">
               <div>
                 <div class="formfonttitle" style="padding:0 !important;">STORM ASUS RT-87U - ЦЕНТР УПРАВЛЕНИЯ</div>
-                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.34 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
+                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.35 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2665,7 +2700,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     </div>
                   </div>
                   <div class="storm-chart-wrap">
-                    <svg id="storm_hist_svg" viewBox="0 0 560 135" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"></svg>
+                    <svg id="storm_hist_svg" viewBox="0 0 560 135" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="История температур процессора и Wi-Fi модулей"></svg>
                   </div>
                   <div style="display:flex;gap:14px;margin-top:6px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);">
                     <span><b style="color:#a78bfa;">&#9679;</b> Процессор BCM4709</span>
@@ -2753,7 +2788,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <button type="button" class="storm-preset-btn" data-dw-mode="lb" data-dw-ratio="1:1" data-dw-type="usb" aria-pressed="false" onclick="applyDualWanPreset('lb','1:1','usb')">WAN + 4G модем (1:1)</button>
                     <button type="button" class="storm-preset-btn" data-dw-mode="fb" data-dw-ratio="3:1" data-dw-type="usb" aria-pressed="false" onclick="applyDualWanPreset('fb','3:1','usb')">Резерв WAN + 4G</button>
                     <button type="button" class="storm-preset-btn" data-dw-mode="fb" data-dw-ratio="3:1" data-dw-type="lan" aria-pressed="false" onclick="applyDualWanPreset('fb','3:1','lan')">Резерв 2 провайдера</button>
-                    <button type="button" class="storm-preset-btn" data-dw-mode="fo" data-dw-ratio="3:1" data-dw-type="none" aria-pressed="false" onclick="applyDualWanPreset('fo','3:1','none')">Один WAN (откл.)</button>
+                    <button type="button" class="storm-preset-btn" data-dw-mode="fo" data-dw-ratio="3:1" data-dw-type="none" aria-pressed="false" onclick="applyDualWanPreset('fo','3:1','none')">Один канал WAN</button>
                     <a href="/Advanced_WANPort_Content.asp" class="storm-preset-btn" style="text-decoration:none;">Тонкие правила</a>
                   </div>
                   <div id="dw_preset_note" style="font-size:11px;color:var(--storm-accent-2);margin-bottom:6px;"></div>
@@ -2800,19 +2835,47 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-6 storm-studio-compact">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Оформление интерфейса STORM</div>
-                    <span class="storm-badge">9 тем / 13 акцентов</span>
+                    <div class="storm-card-title">Оформление интерфейса STORM HYPER VELVET</div>
+                    <span class="storm-badge">9 тем / 13 акцентов / 11 шрифтов</span>
                   </div>
-                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--storm-text-muted);margin-bottom:8px;">Тема: <b>Полночь</b></div>
+                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--storm-text-muted);margin-bottom:6px;">Тема: <b>MIDNIGHT</b></div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                    <button type="button" class="storm-btn-sm" onclick="openStormThemeDrawer()">Открыть палитру тем и акцентов</button>
+                    <button type="button" class="hv-btn hv-btn-primary" onclick="openStormThemeDrawer()">Открыть палитру тем и акцентов</button>
+                  </div>
+                  <div class="storm-kv-row">
+                    <span class="storm-kv-k hv-field-label">Шрифт интерфейса</span>
+                    <select id="f_font" aria-label="Шрифт интерфейса" style="max-width:170px;" onchange="window.STORM_UI && window.STORM_UI.applyTheme(null,null,null,this.value)">
+                      <option value="Century Gothic">Century Gothic</option>
+                      <option value="Inter Variable">Inter Variable</option>
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                      <option value="Geist Sans">Geist Sans</option>
+                      <option value="Manrope">Manrope</option>
+                      <option value="Outfit">Outfit</option>
+                      <option value="Montserrat">Montserrat</option>
+                      <option value="Rubik">Rubik</option>
+                      <option value="Orbitron">Orbitron</option>
+                      <option value="JetBrains Mono">JetBrains Mono</option>
+                      <option value="Fira Code">Fira Code</option>
+                    </select>
                   </div>
                   <div class="storm-kv-row" style="border-bottom:none;padding-bottom:0;">
-                    <span class="storm-kv-k">Анимации интерфейса</span>
-                    <select id="f_anim" style="max-width:170px;" onchange="window.STORM_UI && window.STORM_UI.applyTheme(null,null,this.value)">
+                    <span class="storm-kv-k hv-field-label">Анимации интерфейса</span>
+                    <select id="f_anim" aria-label="Анимации интерфейса" style="max-width:170px;" onchange="window.STORM_UI && window.STORM_UI.applyTheme(null,null,this.value)">
                       <option value="full">Полные (плавные)</option>
                       <option value="minimal">Минимальные (быстрые)</option>
                     </select>
+                  </div>
+                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM HYPER VELVET">
+                    <div class="storm-preview-row">
+                      <span class="hv-field-label" style="font-size:11px;">Предпросмотр оформления</span>
+                      <span class="storm-badge ok">HYPER VELVET 2.0.0</span>
+                    </div>
+                    <div class="storm-preview-btns">
+                      <span class="hv-btn hv-btn-primary" style="pointer-events:none;height:24px;font-size:11px;">Основная</span>
+                      <span class="hv-btn hv-btn-emerald" style="pointer-events:none;height:24px;font-size:11px;">Применить</span>
+                      <span class="hv-btn hv-btn-amber" style="pointer-events:none;height:24px;font-size:11px;">Внимание</span>
+                      <span class="hv-btn hv-btn-danger" style="pointer-events:none;height:24px;font-size:11px;">Сброс</span>
+                    </div>
                   </div>
                 </div>
 
@@ -2984,7 +3047,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-speed-metric"><div class="storm-speed-val storm-c-warn" id="sp_jit">--</div><div class="storm-speed-lbl">Джиттер</div></div>
                   </div>
                   <div class="storm-chart-wrap" style="height:105px;">
-                    <svg id="speed_hist_svg" viewBox="0 0 560 100" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"></svg>
+                    <svg id="speed_hist_svg" viewBox="0 0 560 100" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="История замеров скорости интернета"></svg>
                   </div>
                   <div style="display:flex;gap:14px;margin-top:5px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);"><span><b style="color:#06b6d4;">&#9679;</b> Загрузка (Download)</span><span><b style="color:#a78bfa;">&#9679;</b> Отдача (Upload)</span></div>
                   <div class="storm-inline-form">
@@ -3058,7 +3121,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     </label>
                   </div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Имя сети (SSID)</span><input type="text" id="f_iot_ssid" style="width:170px;"></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Пароль Wi-Fi (WPA2)</span><input type="password" id="f_iot_key" placeholder="Минимум 8 символов" style="width:170px;"></div>
+                  <div class="storm-kv-row"><span class="storm-kv-k">Пароль Wi-Fi (WPA2)</span><input type="password" id="f_iot_key" autocomplete="off" placeholder="Минимум 8 символов" style="width:170px;"></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Лимит скорости (Мбит/с, 0 = без лимита) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Лимит скорости IoT" title="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости." data-storm-tip="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости.">?</span></span><input type="number" id="f_iot_bw" class="storm-num-center" min="0" max="300" style="width:80px !important;"></div>
                   <div style="font-size:10.5px;color:var(--storm-text-muted);margin:6px 0;">Полная изоляция умных устройств и камер от основной локальной сети и друг от друга. Кнопка ниже сохраняет только параметры этой карточки IoT.</div>
                   <button type="button" class="storm-btn-sm" onclick="saveIotWifiOnly()">Применить только Wi-Fi IoT</button>
@@ -3230,7 +3293,83 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('f_profile_import').click()">Импортировать профиль (.json)</button>
                     <input type="file" id="f_profile_import" accept=".json,application/json" style="display:none;" onchange="importStormProfile(this)">
                   </div>
-                  <div id="profile_io_status" class="storm-profile-status">Готово к экспорту или импорту конфигурации STORM Center (формат storm-rt87u-profile/1).</div>
+                  <div id="profile_io_status" class="storm-profile-status">Готово к экспорту или импорту конфигурации STORM Center (формат storm-rt87u-profile/1 или ecosystem_profile.json).</div>
+                </div>
+
+                <div class="storm-card storm-col-12">
+                  <div class="storm-card-hdr">
+                    <div class="storm-card-title">Быстрые действия и инструменты маршрутизатора</div>
+                    <span class="storm-badge">3-СТРОЧНАЯ СЕТКА ИКОНОК</span>
+                  </div>
+                  <div id="storm_quick_grid" class="hv-icon-grid" role="group" aria-label="Быстрые действия маршрутизатора">
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('diag', document.getElementById('dg_host').value, 'Запущена полная диагностика канала...')">
+                      <span class="hv-icon-well" style="color:var(--ico-sky);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Диагностика канала связи</span></span>
+                    </button>
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('diag_bundle', '', 'Собираем обезличенный RMA-архив диагностики...')">
+                      <span class="hv-icon-well" style="color:var(--ico-emerald);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Собрать пакет диагностики</span></span>
+                    </button>
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('adblock_update', '', 'Обновляем списки STORM AdBlock...')">
+                      <span class="hv-icon-well" style="color:var(--ico-violet);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Обновить списки рекламы</span></span>
+                    </button>
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('clients_refresh', '', 'Обновляем список устройств сети...')">
+                      <span class="hv-icon-well" style="color:var(--ico-cyan);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Обновить список клиентов</span></span>
+                    </button>
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="exportStormProfile()">
+                      <span class="hv-icon-well" style="color:var(--ico-amber);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Сохранить профиль настроек</span></span>
+                    </button>
+                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="openStormThemeDrawer()">
+                      <span class="hv-icon-well" style="color:var(--ico-pink);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.5 0-.4-.2-.8-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5-4.5-9-10-9z"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Оформление и темы</span></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="storm-card storm-col-6">
+                  <div class="storm-card-hdr">
+                    <div class="storm-card-title">Инструкция по настройке и восстановлению</div>
+                    <span class="storm-badge">СПРАВКА STORM</span>
+                  </div>
+                  <div class="guide-shell">
+                    <div class="hv-facet-field guide-item">
+                      <span class="guide-pin">1</span>
+                      <div class="guide-box"><span class="hv-field-label">Безопасный разгон:</span> DDR3 всегда зафиксирована на 800 МГц. Профиль 1400 МГц требует внешнего USB-охлаждения; при зависании за 90 секунд роутер автоматически откатится на 1000 МГц.</div>
+                    </div>
+                    <div class="hv-facet-field guide-item">
+                      <span class="guide-pin">2</span>
+                      <div class="guide-box"><span class="hv-field-label">VPN Director и Kill Switch:</span> Защищает выбранные устройства от утечек IPv4, IPv6, DNS и DoT/DoQ (TCP/UDP 853) при разрыве OpenVPN без перезапуска межсетевого экрана.</div>
+                    </div>
+                    <div class="hv-facet-field guide-item">
+                      <span class="guide-pin">3</span>
+                      <div class="guide-box"><span class="hv-field-label">Откат и RMA-диагностика:</span> Перед переходом на стоковую прошивку ASUS выберите профиль 1000 МГц. Архив диагностики автоматически вырезает все пароли, токены и закрытые ключи PEM.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="storm-card storm-col-6">
+                  <div class="storm-card-hdr">
+                    <div class="storm-card-title">О программе STORM ASUS RT-87U</div>
+                    <span class="storm-badge ok">HYPER VELVET 2.0.0</span>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM HYPER VELVET 2.0.0).
+                  </div>
+                  <div class="storm-about-kpi-grid">
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Процессор</span><span class="storm-about-kpi-v">BCM4709 ARMv7</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Память DDR3</span><span class="storm-about-kpi-v">256 МБ / 800 МГц</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Радио 5 ГГц</span><span class="storm-about-kpi-v">Quantenna QSR1000</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">HYPER VELVET 2.0.0</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Темы и акценты</span><span class="storm-about-kpi-v">9 тем / 13 акцентов</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Экосистема</span><span class="storm-about-kpi-v">STORM TEAM</span></div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                    <a href="https://stormgamesworld.ru/programs?repo=STORM_ASUS_RT_87U" target="_blank" rel="noopener noreferrer" class="hv-btn hv-btn-primary" style="text-decoration:none;">STORM GAMES WORLD</a>
+                    <a href="https://github.com/ReiKatari/STORM_ASUS_RT_87U" target="_blank" rel="noopener noreferrer" class="hv-btn" style="text-decoration:none;">GitHub</a>
+                  </div>
                 </div>
               </div>
             </div>

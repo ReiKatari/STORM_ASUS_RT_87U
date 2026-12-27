@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.34)
+# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.35)
 # Tuned for Broadcom BCM4709 Dual-Core ARM Cortex-A9 (256 MB RAM) + Quantenna QSR1000.
 
 LOG_TAG="STORM-TUNE"
@@ -53,7 +53,22 @@ if [ "$TUNE_EN" = "0" ]; then
     set_sysctl vm.swappiness 60
     set_sysctl vm.vfs_cache_pressure 100
 
-    log_msg "STORM network tuning disabled - reverted sysctls to stock defaults"
+    # Revert RPS/RFS and USB IRQ affinity cleanly to stock SMP defaults
+    set_sysctl net.core.rps_sock_flow_entries 0
+    for RPS in /sys/class/net/br0/queues/rx-*/rps_cpus /sys/class/net/usb*/queues/rx-*/rps_cpus /sys/class/net/wwan*/queues/rx-*/rps_cpus /sys/class/net/cdc*/queues/rx-*/rps_cpus; do
+        [ -w "$RPS" ] && { echo 0 > "$RPS"; } 2>/dev/null
+    done
+    for RFS in /sys/class/net/br0/queues/rx-*/rps_flow_cnt /sys/class/net/usb*/queues/rx-*/rps_flow_cnt /sys/class/net/wwan*/queues/rx-*/rps_flow_cnt /sys/class/net/cdc*/queues/rx-*/rps_flow_cnt; do
+        [ -w "$RFS" ] && { echo 0 > "$RFS"; } 2>/dev/null
+    done
+    if [ -r /proc/interrupts ]; then
+        for IRQ_NUM in $(awk 'tolower($0) ~ /xhci|ehci|ohci|usb/ && tolower($0) !~ /eth0/ { sub(/:.*/, "", $1); if ($1 ~ /^[0-9]+$/) print $1 }' /proc/interrupts 2>/dev/null); do
+            IRQ_LINE="/proc/irq/${IRQ_NUM}/smp_affinity"
+            [ -w "$IRQ_LINE" ] && { echo 3 > "$IRQ_LINE"; } 2>/dev/null
+        done
+    fi
+
+    log_msg "STORM network tuning disabled - reverted sysctls, RPS/RFS, and USB IRQs to stock defaults"
     exit 0
 fi
 

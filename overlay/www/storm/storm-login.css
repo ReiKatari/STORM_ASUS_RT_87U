@@ -1,18 +1,18 @@
-/* STORM ASUS RT-87U - Redesigned STORM LIMITS 2.0 Auth, Password & Standalone Screen Skin */
-/* Accessible button fill gradients (>= 5.3:1 contrast with #ffffff across all 13 accents) */
-:root, html[data-storm-accent="violet"]   { --storm-btn-bg: linear-gradient(135deg, #6d28d9, #0e7490); }
-html[data-storm-accent="cyan"]            { --storm-btn-bg: linear-gradient(135deg, #0e7490, #1d4ed8); }
-html[data-storm-accent="blue"]            { --storm-btn-bg: linear-gradient(135deg, #1d4ed8, #4338ca); }
-html[data-storm-accent="emerald"]         { --storm-btn-bg: linear-gradient(135deg, #047857, #0e7490); }
-html[data-storm-accent="lime"]            { --storm-btn-bg: linear-gradient(135deg, #3f6212, #047857); }
-html[data-storm-accent="yellow"]          { --storm-btn-bg: linear-gradient(135deg, #a16207, #c2410c); }
-html[data-storm-accent="gold"]            { --storm-btn-bg: linear-gradient(135deg, #92400e, #b45309); }
-html[data-storm-accent="amber"]           { --storm-btn-bg: linear-gradient(135deg, #b45309, #b91c1c); }
-html[data-storm-accent="orange"]          { --storm-btn-bg: linear-gradient(135deg, #c2410c, #be185d); }
-html[data-storm-accent="crimson"]         { --storm-btn-bg: linear-gradient(135deg, #b91c1c, #c2410c); }
-html[data-storm-accent="pink"]            { --storm-btn-bg: linear-gradient(135deg, #be185d, #6d28d9); }
-html[data-storm-accent="magenta"]         { --storm-btn-bg: linear-gradient(135deg, #a21caf, #4338ca); }
-html[data-storm-accent="silver"]          { --storm-btn-bg: linear-gradient(135deg, #475569, #334155); }
+/* STORM ASUS RT-87U - STORM HYPER VELVET 2.0.0 Auth, Password & Standalone Screen Skin */
+/* Harmonized jewel button gradients (>= 4.5:1 WCAG AA contrast with #ffffff across all 13 canonical accents) */
+:root, html[data-storm-accent="violet"] { --storm-btn-bg: linear-gradient(145deg, #7c3aed, #6d28d9); }
+html[data-storm-accent="cyan"]          { --storm-btn-bg: linear-gradient(145deg, #0e7490, #155e75); }
+html[data-storm-accent="blue"]          { --storm-btn-bg: linear-gradient(145deg, #2563eb, #1d4ed8); }
+html[data-storm-accent="indigo"]        { --storm-btn-bg: linear-gradient(145deg, #4f46e5, #4338ca); }
+html[data-storm-accent="teal"]          { --storm-btn-bg: linear-gradient(145deg, #0f766e, #115e59); }
+html[data-storm-accent="emerald"]       { --storm-btn-bg: linear-gradient(145deg, #047857, #065f46); }
+html[data-storm-accent="lime"]          { --storm-btn-bg: linear-gradient(145deg, #4d7c0f, #3f6212); }
+html[data-storm-accent="amber"]         { --storm-btn-bg: linear-gradient(145deg, #b45309, #92400e); }
+html[data-storm-accent="orange"]        { --storm-btn-bg: linear-gradient(145deg, #c2410c, #9a3412); }
+html[data-storm-accent="crimson"]       { --storm-btn-bg: linear-gradient(145deg, #dc2626, #b91c1c); }
+html[data-storm-accent="rose"]          { --storm-btn-bg: linear-gradient(145deg, #e11d48, #be123c); }
+html[data-storm-accent="pink"]          { --storm-btn-bg: linear-gradient(145deg, #db2777, #be185d); }
+html[data-storm-accent="platinum"]      { --storm-btn-bg: linear-gradient(145deg, #475569, #334155); }
 
 html, body, .wrapper {
   background-color: var(--storm-bg) !important;
@@ -362,3 +362,22 @@ body.wrapper input[name="btn_modify"] {
   box-sizing: border-box !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .prod_madelName {
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    color: CanvasText !important;
+  }
+  .div_table, #loginTable, .form_input, .button {
+    border: 1px solid ButtonText !important;
+  }
+}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.34)
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.35)
 # Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
 
 LOG_TAG="STORM-ALERTS"
@@ -195,8 +195,9 @@ do_send() {
     _CLEAN_MSG="$(clean_msg_text "$_RAW_MSG")"
     [ -z "$_CLEAN_MSG" ] && _CLEAN_MSG="Уведомление STORM ASUS RT-87U (${_EV})"
 
-    # Priority cooldown: EMERGENCY thermal and rollback bypass regular cooldown windows
+    # Priority cooldown: EMERGENCY thermal, rollback, and flush-queue replay bypass regular cooldown windows
     _CD_SEC="$(event_cooldown_sec "$_EV")"
+    [ "${_BYPASS_COOLDOWN:-0}" = "1" ] && _CD_SEC=0
     case "$_CLEAN_MSG" in
         *EMERGENCY*|*Автооткат*) _CD_SEC=0 ;;
     esac
@@ -252,8 +253,11 @@ do_send() {
         if [ "$_EV" != "test" ] && [ "${_SKIP_ENQUEUE:-0}" != "1" ]; then
             acquire_lock storm_alerts_q 10 wait && {
                 _Q_CLEAN="$(printf '%s' "$_CLEAN_MSG" | tr '|' ' ')"
-                printf '%s|%s|%s\n' "$_TS_NOW" "$_EV" "$_Q_CLEAN" >> "$QUEUE_FILE" 2>/dev/null
-                tail -n "$QUEUE_MAX" "$QUEUE_FILE" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null
+                (
+                    umask 077
+                    printf '%s|%s|%s\n' "$_TS_NOW" "$_EV" "$_Q_CLEAN" >> "$QUEUE_FILE" 2>/dev/null
+                    tail -n "$QUEUE_MAX" "$QUEUE_FILE" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null
+                )
                 chmod 600 "$QUEUE_FILE" 2>/dev/null
                 release_lock storm_alerts_q
             }
@@ -291,10 +295,10 @@ case "$CMD" in
             exit 0
         fi
         _WAITED=0
-        while [ "$_WAITED" -lt 25 ]; do
+        while [ "$_WAITED" -lt 45 ]; do
             _YR="$(date +%Y 2>/dev/null)"
             case "$_YR" in ''|*[!0-9]*) _YR=0 ;; esac
-            if [ "$_YR" -ge 2024 ] || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+            if [ "$_YR" -ge 2024 ] && ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
                 break
             fi
             sleep 5
@@ -314,7 +318,7 @@ case "$CMD" in
         fi
         acquire_lock storm_alerts_q 10 nowait || exit 0
         _REMAIN_TMP="/tmp/.storm_alerts_rem.$$"
-        : > "$_REMAIN_TMP"
+        ( umask 077; : > "$_REMAIN_TMP" )
         _STOP_FLUSH=0
         while IFS='|' read -r _QTS _QEV _QMSG; do
             [ -z "$_QEV" ] && continue
@@ -323,14 +327,16 @@ case "$CMD" in
                 continue
             fi
             _SKIP_ENQUEUE=1
+            _BYPASS_COOLDOWN=1
             if ! do_send "$_QEV" "[Отложено ${_QTS}] ${_QMSG}"; then
                 printf '%s|%s|%s\n' "$_QTS" "$_QEV" "$_QMSG" >> "$_REMAIN_TMP"
                 _STOP_FLUSH=1
             fi
+            _BYPASS_COOLDOWN=0
             _SKIP_ENQUEUE=0
         done < "$QUEUE_FILE"
         if [ -s "$_REMAIN_TMP" ]; then
-            tail -n "$QUEUE_MAX" "$_REMAIN_TMP" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null
+            ( umask 077; tail -n "$QUEUE_MAX" "$_REMAIN_TMP" > "$QUEUE_TMP" 2>/dev/null && mv -f "$QUEUE_TMP" "$QUEUE_FILE" 2>/dev/null )
             chmod 600 "$QUEUE_FILE" 2>/dev/null
         else
             rm -f "$QUEUE_FILE" 2>/dev/null

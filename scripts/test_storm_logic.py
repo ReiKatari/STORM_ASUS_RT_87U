@@ -109,11 +109,15 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("#00E5FF", svg_txt)
         self.assertIn("#D946EF", svg_txt)
         self.assertNotIn("#F59E0B", svg_txt)
+        import struct as _st
+        with open(os.path.join(PROJECT_ROOT, "assets", "icon.png"), "rb") as _pf:
+            _phdr = _pf.read(29)
+        self.assertEqual(_phdr[:8], b"\x89PNG\r\n\x1a\n")
+        _pw, _ph, _pbd, _pct = _st.unpack(">IIBB", _phdr[16:26])
+        self.assertEqual((_pw, _ph, _pct), (1024, 1024, 6), "icon.png must be 1024x1024 RGBA PNG")
         try:
             from PIL import Image
             with Image.open(os.path.join(PROJECT_ROOT, "assets", "icon.png")) as im:
-                self.assertEqual(im.size, (1024, 1024))
-                self.assertEqual(im.mode, "RGBA")
                 self.assertEqual(im.getpixel((0, 0))[3], 0, "icon.png top-left corner must be transparent")
                 self.assertEqual(im.getpixel((1023, 1023))[3], 0, "icon.png bottom-right corner must be transparent")
         except ImportError:
@@ -296,7 +300,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         iot = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-iot-led"))
         self.assertIn("storm_iot_managed", iot)
-        self.assertIn("nvram commit", iot)
+        self.assertIn("nvram_safe_commit", iot)
         self.assertIn("apply_iot_wizard", iot)
 
         nt = read_utf8(os.path.join(PROJECT_ROOT, "overlay/usr/sbin/storm-net-tools"))
@@ -1945,6 +1949,132 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                     self.assertIn("rm -rf $(TARGETDIR)/usr/sbin/storm-*", m1)
             finally:
                 ap.SRC, ap.OVERLAY, ap.ASSETS = orig_src, orig_ov, orig_as
+
+    def test_v35_storm_team_hyper_velvet_and_hardening(self):
+        import importlib.util, json, pathlib
+
+        # 1. STORM TEAM v7.0 workspace plugin & design parity manifest exist and are consistent
+        p_json = pathlib.Path(PROJECT_ROOT) / ".agents" / "plugins" / "storm-team-asus-rt87u" / "plugin.json"
+        self.assertTrue(p_json.is_file(), "Missing workspace plugin storm-team-asus-rt87u/plugin.json")
+        agents_dir = p_json.parent / "agents"
+        self.assertEqual(len(list(agents_dir.glob("asus-rt87u-*.md"))), 44)
+        parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
+        self.assertEqual(parity["design_system_version"], "2.0.0")
+
+        # 2. STORM HYPER VELVET 2.0.0 CSS/JS/ASP invariants (zero inline linearGradient, 11 --ico-*, uniform icon grid, 11 fonts, collapsible sidebar)
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        uig_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-uniform-icon-grid.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        lcss = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-login.css"))
+
+        for tok in ("--f-width: 1px", ".hv-field-label", ".hv-icon-grid", "#btnToggleSidebar", "#appearancePreview", ".guide-shell", "--ico-violet:", "--ico-rose:"):
+            self.assertIn(tok, css, f"Missing HYPER VELVET CSS token: {tok}")
+        self.assertIn("prefers-reduced-motion", lcss)
+        self.assertIn("forced-colors", lcss)
+        self.assertIn("StormUniformIconGrid", uig_js)
+        self.assertIn("WARHAMMER 40K", ui_js)
+        self.assertIn("btnToggleSidebar", ui_js)
+        self.assertNotIn("<linearGradient", ui_js, "Inline <linearGradient> forbidden in storm-ui.js")
+        self.assertNotIn("<linearGradient", asp, "Inline <linearGradient> forbidden in STORM_Center.asp")
+        self.assertIn("storm-uniform-icon-grid.js", asp)
+        self.assertIn("appearancePreview", asp)
+        self.assertIn("guide-shell", asp)
+        self.assertNotIn("(нужен ребут)", asp)
+        self.assertNotIn("(своб. ", asp)
+        self.assertNotIn("merlin", asp.lower())
+
+        # 3. Wave B Daemon security & stability fixes
+        sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
+        lib = read_utf8(os.path.join(sbin, "storm-lib.sh"))
+        self.assertIn('echo "-1 0"', lib)
+        self.assertIn('if [ "$_LMODE" = "nowait" ]; then', lib)
+
+        ops = read_utf8(os.path.join(sbin, "storm-ops"))
+        self.assertIn("[REDACTED-PEM]", ops)
+        self.assertNotIn("IGNORECASE=1", ops)
+        self.assertIn("acquire_lock diag_bundle", ops)
+        self.assertIn("chmod 600", ops)
+        self.assertIn("checksums.sha256", ops)
+
+        tg = read_utf8(os.path.join(sbin, "storm-thermal-guard"))
+        self.assertIn('wl -i "$IF24" pwr_percent "$WL0_TXP"', tg)
+        self.assertIn("THROTTLE stepped down to COOLING", tg)
+        self.assertIn("RADIO_EMERG=105", tg)
+        self.assertIn("PREV_QTN_READY", tg)
+
+        ob = read_utf8(os.path.join(sbin, "storm-oc-boot"))
+        self.assertIn("VERIFY_PID=$!", ob)
+        self.assertNotIn('echo $$ > "$VERIFY_PID_FILE"', ob)
+        self.assertIn("trap 'release_lock oc_mgr' INT TERM EXIT", ob)
+
+        oa = read_utf8(os.path.join(sbin, "storm-oc-apply"))
+        self.assertIn("trap 'release_lock oc_mgr' INT TERM EXIT", oa)
+
+        al = read_utf8(os.path.join(sbin, "storm-alerts"))
+        self.assertIn("_BYPASS_COOLDOWN", al)
+        self.assertIn('[ "$_YR" -ge 2024 ] && ping -c 1 -W 2 1.1.1.1', al)
+
+        vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
+        self.assertIn('-p udp --dport 853 -j DROP', vd)
+
+        dw = read_utf8(os.path.join(sbin, "storm-dualwan-guard"))
+        self.assertIn('run_timeout 8 ping -I "$IFACE" -c 3 -W 2', dw)
+        self.assertIn('le 34', dw)
+        self.assertIn('spawn_detached /usr/sbin/storm-vpn-director', dw)
+
+        st = read_utf8(os.path.join(sbin, "storm-speedtest"))
+        self.assertIn('CURL_IF="-4 --interface $WAN_IP"', st)
+
+        ab = read_utf8(os.path.join(sbin, "storm-adblock"))
+        self.assertNotIn("nvram commit >/dev/null 2>&1", ab)
+        self.assertIn("nvram_safe_commit 0", ab)
+
+        iot = read_utf8(os.path.join(sbin, "storm-iot-led"))
+        self.assertIn("--ip-proto tcp --ip-dport 53 -j RETURN", iot)
+        self.assertIn('STORM_IOT_FWD6 -i "$IOT_IF" -o "$IOT_IF" -j DROP', iot)
+        self.assertNotIn("nvram commit >/dev/null 2>&1", iot)
+
+        nt = read_utf8(os.path.join(sbin, "storm-net-tools"))
+        self.assertIn("STORM_BLOCK_IN", nt)
+        self.assertNotIn("nvram commit >/dev/null 2>&1", nt)
+
+        ntune = read_utf8(os.path.join(sbin, "storm-net-tune"))
+        self.assertIn("set_sysctl net.core.rps_sock_flow_entries 0", ntune)
+
+        gb = read_utf8(os.path.join(sbin, "storm-game-boost"))
+        self.assertIn('-s "$DIP" -j RETURN', gb)
+
+        # 4. Wave C C/Python/Build/Verify/Legal/Docs fixes
+        ap = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+        self.assertIn("var _safeLabel =", ap)
+        self.assertIn("var _pieSafeName =", ap)
+
+        ib = read_utf8(os.path.join(PROJECT_ROOT, "scripts/integrate_382_blobs.py"))
+        self.assertIn("bwdpi_atomic_group", ib)
+
+        bsh = read_utf8(os.path.join(PROJECT_ROOT, "scripts/build_in_docker.sh"))
+        self.assertIn("KBUILD_BUILD_USER", bsh)
+        self.assertIn("SOURCE_DATE_EPOCH", bsh)
+        self.assertIn("verify_report_sha256", bsh)
+
+        bv = read_utf8(os.path.join(PROJECT_ROOT, "scripts/bump_version.py"))
+        self.assertIn("--require-version-bump", bv)
+        self.assertIn("sub_required", bv)
+
+        vf = read_utf8(os.path.join(PROJECT_ROOT, "scripts/verify_firmware.py"))
+        self.assertIn("/www/storm/storm-uniform-icon-grid.js", vf)
+        self.assertIn("TRX Partition Offset Bounds", vf)
+        self.assertIn("1.0.35 STORM TEAM v7.0 & HYPER VELVET 2.0.0 Hardening", vf)
+
+        gi = read_utf8(os.path.join(PROJECT_ROOT, ".gitignore"))
+        for pat in ("*.pem", "*.key", "*.ovpn", "storm_rma_bundle*.tar.gz"):
+            self.assertIn(pat, gi)
+        lic = read_utf8(os.path.join(PROJECT_ROOT, "LICENSE"))
+        self.assertIn("Section 3(b)", lic)
+        tpn = read_utf8(os.path.join(PROJECT_ROOT, "THIRD-PARTY-NOTICES.md"))
+        for item in ("AdAway", "StevenBlack", "Dropbear", "Stubby", "CC BY 3.0"):
+            self.assertIn(item, tpn)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

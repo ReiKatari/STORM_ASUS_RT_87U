@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.34)
+# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.35)
 # Firewall-hook invariant: 'restore-blocks' makes 0 service calls, 0 nvram commit calls, and 0 JFFS writes.
 
 LOG_TAG="STORM-NETTOOLS"
@@ -160,6 +160,13 @@ restore_blocks() {
     iptables -N STORM_BLOCK 2>/dev/null
     iptables -I FORWARD 1 -j STORM_BLOCK 2>/dev/null
 
+    iptables -D INPUT -j STORM_BLOCK_IN 2>/dev/null
+    iptables -F STORM_BLOCK_IN 2>/dev/null
+    iptables -X STORM_BLOCK_IN 2>/dev/null
+    iptables -N STORM_BLOCK_IN 2>/dev/null
+    iptables -I INPUT 1 -j STORM_BLOCK_IN 2>/dev/null
+    iptables -A STORM_BLOCK_IN -p udp --dport 67:68 -j RETURN 2>/dev/null
+
     HAS_IP6=0
     if command -v ip6tables >/dev/null 2>&1; then
         HAS_IP6=1
@@ -168,6 +175,13 @@ restore_blocks() {
         ip6tables -X STORM_BLOCK 2>/dev/null
         ip6tables -N STORM_BLOCK 2>/dev/null
         ip6tables -I FORWARD 1 -j STORM_BLOCK 2>/dev/null
+
+        ip6tables -D INPUT -j STORM_BLOCK_IN 2>/dev/null
+        ip6tables -F STORM_BLOCK_IN 2>/dev/null
+        ip6tables -X STORM_BLOCK_IN 2>/dev/null
+        ip6tables -N STORM_BLOCK_IN 2>/dev/null
+        ip6tables -I INPUT 1 -j STORM_BLOCK_IN 2>/dev/null
+        ip6tables -A STORM_BLOCK_IN -p udp --dport 546:547 -j RETURN 2>/dev/null
     fi
 
     LIST="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ')"
@@ -183,8 +197,12 @@ restore_blocks() {
             continue
         fi
         iptables -A STORM_BLOCK -m mac --mac-source "$UP" -j DROP 2>/dev/null
+        iptables -A STORM_BLOCK_IN -m mac --mac-source "$UP" -p tcp -m multiport --dports 80,443,22,23,8443,53 -j DROP 2>/dev/null
+        iptables -A STORM_BLOCK_IN -m mac --mac-source "$UP" -p udp --dport 53 -j DROP 2>/dev/null
         if [ "$HAS_IP6" = "1" ]; then
             ip6tables -A STORM_BLOCK -m mac --mac-source "$UP" -j DROP 2>/dev/null
+            ip6tables -A STORM_BLOCK_IN -m mac --mac-source "$UP" -p tcp -m multiport --dports 80,443,22,23,8443,53 -j DROP 2>/dev/null
+            ip6tables -A STORM_BLOCK_IN -m mac --mac-source "$UP" -p udp --dport 53 -j DROP 2>/dev/null
         fi
         flush_mac_conntrack "$UP"
     done
@@ -396,7 +414,7 @@ case "$CMD" in
                 NEW="$(printf '%s' "$CUR" | awk -v rm="$UP" '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m!=rm && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
             fi
             nvram set storm_blocked_macs="$NEW"
-            nvram commit >/dev/null 2>&1
+            nvram_safe_commit 0 >/dev/null 2>&1
             restore_blocks
             snapshot_clients
             log_msg "${CMD}ed internet access for MAC $UP"
@@ -428,7 +446,7 @@ case "$CMD" in
             CUR="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ' | tr 'a-f' 'A-F')"
             NEW="$(printf '%s' "$CUR $UP" | awk '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
             nvram set storm_blocked_macs="$NEW"
-            nvram commit >/dev/null 2>&1
+            nvram_safe_commit 0 >/dev/null 2>&1
             _P_REM=0
             for _PF_CHK in /jffs/storm/paused_macs /tmp/storm_paused_macs; do
                 if [ -r "$_PF_CHK" ]; then
@@ -521,7 +539,7 @@ case "$CMD" in
             if [ "$HAS_BLK" = "1" ]; then
                 NEW="$(printf '%s' "$CUR" | awk -v rm="$UP" '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && m!=rm && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
                 nvram set storm_blocked_macs="$NEW"
-                nvram commit >/dev/null 2>&1
+                nvram_safe_commit 0 >/dev/null 2>&1
             fi
             restore_blocks
             snapshot_clients

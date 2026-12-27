@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.34)
+# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.35)
 # Measures real Download, Upload, Ping and Jitter directly from the router (strict TLS).
 
 LOG_TAG="STORM-SPEEDTEST"
@@ -141,7 +141,10 @@ if [ "$TARGET" = "wan0" ] || [ "$TARGET" = "wan1" ]; then
         log_msg "Speedtest ($TARGET) aborted: interface=${IFACE:-none}, state=${WAN_ST:-0}, ip=${WAN_IP:-0.0.0.0}"
         exit 1
     fi
-    # Ensure dedicated policy table has a default route for isolated Dual WAN measurement
+    # Ensure dedicated policy table has connected subnet + default route for isolated IPv4 Dual WAN measurement
+    ip route show table main dev "$IFACE" 2>/dev/null | awk '$1 != "default" { print }' | while IFS= read -r _RL; do
+        [ -n "$_RL" ] && ip route replace table "$WAN_TBL" $_RL dev "$IFACE" 2>/dev/null
+    done
     if ! ip route show table "$WAN_TBL" default 2>/dev/null | grep -q "default"; then
         if [ -n "$WAN_GW" ] && [ "$WAN_GW" != "0.0.0.0" ]; then
             ip route replace default via "$WAN_GW" dev "$IFACE" table "$WAN_TBL" 2>/dev/null
@@ -154,7 +157,7 @@ if [ "$TARGET" = "wan0" ] || [ "$TARGET" = "wan1" ]; then
         ST_POLICY_ADDED=1
         ip route flush cache 2>/dev/null
     fi
-    CURL_IF="--interface $WAN_IP"
+    CURL_IF="-4 --interface $WAN_IP"
     PING_IF="-I $IFACE"
 fi
 
