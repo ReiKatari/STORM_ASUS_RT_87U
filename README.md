@@ -69,7 +69,7 @@
 
 <div>
 
-**Leistungsstarke Custom-Firmware fuer den ASUS RT-AC87U auf Basis von Asuswrt-Merlin mit aktuellen ASUS-Treibern und der STORM AURORA FLUID Oberflaeche.**
+**Leistungsstarke Custom-Firmware für den ASUS RT-AC87U auf Basis von Asuswrt-Merlin mit aktuellen ASUS-Treibern und der STORM AURORA FLUID Oberfläche.**
 
 - STORM HYPER VELVET (STORM AURORA FLUID) Design mit 9 Themes, 13 Akzentfarben, 11 Schriftarten, Vektor-SVG-Icons und lokalen WOFF2-Century-Gothic-Schriften.
 - Echtzeit-Telemetrie aller drei Temperatursensoren (BCM4709, BCM4360, Quantenna QSR1000) samt SVG-Verlaufsdiagramm im RAM ohne NAND-Verschleiss.
@@ -77,7 +77,7 @@
 - Dual-WAN-Aggregation mit Watchdog, VPN Director samt IPv6 Kill Switch, dnsmasq-AdBlock, DNS-over-TLS (stubby) und integriertem WAN1/WAN2-Speedtest.
 - Game Boost mit fq_codel und Open-NAT-Presets, isoliertes 2,4-GHz-IoT-Netz, Stealth-LED-Zeitplan, Client-Sperre, Telegram-Alarme und anonymes RMA-Diagnosepaket.
 
-Laden Sie das .trx-Image samt SHA256SUMS.txt herunter, pruefen Sie die Pruefsumme und installieren Sie die Firmware ueber die Router-Weboberflaeche oder im Notfall per CFE Recovery.
+Laden Sie das .trx-Image samt SHA256SUMS.txt herunter, prüfen Sie die Prüfsumme und installieren Sie die Firmware über die Router-Weboberflaeche oder im Notfall per CFE Recovery.
 
 </div>
 
