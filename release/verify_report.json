@@ -1,5 +1,5 @@
 {
-  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.35.trx",
+  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.36.trx",
   "checks": [
     {
       "name": "TRX Magic",
@@ -9,22 +9,22 @@
     {
       "name": "TRX Length",
       "ok": true,
-      "detail": "hdr=39,469,056 file=39,469,056"
+      "detail": "hdr=39,489,536 file=39,489,536"
     },
     {
       "name": "TRX Flash Ceiling",
       "ok": true,
-      "detail": "37.64 MB <= 60 MB"
+      "detail": "37.66 MB <= 60 MB"
     },
     {
       "name": "TRX Inverted CRC32",
       "ok": true,
-      "detail": "hdr=0xec32c259 calc=0xec32c259"
+      "detail": "hdr=0xa402276f calc=0xa402276f"
     },
     {
       "name": "TRX Partition Offset Bounds",
       "ok": true,
-      "detail": "off0=28 off1=1703008 off2=0 len=39469056"
+      "detail": "off0=28 off1=1703008 off2=0 len=39489536"
     },
     {
       "name": "ASUS Model Tail (RT-AC87U)",
@@ -34,7 +34,7 @@
     {
       "name": "Kernel LZMA Decompress",
       "ok": true,
-      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@a1fa9aa3936a) (gcc version 4.5.3 (Buildroot 2012.02) ) #55 SMP PREEM"
+      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@6f17de18118d) (gcc version 4.5.3 (Buildroot 2012.02) ) #56 SMP PREEM"
     },
     {
       "name": "SquashFS 4.0 XZ Walk",
@@ -107,9 +107,19 @@
       "detail": "native Merlin et.ko preserved for RGMII Port 5 QSR1000"
     },
     {
+      "name": "ctf.ko ELF32-ARM & vermagic ABI",
+      "ok": true,
+      "detail": "[b'vermagic=2.6.36.4brcmarm SMP preempt mod_unload modversions ARMv7 ']"
+    },
+    {
+      "name": "Quantenna qcsapi ELF32-ARM Binaries",
+      "ok": true,
+      "detail": "rpc=True raw_ok=True"
+    },
+    {
       "name": "Daemon storm-oc-boot",
       "ok": true,
-      "detail": "mode=0o755 size=11014 B crlf=False"
+      "detail": "mode=0o755 size=11265 B crlf=False"
     },
     {
       "name": "Daemon storm-oc-apply",
@@ -119,12 +129,12 @@
     {
       "name": "Daemon storm-thermal-guard",
       "ok": true,
-      "detail": "mode=0o755 size=22712 B crlf=False"
+      "detail": "mode=0o755 size=22800 B crlf=False"
     },
     {
       "name": "Daemon storm-dualwan-guard",
       "ok": true,
-      "detail": "mode=0o755 size=15188 B crlf=False"
+      "detail": "mode=0o755 size=15394 B crlf=False"
     },
     {
       "name": "Daemon storm-net-tune",
@@ -134,12 +144,12 @@
     {
       "name": "Daemon storm-vpn-director",
       "ok": true,
-      "detail": "mode=0o755 size=38740 B crlf=False"
+      "detail": "mode=0o755 size=41646 B crlf=False"
     },
     {
       "name": "Daemon storm-adblock",
       "ok": true,
-      "detail": "mode=0o755 size=29588 B crlf=False"
+      "detail": "mode=0o755 size=30107 B crlf=False"
     },
     {
       "name": "Daemon storm-speedtest",
@@ -154,7 +164,7 @@
     {
       "name": "Daemon storm-iot-led",
       "ok": true,
-      "detail": "mode=0o755 size=18346 B crlf=False"
+      "detail": "mode=0o755 size=18213 B crlf=False"
     },
     {
       "name": "Daemon storm-net-tools",
@@ -164,17 +174,17 @@
     {
       "name": "Daemon storm-alerts",
       "ok": true,
-      "detail": "mode=0o755 size=11189 B crlf=False"
+      "detail": "mode=0o755 size=11308 B crlf=False"
     },
     {
       "name": "Daemon storm-ops",
       "ok": true,
-      "detail": "mode=0o755 size=20819 B crlf=False"
+      "detail": "mode=0o755 size=22744 B crlf=False"
     },
     {
       "name": "Shared Library storm-lib.sh",
       "ok": true,
-      "detail": "mode=0o644 size=6334 B crlf=False"
+      "detail": "mode=0o644 size=6968 B crlf=False"
     },
     {
       "name": "Zero conntrack -F in Daemons",
@@ -189,7 +199,7 @@
     {
       "name": "STORM Custom Favicon Applied",
       "ok": true,
-      "detail": "sha=39ef43251bfc689b"
+      "detail": "sha=b85c9018a133faf7"
     },
     {
       "name": "Global CSS Inline (index_style.css, zero @import)",
@@ -204,12 +214,12 @@
     {
       "name": "Global JS Injection & Zero-FOUC Early Theme (state.js)",
       "ok": true,
-      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.35"
+      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.36"
     },
     {
       "name": "STORM Login Screen & Early Theme (Main_Login.asp)",
       "ok": true,
-      "detail": "branded login + zero-FOUC early theme (1.0.35)"
+      "detail": "branded login + zero-FOUC early theme (1.0.36)"
     },
     {
       "name": "Lean CSS Architecture (zero 3x dup + no QIS_wizard double aurora CSS)",
@@ -249,7 +259,7 @@
     {
       "name": "httpd C Endpoint (storm_telemetry + storm_cmd + v31 JSON/cmds + cached qtn_temp + setsid + CSRF/POST)",
       "ok": true,
-      "detail": "compiled into /usr/sbin/httpd (ver=1.0.35, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
+      "detail": "compiled into /usr/sbin/httpd (ver=1.0.36, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
     },
     {
       "name": "ej_storm_telemetry Zero Synchronous get_qtn_temperature()",
@@ -309,12 +319,12 @@
     {
       "name": "SVG Asset Clean LF (storm_logo.svg)",
       "ok": true,
-      "detail": "size=1651 B, zero CR bytes"
+      "detail": "size=1056 B, zero CR bytes"
     },
     {
-      "name": "Version Parity (1.0.35)",
+      "name": "Version Parity (1.0.36)",
       "ok": true,
-      "detail": "all UI/14 daemon headers/C components match 1.0.35, stale=[]"
+      "detail": "all UI/14 daemon headers/C components match 1.0.36, stale=[]"
     },
     {
       "name": "VPN Director Hook in vpnrouting.sh (rgw=0/1 + route-pre-down args)",
@@ -327,7 +337,7 @@
       "detail": "verified live STORM_OPENNAT, norc AdBlock/IoT, BusyBox cmdline, strict TLS speedtest, UI fixes"
     },
     {
-      "name": "1.0.32 Runtime Hardening (Bounded AdBlock DNS Log + Multi-Source IPv6 KS Sync)",
+      "name": "Runtime Hardening (Bounded AdBlock DNS Log + Multi-Source IPv6 KS Sync)",
       "ok": true,
       "detail": "verified dedicated rotated /tmp/storm_adblock_dns.log + multi-source IPv6 Kill Switch sync-ks6"
     },
@@ -337,12 +347,17 @@
       "detail": "invalid=[]"
     },
     {
-      "name": "1.0.35 STORM TEAM v7.0 & HYPER VELVET 2.0.0 Hardening",
+      "name": "STORM TEAM Council & Hardware Hardening",
       "ok": true,
-      "detail": "verified HYPER VELVET 2.0.0 design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening"
+      "detail": "verified HYPERION design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening"
     },
     {
-      "name": "1.0.34 Council-36 Security, Stability & RMA Hardening",
+      "name": "STORM HYPERION 2026 (3.0.0), Deduplication & Daemon Hardening",
+      "ok": true,
+      "detail": "verified 13/13 themes (missing=[]), Law 72/75/76/77, zero middots/linearGradients, subshell lock, DNS leak guard, IPv6 AdBlock & BusyBox awk"
+    },
+    {
+      "name": "Council Security, Stability & RMA Hardening",
       "ok": true,
       "detail": "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle & EN UI guard"
     },
@@ -368,9 +383,9 @@
     }
   ],
   "passed": true,
-  "size": 39469056,
-  "sha256": "568ed407f65fc17c009a4c4d7864f645da1c46d78799aa0adb391fa8a9fa8586",
-  "version": "1.0.35",
+  "size": 39489536,
+  "sha256": "e02e6a64b779b006da31b0c08e0e258f38b821c51721735ae57766ba1f0b2c48",
+  "version": "1.0.36",
   "top_20_largest_files": [
     {
       "path": "/usr/lib/libsmbclient.so.0",
@@ -434,7 +449,7 @@
     },
     {
       "path": "/sbin/rc",
-      "size_bytes": 920588
+      "size_bytes": 920636
     },
     {
       "path": "/usr/bwdpi/rule.trf",
