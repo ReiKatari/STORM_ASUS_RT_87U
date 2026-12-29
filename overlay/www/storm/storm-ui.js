@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.35";
+  var STORM_VERSION = "1.0.36";
   var domObs = null;
   var domObsTargets = [];
   var switchObservers = [];
@@ -205,15 +205,19 @@
   }
 
   var THEMES = [
-    { id: "midnight",  label: "MIDNIGHT" },
-    { id: "night",     label: "NIGHT" },
-    { id: "dark",      label: "DARK" },
-    { id: "day",       label: "DAY" },
-    { id: "fantasy",   label: "FANTASY" },
-    { id: "cyberpunk", label: "CYBERPUNK" },
-    { id: "warhammer", label: "WARHAMMER 40K" },
-    { id: "elemental", label: "ELEMENTAL" },
-    { id: "storm",     label: "STORM" }
+    { id: "day",            label: "STORM DAY",            cssClass: "theme-day",            scheme: "light", bg: "#f8fafd" },
+    { id: "night",          label: "STORM NIGHT",          cssClass: "theme-night",          scheme: "dark",  bg: "#06070a" },
+    { id: "midnight",       label: "STORM MIDNIGHT",       cssClass: "theme-midnight",       scheme: "dark",  bg: "#0a091c" },
+    { id: "dream",          label: "STORM DREAM",          cssClass: "theme-dream",          scheme: "light", bg: "#e4d2fc" },
+    { id: "elements",       label: "STORM ELEMENTS",       cssClass: "theme-elements",       scheme: "light", bg: "#efede4" },
+    { id: "gothic",         label: "STORM GOTHIC",         cssClass: "theme-gothic",         scheme: "dark",  bg: "#100b14" },
+    { id: "energy",         label: "STORM ENERGY",         cssClass: "theme-energy",         scheme: "dark",  bg: "#09121e" },
+    { id: "blade",          label: "STORM BLADE",          cssClass: "theme-blade",          scheme: "dark",  bg: "#0f1216" },
+    { id: "electro",        label: "STORM ELECTRO",        cssClass: "theme-electro",        scheme: "dark",  bg: "#061522" },
+    { id: "fantasy",        label: "STORM FANTASY",        cssClass: "theme-fantasy",        scheme: "dark",  bg: "#130e24" },
+    { id: "cyberpunk_2077", label: "STORM CYBERPUNK 2077", cssClass: "theme-cyberpunk-2077", scheme: "dark",  bg: "#08070c" },
+    { id: "warhammer_40k",  label: "STORM WARHAMMER 40K",  cssClass: "theme-warhammer-40k",  scheme: "dark",  bg: "#0b0908" },
+    { id: "city",           label: "STORM CITY",           cssClass: "theme-city",           scheme: "light", bg: "#b9c3d1" }
   ];
 
   var ACCENTS = [
@@ -232,10 +236,41 @@
     { id: "platinum", hex: "#e2e8f0", label: "Platinum" }
   ];
 
+  var STRUCTURES = [
+    { id: "s1", label: "1. Левый сайдбар",   labelEn: "1. Left Sidebar" },
+    { id: "s2", label: "2. Верхний хидер",   labelEn: "2. Top Header" },
+    { id: "s3", label: "3. Нижний док",      labelEn: "3. Bottom Dock" },
+    { id: "s4", label: "4. Рельс и хидер",   labelEn: "4. Rail + Header" },
+    { id: "s5", label: "5. Плавающий остров",labelEn: "5. Floating Island" }
+  ];
+
+  var ICON_PACKS = [
+    { id: "minimal",      label: "1. Минимал",       labelEn: "1. Minimal" },
+    { id: "studio_3d",    label: "2. Объем 3D",      labelEn: "2. Studio 3D" },
+    { id: "neon_prism",   label: "3. Неон-призма",   labelEn: "3. Neon Prism" },
+    { id: "jewel_craft",  label: "4. Самоцветы",     labelEn: "4. Jewel Craft" },
+    { id: "aurora_glass", label: "5. Аврора-стекло", labelEn: "5. Aurora Glass" }
+  ];
+
+  var LAYOUT_VIEWS = [
+    { id: "flagship",  label: "Флагман 2026", labelEn: "Flagship 2026" },
+    { id: "compact",   label: "Компакт Pro",  labelEn: "Compact Pro" },
+    { id: "minimal",   label: "Гиперминимал", labelEn: "Hyperminimal" },
+    { id: "cybergrid", label: "Киберсетка",   labelEn: "Cybergrid" }
+  ];
+
   var FONTS = [
     "Century Gothic", "Inter Variable", "Plus Jakarta Sans", "Geist Sans",
     "Manrope", "Outfit", "Montserrat", "Rubik", "Orbitron", "JetBrains Mono", "Fira Code"
   ];
+
+  var LEGACY_THEME_MAP = {
+    dark: "night",
+    elemental: "elements",
+    cyberpunk: "cyberpunk_2077",
+    warhammer: "warhammer_40k",
+    storm: "electro"
+  };
 
   var LEGACY_ACCENT_MAP = {
     yellow: "amber",
@@ -244,12 +279,21 @@
     silver: "platinum"
   };
 
+  function getThemeMeta(id) {
+    var k = normalizeThemeId(id);
+    for (var i = 0; i < THEMES.length; i++) {
+      if (THEMES[i].id === k) return THEMES[i];
+    }
+    return THEMES[0];
+  }
+
   function normalizeThemeId(id) {
-    var k = String(id || "").toLowerCase().trim();
+    var k = String(id || "").toLowerCase().trim().replace(/-/g, "_");
+    if (LEGACY_THEME_MAP[k]) k = LEGACY_THEME_MAP[k];
     for (var i = 0; i < THEMES.length; i++) {
       if (THEMES[i].id === k) return k;
     }
-    return "midnight";
+    return "day";
   }
 
   function normalizeAccentId(id) {
@@ -267,6 +311,36 @@
       if (FONTS[i].toLowerCase() === s.toLowerCase()) return FONTS[i];
     }
     return "Century Gothic";
+  }
+
+  function normalizeStructId(id) {
+    var k = String(id || "").toLowerCase().trim();
+    for (var i = 0; i < STRUCTURES.length; i++) {
+      if (STRUCTURES[i].id === k) return k;
+    }
+    return "s1";
+  }
+
+  function normalizeIconPackId(id) {
+    var k = String(id || "").toLowerCase().trim();
+    for (var i = 0; i < ICON_PACKS.length; i++) {
+      if (ICON_PACKS[i].id === k) return k;
+    }
+    return "studio_3d";
+  }
+
+  function normalizeViewId(id) {
+    var k = String(id || "").toLowerCase().trim();
+    for (var i = 0; i < LAYOUT_VIEWS.length; i++) {
+      if (LAYOUT_VIEWS[i].id === k) return k;
+    }
+    return "flagship";
+  }
+
+  function clampUiScale(v) {
+    var n = parseFloat(v);
+    if (isNaN(n)) return 1;
+    return Math.round(Math.max(0.85, Math.min(1.25, n)) * 100) / 100;
   }
 
   function setClass(el, cls, on) {
@@ -287,7 +361,7 @@
 
   // Unique colorful semantic 3D glass SVG icons per menu section (zero duplicates)
   var MENU_ICONS = {
-    "menu_StormCenter":  { bg: "linear-gradient(135deg,#8b5cf6,#06b6d4)", path: "M13 2L4 14h6l-1 8 9-12h-6z" },
+    "menu_StormCenter":  { bg: "linear-gradient(135deg,#8b5cf6,#06b6d4)", c1: "var(--ico-cyan, #22d3ee)", c2: "var(--ico-violet, #c084fc)", path: "M13 2L4 14h6l-1 8 9-12h-6z" },
     "menu_QIS":          { bg: "linear-gradient(135deg,#f59e0b,#ec4899)", path: "M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" },
     "menu_Index":        { bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", path: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 016.9 6H15a11 11 0 00-1.5-5.6A7 7 0 0112 5z" },
     "menu_GuestNetwork": { bg: "linear-gradient(135deg,#10b981,#14b8a6)", path: "M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" },
@@ -302,7 +376,7 @@
     "menu_IPv6":         { bg: "linear-gradient(135deg,#a855f7,#ec4899)", path: "M4 7h4v10H4V7zm6 0h4l2 5-2 5h-4l2-5-2-5zm8 0h2v10h-2V7z" },
     "menu_VPN":          { bg: "linear-gradient(135deg,#14b8a6,#059669)", path: "M12 1L3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4zm0 6a3 3 0 013 3v2h1v5H8v-5h1v-2a3 3 0 013-3z" },
     "menu_Firewall":     { bg: "linear-gradient(135deg,#ef4444,#f97316)", path: "M13.5 2s.5 3-2 5.5S8 12 8 15a4 4 0 008 0c0-2-1-3.5-2-5 0 1.5-.8 2.5-1.5 2.5S11 11.5 11 10c0-2.5 2.5-5 2.5-8z" },
-    "menu_Administration": { bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", path: "M19.4 13a7.7 7.7 0 000-2l2-1.5-2-3.5-2.3.9a7.3 7.3 0 00-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 00-1.7 1L6.6 6l-2 3.5 2 1.5a7.7 7.7 0 000 2l-2 1.5 2 3.5 2.3-.9a7.3 7.3 0 001.7 1L11 21h4l.4-2.9a7.3 7.3 0 001.7-1l2.3.9 2-3.5-2-1.5zM13 15a3 3 0 110-6 3 3 0 010 6z" },
+    "menu_Administration": { bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", path: "M19.4 13a7.7 7.7 0 000-2l2-1.5-2-3.5-2.3.9a7.3 7.3 0 00-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 00-1.7 1L6.6 6l-2 3.5 2 1.5a7.7 7.7 0 000 2l-2 1.5 2 3.5 2.3-.9a7.3 7.3 0 001.7 1L11 21h4l.4-2.9a7.3 7.3 0 001.7-1l2.3.9 2-3.5-2-1.5zM12 15a3 3 0 110-6 3 3 0 010 6z" },
     "menu_Syslog":       { bg: "linear-gradient(135deg,#eab308,#f59e0b)", path: "M4 4h16v16H4V4zm3 4v2h10V8H7zm0 4v2h10v-2H7zm0 4v2h7v-2H7z" },
     "menu_NetTools":     { bg: "linear-gradient(135deg,#06b6d4,#6366f1)", path: "M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.7-3.7a6 6 0 01-7.9 7.9l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 017.9-7.9l-3.7 3.7z" },
     "menu_Tools":        { bg: "linear-gradient(135deg,#10b981,#84cc16)", path: "M7 7h10v10H7V7zm-3 2H2v2h2V9zm0 4H2v2h2v-2zm18-4h-2v2h2V9zm0 4h-2v2h2v-2zM9 2v2h2V2H9zm4 0v2h2V2h-2zM9 20v2h2v-2H9zm4 0v2h2v-2h-2z" }
@@ -696,15 +770,37 @@
     try { localStorage.setItem(key, val); } catch (e) {}
   }
 
-  function syncBodyThemeClass(doc, themeId) {
-    if (!doc || !doc.body || !themeId) return;
-    for (var i = 0; i < THEMES.length; i++) {
-      doc.body.classList.remove("theme-" + THEMES[i].id);
+  function syncMetaThemeTags(doc, themeId) {
+    if (!doc || !doc.head) return;
+    var meta = getThemeMeta(themeId);
+    var csVal = (meta.scheme === "light") ? "only light" : "only dark";
+    var mCs = doc.querySelector('meta[name="color-scheme"]');
+    if (!mCs) {
+      mCs = doc.createElement("meta");
+      mCs.setAttribute("name", "color-scheme");
+      doc.head.appendChild(mCs);
     }
-    doc.body.classList.add("theme-" + themeId);
+    mCs.setAttribute("content", csVal);
+    var mTc = doc.querySelector('meta[name="theme-color"]');
+    if (!mTc) {
+      mTc = doc.createElement("meta");
+      mTc.setAttribute("name", "theme-color");
+      doc.head.appendChild(mTc);
+    }
+    mTc.setAttribute("content", meta.bg);
   }
 
-  function syncChildIframesTheme(themeId, accentId, animMode, fontName) {
+  function syncBodyThemeClass(doc, themeId) {
+    if (!doc || !doc.body || !themeId) return;
+    var meta = getThemeMeta(themeId);
+    for (var i = 0; i < THEMES.length; i++) {
+      doc.body.classList.remove(THEMES[i].cssClass);
+      doc.body.classList.remove("theme-" + THEMES[i].id);
+    }
+    doc.body.classList.add(meta.cssClass);
+  }
+
+  function syncChildIframesTheme(themeId, accentId, animMode, fontName, structId, iconPackId, viewId) {
     try {
       var frames = document.querySelectorAll("iframe");
       for (var i = 0; i < frames.length; i++) {
@@ -715,23 +811,72 @@
             doc.documentElement.setAttribute("data-storm-theme", themeId);
             doc.documentElement.setAttribute("data-theme", themeId);
             syncBodyThemeClass(doc, themeId);
+            syncMetaThemeTags(doc, themeId);
           }
           if (accentId) doc.documentElement.setAttribute("data-storm-accent", accentId);
           if (animMode) doc.documentElement.setAttribute("data-storm-anim", animMode);
           if (fontName) doc.documentElement.setAttribute("data-storm-font", fontName);
+          if (structId) doc.documentElement.setAttribute("data-storm-struct", structId);
+          if (iconPackId) doc.documentElement.setAttribute("data-storm-iconpack", iconPackId);
+          if (viewId) doc.documentElement.setAttribute("data-storm-view", viewId);
           if (doc.body) doc.body.classList.add("storm-in-iframe");
         } catch (ie) {}
       }
     } catch (e) {}
   }
 
-  function applyTheme(themeId, accentId, animMode, fontName) {
+  function applyHyperionPrefs(opts) {
+    var html = document.documentElement;
+    if (!opts) return;
+    if (opts.struct) {
+      var sId = normalizeStructId(opts.struct);
+      html.setAttribute("data-storm-struct", sId);
+      setSaved("storm_ui_struct", sId);
+    }
+    if (opts.iconPack) {
+      var ipId = normalizeIconPackId(opts.iconPack);
+      html.setAttribute("data-storm-iconpack", ipId);
+      setSaved("storm_ui_iconpack", ipId);
+    }
+    if (opts.view) {
+      var vId = normalizeViewId(opts.view);
+      html.setAttribute("data-storm-view", vId);
+      setSaved("storm_ui_view", vId);
+    }
+    if (typeof opts.iconOnly === "boolean") {
+      html.setAttribute("data-icon-only", opts.iconOnly ? "1" : "0");
+      setClass(html, "storm-sidebar-collapsed", opts.iconOnly);
+      setSaved("storm_icon_only", opts.iconOnly ? "1" : "0");
+      setSaved("storm_sidebar_collapsed", opts.iconOnly ? "1" : "0");
+      var sbEl = document.getElementById("mainMenu");
+      if (sbEl) {
+        setClass(sbEl, "icon-only", opts.iconOnly);
+        setClass(sbEl, "collapsed", opts.iconOnly);
+      }
+      var sbBtn = document.getElementById("btnToggleSidebar");
+      if (sbBtn) sbBtn.setAttribute("aria-expanded", opts.iconOnly ? "false" : "true");
+    }
+    if (opts.uiScale !== undefined) {
+      var sc = clampUiScale(opts.uiScale);
+      html.style.setProperty("--storm-ui-scale", String(sc));
+      setSaved("storm_ui_scale", String(sc));
+    }
+    if (opts.userExplicit) {
+      var rev = parseInt(getSaved("storm_appearance_rev", "0"), 10) + 1;
+      setSaved("storm_appearance_rev", String(rev));
+      setSaved("storm_appearance_source", "user_appearance");
+    }
+    syncDrawerActive();
+  }
+
+  function applyTheme(themeId, accentId, animMode, fontName, extraOpts) {
     var html = document.documentElement;
     if (themeId) {
       var safeT = normalizeThemeId(themeId);
       html.setAttribute("data-storm-theme", safeT);
       html.setAttribute("data-theme", safeT);
       syncBodyThemeClass(document, safeT);
+      syncMetaThemeTags(document, safeT);
       setSaved("storm_ui_theme", safeT);
     }
     if (accentId) {
@@ -749,12 +894,16 @@
       html.setAttribute("data-storm-font", safeF);
       setSaved("storm_ui_font", safeF);
     }
+    if (extraOpts) applyHyperionPrefs(extraOpts);
     syncDrawerActive();
     syncChildIframesTheme(
       html.getAttribute("data-storm-theme"),
       html.getAttribute("data-storm-accent"),
       html.getAttribute("data-storm-anim"),
-      html.getAttribute("data-storm-font")
+      html.getAttribute("data-storm-font"),
+      html.getAttribute("data-storm-struct"),
+      html.getAttribute("data-storm-iconpack"),
+      html.getAttribute("data-storm-view")
     );
     if (typeof window.__STORM_REDRAW_TA_CHARTS === "function") {
       try { window.__STORM_REDRAW_TA_CHARTS(); } catch (e) {}
@@ -764,21 +913,31 @@
     }
   }
 
-  // Apply saved theme immediately before first paint to prevent FOUC
+  // Apply saved HYPERION 2026 preferences immediately before first paint (STORM DAY default)
   applyTheme(
-    getSaved("storm_ui_theme", "midnight"),
+    getSaved("storm_ui_theme", "day"),
     getSaved("storm_ui_accent", "violet"),
     getSaved("storm_ui_anim", "full"),
-    getSaved("storm_ui_font", "Century Gothic")
+    getSaved("storm_ui_font", "Century Gothic"),
+    {
+      struct: getSaved("storm_ui_struct", "s1"),
+      iconPack: getSaved("storm_ui_iconpack", "studio_3d"),
+      view: getSaved("storm_ui_view", "flagship"),
+      uiScale: getSaved("storm_ui_scale", "1")
+    }
   );
-  if (getSaved("storm_sidebar_collapsed", "0") === "1") {
-    document.documentElement.classList.add("storm-sidebar-collapsed");
-  }
+  (function () {
+    var savedW = parseInt(getSaved("storm_sidebar_width", "268"), 10);
+    if (!isNaN(savedW) && savedW >= 224 && savedW <= 420) {
+      document.documentElement.style.setProperty("--sidebar-width", savedW + "px");
+    }
+    var col = (getSaved("storm_sidebar_collapsed", "0") === "1") || (getSaved("storm_icon_only", "0") === "1");
+    setClass(document.documentElement, "storm-sidebar-collapsed", col);
+    document.documentElement.setAttribute("data-icon-only", col ? "1" : "0");
+  })();
   try {
     var _docLang = isEnglishUi() ? "en" : "ru";
-    if (!document.documentElement.getAttribute("lang")) {
-      document.documentElement.setAttribute("lang", _docLang);
-    }
+    document.documentElement.setAttribute("lang", _docLang);
   } catch (e) {}
 
   function showToast(msg) {
@@ -787,6 +946,8 @@
       el = document.createElement("div");
       el.id = "storm-toast";
       el.className = "storm-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
       document.body.appendChild(el);
     }
     el.textContent = msg;
@@ -796,9 +957,17 @@
   }
 
   function syncDrawerActive() {
-    var curT = document.documentElement.getAttribute("data-storm-theme") || "midnight";
-    var curA = document.documentElement.getAttribute("data-storm-accent") || "violet";
-    var curM = document.documentElement.getAttribute("data-storm-anim") || getSaved("storm_ui_anim", "full");
+    var html = document.documentElement;
+    var curT = html.getAttribute("data-storm-theme") || "day";
+    var curA = html.getAttribute("data-storm-accent") || "violet";
+    var curM = html.getAttribute("data-storm-anim") || "full";
+    var curF = html.getAttribute("data-storm-font") || "Century Gothic";
+    var curS = html.getAttribute("data-storm-struct") || "s1";
+    var curI = html.getAttribute("data-storm-iconpack") || "studio_3d";
+    var curV = html.getAttribute("data-storm-view") || "flagship";
+    var curIO = (html.getAttribute("data-icon-only") === "1") || html.classList.contains("storm-sidebar-collapsed");
+    var curSc = html.style.getPropertyValue("--storm-ui-scale") || getSaved("storm_ui_scale", "1");
+
     var chips = document.querySelectorAll(".storm-theme-chip");
     for (var i = 0; i < chips.length; i++) {
       var tActive = chips[i].getAttribute("data-theme") === curT;
@@ -817,6 +986,30 @@
       setClass(animBtns[k], "active", mActive);
       animBtns[k].setAttribute("aria-pressed", mActive ? "true" : "false");
     }
+    var stBtns = document.querySelectorAll(".storm-struct-chip");
+    for (var s = 0; s < stBtns.length; s++) {
+      var sActive = stBtns[s].getAttribute("data-struct") === curS;
+      setClass(stBtns[s], "active", sActive);
+      stBtns[s].setAttribute("aria-pressed", sActive ? "true" : "false");
+    }
+    var ipBtns = document.querySelectorAll(".storm-iconpack-chip");
+    for (var p = 0; p < ipBtns.length; p++) {
+      var pActive = ipBtns[p].getAttribute("data-iconpack") === curI;
+      setClass(ipBtns[p], "active", pActive);
+      ipBtns[p].setAttribute("aria-pressed", pActive ? "true" : "false");
+    }
+    var vBtns = document.querySelectorAll(".storm-view-chip");
+    for (var v = 0; v < vBtns.length; v++) {
+      var vActive = vBtns[v].getAttribute("data-view") === curV;
+      setClass(vBtns[v], "active", vActive);
+      vBtns[v].setAttribute("aria-pressed", vActive ? "true" : "false");
+    }
+    var fontSel = document.getElementById("storm-drawer-font");
+    if (fontSel && fontSel.value !== curF) fontSel.value = curF;
+    var ioChk = document.getElementById("storm-drawer-icononly");
+    if (ioChk) ioChk.checked = curIO;
+    var scLbl = document.getElementById("storm-drawer-scale-val");
+    if (scLbl) scLbl.textContent = Math.round(clampUiScale(curSc) * 100) + "%";
   }
 
   function setDrawerOpen(open) {
@@ -829,29 +1022,65 @@
 
   function buildThemeDrawer() {
     if (IN_IFRAME || document.getElementById("storm-theme-drawer")) return;
+    var en = isEnglishUi();
     var box = document.createElement("div");
     box.id = "storm-theme-drawer";
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "Оформление STORM");
+    box.setAttribute("aria-label", en ? "STORM HYPERION 2026 Appearance" : "Оформление STORM HYPERION 2026");
 
-    var html = '<div class="storm-drawer-title"><span>Оформление STORM</span>' +
-      '<button type="button" id="storm-drawer-close" aria-label="Закрыть панель тем" style="background:none;border:none;color:var(--storm-text-muted);font-size:18px;cursor:pointer;">&times;</button></div>' +
-      '<div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">9 тем оформления</div>' +
+    var html =
+      '<div class="storm-drawer-title">' +
+        '<span>' + (en ? 'STORM HYPERION 2026 Appearance' : 'Оформление STORM HYPERION 2026') + '</span>' +
+        '<button type="button" id="storm-drawer-close" aria-label="' + (en ? 'Close appearance panel' : 'Закрыть панель оформления') + '" style="background:none;border:none;color:var(--t-fg);font-size:18px;cursor:pointer;">&times;</button>' +
+      '</div>' +
+      '<div class="storm-drawer-sec">' + (en ? '13 STORM Themes' : '13 тем оформления STORM') + '</div>' +
       '<div class="storm-theme-grid">';
     THEMES.forEach(function (t) {
-      html += '<button type="button" class="storm-theme-chip" data-theme="' + t.id + '" aria-label="Тема ' + escHtml(t.label) + '" aria-pressed="false">' + escHtml(t.label) + '</button>';
+      html += '<button type="button" class="storm-theme-chip" data-theme="' + t.id + '" aria-label="' + escHtml(t.label) + '" aria-pressed="false">' + escHtml(t.label) + '</button>';
     });
-    html += '</div><div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">13 акцентов</div><div class="storm-gem-strip storm-gem-grid">';
+    html += '</div><div class="storm-drawer-sec">' + (en ? '13 Canonical Accents' : '13 акцентов') + '</div><div class="storm-gem-strip storm-gem-grid">';
     ACCENTS.forEach(function (a) {
-      html += '<button type="button" class="storm-gem" data-accent="' + a.id + '" title="' + escHtml(a.label) + '" aria-label="Акцент ' + escHtml(a.label) + '" aria-pressed="false" style="background:' + a.hex + ';"></button>';
+      html += '<button type="button" class="storm-gem" data-accent="' + a.id + '" title="' + escHtml(a.label) + '" aria-label="' + escHtml(a.label) + '" aria-pressed="false" style="background:' + a.hex + ';"></button>';
     });
-    html += '</div><div style="font-size:10.5px;font-weight:700;color:var(--storm-text-muted);margin-bottom:6px;text-transform:uppercase;">Анимации</div>' +
-      '<div class="storm-anim-row">' +
-      '<button type="button" class="storm-anim-chip" data-anim="full" aria-pressed="false">Полные</button>' +
-      '<button type="button" class="storm-anim-chip" data-anim="minimal" aria-pressed="false">Минимум</button>' +
-      '</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">' +
-      '<a href="/STORM_Center.asp" class="storm-pill">Открыть Центр STORM</a>' +
-      '<span style="font-size:10.5px;color:var(--storm-text-dim);font-family:var(--storm-mono);">' + STORM_VERSION + '</span></div>';
+    html += '</div><div class="storm-drawer-sec">' + (en ? '5 Navigation Structures (Alt+1..5)' : '5 структур навигации (Alt+1..5)') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+    STRUCTURES.forEach(function (st) {
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-struct-chip" data-struct="' + st.id + '" aria-pressed="false">' + escHtml(en ? st.labelEn : st.label) + '</button>';
+    });
+    html += '</div>' +
+      '<label class="hyp-switch-card" style="margin-top:8px;">' +
+        '<span class="hyp-switch-copy"><span class="hyp-switch-title">' + (en ? 'Icons-only navigation' : 'Только иконки навигации') + '</span>' +
+        '<span class="hyp-switch-desc">' + (en ? 'Compact sidebar mode (Ctrl+B)' : 'Компактная боковая панель (Ctrl+B)') + '</span></span>' +
+        '<input type="checkbox" class="hv-switch-input" id="storm-drawer-icononly">' +
+      '</label>' +
+      '<div class="storm-drawer-sec">' + (en ? '5 Icon Packs' : '5 наборов иконок') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+    ICON_PACKS.forEach(function (ip) {
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false">' + escHtml(en ? ip.labelEn : ip.label) + '</button>';
+    });
+    html += '</div><div class="storm-drawer-sec">' + (en ? '4 Layout Views' : '4 вида интерфейса') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+    LAYOUT_VIEWS.forEach(function (vw) {
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-view-chip" data-view="' + vw.id + '" aria-pressed="false">' + escHtml(en ? vw.labelEn : vw.label) + '</button>';
+    });
+    html += '</div><div class="storm-drawer-sec">' + (en ? 'Font & Interface Scale' : 'Шрифт и масштаб интерфейса') + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
+        '<label for="storm-drawer-font" class="storm-sr-only">Шрифт</label>' +
+        '<select id="storm-drawer-font" style="flex:1 1 auto;">';
+    FONTS.forEach(function (fn) {
+      html += '<option value="' + escHtml(fn) + '">' + escHtml(fn) + '</option>';
+    });
+    html += '</select>' +
+        '<button type="button" class="hv-btn" id="storm-scale-dec" title="Уменьшить масштаб (Ctrl+-)">-</button>' +
+        '<span id="storm-drawer-scale-val" style="font-size:11.5px;font-weight:700;min-width:38px;text-align:center;">100%</span>' +
+        '<button type="button" class="hv-btn" id="storm-scale-inc" title="Увеличить масштаб (Ctrl++)">+</button>' +
+      '</div>' +
+      '<div class="storm-drawer-sec">' + (en ? 'Animations' : 'Анимации') + '</div>' +
+      '<div class="hyp-option-grid hyp-option-grid-2">' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="full" aria-pressed="false">' + (en ? 'Full' : 'Полные') + '</button>' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="minimal" aria-pressed="false">' + (en ? 'Minimal' : 'Минимум') + '</button>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--t-border);">' +
+        '<a href="/STORM_Center.asp" class="storm-pill">' + (en ? 'STORM Center' : 'Центр STORM') + '</a>' +
+        '<span style="font-size:11px;font-weight:700;color:var(--t-fg);">HYPERION 2026 | ' + STORM_VERSION + '</span>' +
+      '</div>';
 
     box.innerHTML = html;
     document.body.appendChild(box);
@@ -859,34 +1088,62 @@
     document.getElementById("storm-drawer-close").addEventListener("click", function () {
       setDrawerOpen(false);
     });
+    document.getElementById("storm-drawer-font").addEventListener("change", function () {
+      applyTheme(null, null, null, this.value, { userExplicit: true });
+      showToast((en ? "Font: " : "Шрифт: ") + this.value);
+    });
+    document.getElementById("storm-drawer-icononly").addEventListener("change", function () {
+      applyHyperionPrefs({ iconOnly: !!this.checked, userExplicit: true });
+    });
+    document.getElementById("storm-scale-dec").addEventListener("click", function () {
+      var cur = clampUiScale(getSaved("storm_ui_scale", "1"));
+      applyHyperionPrefs({ uiScale: cur - 0.05, userExplicit: true });
+    });
+    document.getElementById("storm-scale-inc").addEventListener("click", function () {
+      var cur = clampUiScale(getSaved("storm_ui_scale", "1"));
+      applyHyperionPrefs({ uiScale: cur + 0.05, userExplicit: true });
+    });
 
     box.addEventListener("click", function (ev) {
       var tBtn = closestEl(ev.target, ".storm-theme-chip");
       if (tBtn) {
-        applyTheme(tBtn.getAttribute("data-theme"), null, null);
-        showToast("Тема: " + tBtn.textContent);
+        applyTheme(tBtn.getAttribute("data-theme"), null, null, null, { userExplicit: true });
+        showToast((en ? "Theme: " : "Тема: ") + tBtn.textContent);
         return;
       }
       var gBtn = closestEl(ev.target, ".storm-gem");
       if (gBtn) {
         var aid = gBtn.getAttribute("data-accent");
-        applyTheme(null, aid, null);
-        showToast("Акцент: " + (gBtn.title || aid));
+        applyTheme(null, aid, null, null, { userExplicit: true });
+        showToast((en ? "Accent: " : "Акцент: ") + (gBtn.title || aid));
+        return;
+      }
+      var sBtn = closestEl(ev.target, ".storm-struct-chip");
+      if (sBtn) {
+        applyHyperionPrefs({ struct: sBtn.getAttribute("data-struct"), userExplicit: true });
+        showToast((en ? "Structure: " : "Структура: ") + sBtn.textContent);
+        return;
+      }
+      var ipBtn = closestEl(ev.target, ".storm-iconpack-chip");
+      if (ipBtn) {
+        applyHyperionPrefs({ iconPack: ipBtn.getAttribute("data-iconpack"), userExplicit: true });
+        showToast((en ? "Icons: " : "Иконки: ") + ipBtn.textContent);
+        return;
+      }
+      var vwBtn = closestEl(ev.target, ".storm-view-chip");
+      if (vwBtn) {
+        applyHyperionPrefs({ view: vwBtn.getAttribute("data-view"), userExplicit: true });
+        showToast((en ? "View: " : "Вид: ") + vwBtn.textContent);
         return;
       }
       var mBtn = closestEl(ev.target, ".storm-anim-chip");
       if (mBtn) {
         var mid = mBtn.getAttribute("data-anim");
-        applyTheme(null, null, mid);
-        showToast("Анимации: " + (mid === "minimal" ? "минимум" : "полные"));
+        applyTheme(null, null, mid, null, { userExplicit: true });
+        showToast((en ? "Animations: " : "Анимации: ") + (mid === "minimal" ? (en ? "minimal" : "минимум") : (en ? "full" : "полные")));
       }
     });
 
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && box.classList.contains("open")) {
-        setDrawerOpen(false);
-      }
-    });
     document.addEventListener("click", function (ev) {
       if (!box.classList.contains("open")) return;
       if (box.contains(ev.target)) return;
@@ -896,6 +1153,342 @@
     syncDrawerActive();
   }
 
+  /* Law 77: Command Palette (Ctrl+K), Hotkeys Map (F1/?), F11 Fullscreen Toggle/Restore & LIFO Esc */
+  var fsPrevState = null;
+
+  function toggleStormFullscreen(forceExit) {
+    var html = document.documentElement;
+    var active = (html.getAttribute("data-storm-fullscreen") === "1") || !!document.fullscreenElement;
+    if (forceExit && !active) return false;
+    if (!active && !forceExit) {
+      fsPrevState = {
+        scrollY: window.scrollY || 0,
+        collapsed: html.classList.contains("storm-sidebar-collapsed"),
+        struct: html.getAttribute("data-storm-struct") || "s1"
+      };
+      html.setAttribute("data-storm-fullscreen", "1");
+      if (document.body) document.body.classList.add("storm-fullscreen");
+      try {
+        if (html.requestFullscreen && !document.fullscreenElement) {
+          var p = html.requestFullscreen();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        }
+      } catch (e) {}
+      showToast(isEnglishUi() ? "Fullscreen mode enabled (F11 to restore)" : "Полноэкранный режим включен (F11 для возврата)");
+      return true;
+    } else {
+      html.setAttribute("data-storm-fullscreen", "0");
+      if (document.body) document.body.classList.remove("storm-fullscreen");
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          var pe = document.exitFullscreen();
+          if (pe && typeof pe.catch === "function") pe.catch(function () {});
+        }
+      } catch (e) {}
+      if (fsPrevState) {
+        try { window.scrollTo(0, fsPrevState.scrollY || 0); } catch (e) {}
+      }
+      showToast(isEnglishUi() ? "Restored window layout" : "Исходный вид окна восстановлен");
+      return false;
+    }
+  }
+
+  function isTypingTarget(el) {
+    if (!el) return false;
+    var tag = (el.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  function buildCommandPalette() {
+    if (IN_IFRAME || document.getElementById("storm-cmd-palette")) return;
+    var en = isEnglishUi();
+    var wrap = document.createElement("div");
+    wrap.id = "storm-cmd-palette";
+    wrap.className = "storm-modal-backdrop";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", en ? "Quick Command Search" : "Быстрый поиск команд");
+    wrap.innerHTML =
+      '<div class="storm-modal-card">' +
+        '<div class="storm-modal-hdr">' +
+          '<span class="storm-modal-title">' + (en ? 'Command Palette (Ctrl+K)' : 'Палитра команд (Ctrl+K)') + '</span>' +
+          '<button type="button" class="hv-btn" id="storm-cmd-close">Esc</button>' +
+        '</div>' +
+        '<input type="text" id="storm-cmd-input" class="storm-cmd-input" placeholder="' + (en ? 'Search tabs, themes, actions...' : 'Поиск вкладок, тем, разделов и команд...') + '">' +
+        '<div id="storm-cmd-list" class="storm-cmd-list"></div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    var items = [
+      { label: en ? "Tab: Overview & Overclock" : "Вкладка: Обзор и Разгон", kbd: "Ctrl+1", run: function () { if (window.switchStormTab) window.switchStormTab("overview"); else window.location.href = "/STORM_Center.asp#overview"; } },
+      { label: en ? "Tab: VPN & AdBlock" : "Вкладка: VPN и AdBlock", kbd: "Ctrl+2", run: function () { if (window.switchStormTab) window.switchStormTab("vpn_adblock"); else window.location.href = "/STORM_Center.asp#vpn_adblock"; } },
+      { label: en ? "Tab: Gaming & Speedtest" : "Вкладка: Игры и Скорость", kbd: "Ctrl+3", run: function () { if (window.switchStormTab) window.switchStormTab("game_speed"); else window.location.href = "/STORM_Center.asp#game_speed"; } },
+      { label: en ? "Tab: Network, IoT & LED" : "Вкладка: Сеть, IoT и LED", kbd: "Ctrl+4", run: function () { if (window.switchStormTab) window.switchStormTab("iot_led"); else window.location.href = "/STORM_Center.asp#iot_led"; } },
+      { label: en ? "Tab: Diagnostics & System" : "Вкладка: Диагностика и Система", kbd: "Ctrl+5", run: function () { if (window.switchStormTab) window.switchStormTab("diagnostics"); else window.location.href = "/STORM_Center.asp#diagnostics"; } },
+      { label: en ? "Appearance & Themes (13 themes)" : "Оформление и 13 тем HYPERION 2026", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } },
+      { label: en ? "Toggle Sidebar" : "Свернуть или развернуть сайдбар", kbd: "Ctrl+B", run: function () { toggleSidebarRoundtrip(); } },
+      { label: en ? "Toggle Fullscreen" : "Полный экран / возврат", kbd: "F11", run: function () { toggleStormFullscreen(false); } },
+      { label: en ? "Keyboard Shortcuts Map" : "Карта горячих клавиш", kbd: "F1", run: function () { setHotkeysModalOpen(true); } },
+      { label: en ? "Network Map" : "Карта сети маршрутизатора", kbd: "", run: function () { window.location.href = "/index.asp"; } },
+      { label: en ? "Traffic Analyzer" : "Анализатор трафика", kbd: "", run: function () { window.location.href = "/TrafficAnalyzer_Statistic.asp"; } },
+      { label: en ? "Wireless Settings" : "Настройки Wi-Fi 2.4 и 5 ГГц", kbd: "", run: function () { window.location.href = "/Advanced_Wireless_Content.asp"; } }
+    ];
+
+    function renderList(q) {
+      var list = document.getElementById("storm-cmd-list");
+      var ql = String(q || "").toLowerCase().trim();
+      var html = "";
+      var filtered = items.filter(function (it) { return !ql || it.label.toLowerCase().indexOf(ql) !== -1; });
+      filtered.forEach(function (it, idx) {
+        html += '<button type="button" class="storm-cmd-item' + (idx === 0 ? " active" : "") + '" data-cmd-idx="' + idx + '">' +
+          '<span>' + escHtml(it.label) + '</span>' +
+          (it.kbd ? '<span class="storm-kbd">' + escHtml(it.kbd) + '</span>' : '') +
+        '</button>';
+      });
+      list.innerHTML = html || '<div style="padding:10px;text-align:center;opacity:0.75;">' + (en ? 'No matching commands' : 'Совпадений не найдено') + '</div>';
+      list._filtered = filtered;
+    }
+
+    var inp = document.getElementById("storm-cmd-input");
+    inp.addEventListener("input", function () { renderList(inp.value); });
+    inp.addEventListener("keydown", function (ev) {
+      var list = document.getElementById("storm-cmd-list");
+      var arr = list._filtered || [];
+      if (ev.key === "Enter" && arr.length) {
+        ev.preventDefault();
+        setCmdPaletteOpen(false);
+        arr[0].run();
+      }
+    });
+    document.getElementById("storm-cmd-list").addEventListener("click", function (ev) {
+      var b = closestEl(ev.target, ".storm-cmd-item");
+      if (!b) return;
+      var idx = parseInt(b.getAttribute("data-cmd-idx"), 10);
+      var list = document.getElementById("storm-cmd-list");
+      if (list._filtered && list._filtered[idx]) {
+        setCmdPaletteOpen(false);
+        list._filtered[idx].run();
+      }
+    });
+    document.getElementById("storm-cmd-close").addEventListener("click", function () { setCmdPaletteOpen(false); });
+    wrap.addEventListener("click", function (ev) { if (ev.target === wrap) setCmdPaletteOpen(false); });
+    renderList("");
+  }
+
+  function setCmdPaletteOpen(open) {
+    buildCommandPalette();
+    var m = document.getElementById("storm-cmd-palette");
+    if (!m) return;
+    setClass(m, "open", !!open);
+    if (open) {
+      var inp = document.getElementById("storm-cmd-input");
+      if (inp) { inp.value = ""; inp.dispatchEvent(new Event("input")); setTimeout(function () { inp.focus(); }, 20); }
+    }
+  }
+
+  function buildHotkeysModal() {
+    if (IN_IFRAME || document.getElementById("storm-hotkeys-modal")) return;
+    var en = isEnglishUi();
+    var wrap = document.createElement("div");
+    wrap.id = "storm-hotkeys-modal";
+    wrap.className = "storm-modal-backdrop";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", en ? "Keyboard Shortcuts" : "Карта горячих клавиш STORM");
+    var rows = [
+      ["F11", en ? "Toggle fullscreen / restore layout" : "Полный экран / восстановление вида"],
+      ["Escape", en ? "Close topmost dialog or exit fullscreen" : "Закрыть верхнее окно или выйти из полного экрана"],
+      ["Ctrl + K", en ? "Open Command Palette" : "Открыть палитру команд"],
+      ["Ctrl + F", en ? "Quick search focus" : "Быстрый фокус поиска"],
+      ["Ctrl + ,", en ? "Open Appearance & Themes Studio" : "Открыть панель оформления и тем"],
+      ["Ctrl + B", en ? "Collapse or expand sidebar" : "Свернуть или развернуть сайдбар"],
+      ["F1 / ?", en ? "Show this Hotkey Map" : "Показать карту горячих клавиш"],
+      ["Ctrl + S", en ? "Save STORM Center changes" : "Сохранить изменения Центра STORM"],
+      ["Ctrl + + / - / 0", en ? "Adjust or reset UI scale" : "Увеличить / уменьшить / сбросить масштаб"],
+      ["Ctrl + 1..5", en ? "Switch STORM Center tabs" : "Переключить вкладки Центра STORM"],
+      ["Alt + 1..5", en ? "Switch 5 navigation structures" : "Переключить 5 структур навигации"]
+    ];
+    var rHtml = rows.map(function (r) {
+      return '<div class="storm-hk-row"><span>' + escHtml(r[1]) + '</span><span class="storm-kbd">' + escHtml(r[0]) + '</span></div>';
+    }).join("");
+    wrap.innerHTML =
+      '<div class="storm-modal-card">' +
+        '<div class="storm-modal-hdr">' +
+          '<span class="storm-modal-title">' + (en ? 'Keyboard Shortcuts (Law 77)' : 'Горячие клавиши STORM (Закон 77)') + '</span>' +
+          '<button type="button" class="hv-btn" id="storm-hk-close">Esc</button>' +
+        '</div>' +
+        rHtml +
+      '</div>';
+    document.body.appendChild(wrap);
+    document.getElementById("storm-hk-close").addEventListener("click", function () { setHotkeysModalOpen(false); });
+    wrap.addEventListener("click", function (ev) { if (ev.target === wrap) setHotkeysModalOpen(false); });
+  }
+
+  function setHotkeysModalOpen(open) {
+    buildHotkeysModal();
+    var m = document.getElementById("storm-hotkeys-modal");
+    if (m) setClass(m, "open", !!open);
+  }
+
+  /* DEF-022: Guaranteed Sidebar Toggle Expand <-> Collapse Round-Trip (clears BOTH collapsed & icon-only on expand) */
+  function toggleSidebarRoundtrip() {
+    var html = document.documentElement;
+    if (window.innerWidth <= 640) {
+      var mobOpen = !html.classList.contains("storm-mobile-nav-open");
+      setClass(html, "storm-mobile-nav-open", mobOpen);
+      var mb = document.getElementById("btnToggleSidebar");
+      if (mb) mb.setAttribute("aria-expanded", mobOpen ? "true" : "false");
+      return;
+    }
+    var isNarrow = html.classList.contains("storm-sidebar-collapsed") || html.getAttribute("data-icon-only") === "1";
+    var nextCollapsed = !isNarrow;
+    setClass(html, "storm-sidebar-collapsed", nextCollapsed);
+    html.setAttribute("data-icon-only", nextCollapsed ? "1" : "0");
+    setSaved("storm_sidebar_collapsed", nextCollapsed ? "1" : "0");
+    setSaved("storm_icon_only", nextCollapsed ? "1" : "0");
+    if (!nextCollapsed) {
+      var curW = parseInt(getSaved("storm_sidebar_width", "268"), 10);
+      if (isNaN(curW) || curW < 224 || curW > 420) curW = 268;
+      html.style.setProperty("--sidebar-width", curW + "px");
+    }
+    var sb = document.getElementById("mainMenu");
+    if (sb) {
+      setClass(sb, "collapsed", nextCollapsed);
+      setClass(sb, "icon-only", nextCollapsed);
+    }
+    var btn = document.getElementById("btnToggleSidebar");
+    if (btn) btn.setAttribute("aria-expanded", nextCollapsed ? "false" : "true");
+    syncDrawerActive();
+  }
+
+  /* Law 75: Bounded Resizable Sidebar Splitter (224..420px, dblclick reset to 268px) */
+  function attachSidebarResizer() {
+    var mm = document.getElementById("mainMenu");
+    if (!mm) return;
+    mm.classList.add("sidebar");
+    var col = mm.parentElement;
+    if (col && col.tagName === "TD") col.classList.add("storm-sidebar-col");
+    if (mm.querySelector(".sidebar-resizer")) return;
+    var res = document.createElement("div");
+    res.className = "sidebar-resizer hv-sidebar-resizer";
+    res.setAttribute("data-sidebar-resizer", "1");
+    res.setAttribute("title", "Потяните для изменения ширины (224-420 px), двойной клик - сброс");
+    mm.appendChild(res);
+
+    var dragging = false, startX = 0, startW = 268;
+    res.addEventListener("mousedown", function (ev) {
+      if (document.documentElement.classList.contains("storm-sidebar-collapsed")) return;
+      dragging = true;
+      startX = ev.clientX;
+      startW = mm.getBoundingClientRect().width || 268;
+      res.classList.add("dragging");
+      ev.preventDefault();
+    });
+    window.addEventListener("mousemove", function (ev) {
+      if (!dragging) return;
+      var rtl = (document.documentElement.dir === "rtl");
+      var delta = rtl ? (startX - ev.clientX) : (ev.clientX - startX);
+      var nw = Math.max(224, Math.min(420, Math.round(startW + delta)));
+      document.documentElement.style.setProperty("--sidebar-width", nw + "px");
+      setSaved("storm_sidebar_width", String(nw));
+    });
+    window.addEventListener("mouseup", function () {
+      if (!dragging) return;
+      dragging = false;
+      res.classList.remove("dragging");
+    });
+    res.addEventListener("dblclick", function () {
+      document.documentElement.style.setProperty("--sidebar-width", "268px");
+      setSaved("storm_sidebar_width", "268");
+      showToast(isEnglishUi() ? "Sidebar width reset (268px)" : "Ширина сайдбара сброшена (268 px)");
+    });
+  }
+
+  function initGlobalHotkeys() {
+    if (IN_IFRAME || window.__STORM_HOTKEYS_BOUND) return;
+    window.__STORM_HOTKEYS_BOUND = true;
+    document.addEventListener("keydown", function (ev) {
+      var code = ev.code || "";
+      var key = ev.key || "";
+      var typing = isTypingTarget(ev.target);
+
+      if (key === "F11" || code === "F11") {
+        ev.preventDefault();
+        toggleStormFullscreen(false);
+        return;
+      }
+      if (key === "Escape" || code === "Escape") {
+        var hk = document.getElementById("storm-hotkeys-modal");
+        if (hk && hk.classList.contains("open")) { setHotkeysModalOpen(false); return; }
+        var cp = document.getElementById("storm-cmd-palette");
+        if (cp && cp.classList.contains("open")) { setCmdPaletteOpen(false); return; }
+        var dr = document.getElementById("storm-theme-drawer");
+        if (dr && dr.classList.contains("open")) { setDrawerOpen(false); return; }
+        if (document.documentElement.classList.contains("storm-mobile-nav-open")) {
+          document.documentElement.classList.remove("storm-mobile-nav-open");
+          return;
+        }
+        if (document.documentElement.getAttribute("data-storm-fullscreen") === "1" || document.fullscreenElement) {
+          toggleStormFullscreen(true);
+        }
+        return;
+      }
+      if (key === "F1" || code === "F1") {
+        ev.preventDefault();
+        var hkM = document.getElementById("storm-hotkeys-modal");
+        setHotkeysModalOpen(!(hkM && hkM.classList.contains("open")));
+        return;
+      }
+      if (!typing && key === "?" && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        ev.preventDefault();
+        setHotkeysModalOpen(true);
+        return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        if (code === "KeyK") { ev.preventDefault(); setCmdPaletteOpen(true); return; }
+        if (code === "KeyF" && !typing) { ev.preventDefault(); setCmdPaletteOpen(true); return; }
+        if (code === "Comma") { ev.preventDefault(); var d = document.getElementById("storm-theme-drawer"); setDrawerOpen(!(d && d.classList.contains("open"))); return; }
+        if (code === "KeyB" && !typing) { ev.preventDefault(); toggleSidebarRoundtrip(); return; }
+        if (code === "KeyS") {
+          if (typeof window.saveStormSettings === "function") {
+            ev.preventDefault();
+            window.saveStormSettings(false, false);
+          }
+          return;
+        }
+        if (code === "Equal" || code === "NumpadAdd") {
+          ev.preventDefault();
+          applyHyperionPrefs({ uiScale: clampUiScale(getSaved("storm_ui_scale", "1")) + 0.05, userExplicit: true });
+          return;
+        }
+        if (code === "Minus" || code === "NumpadSubtract") {
+          ev.preventDefault();
+          applyHyperionPrefs({ uiScale: clampUiScale(getSaved("storm_ui_scale", "1")) - 0.05, userExplicit: true });
+          return;
+        }
+        if (code === "Digit0" || code === "Numpad0") {
+          ev.preventDefault();
+          applyHyperionPrefs({ uiScale: 1, userExplicit: true });
+          return;
+        }
+        if (!typing && /^Digit[1-5]$/.test(code) && typeof window.switchStormTab === "function") {
+          ev.preventDefault();
+          var tabMap = ["overview", "vpn_adblock", "game_speed", "iot_led", "diagnostics"];
+          window.switchStormTab(tabMap[parseInt(code.slice(5), 10) - 1]);
+          return;
+        }
+      }
+      if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !typing && /^Digit[1-5]$/.test(code)) {
+        ev.preventDefault();
+        var sIdx = code.slice(5);
+        applyHyperionPrefs({ struct: "s" + sIdx, userExplicit: true });
+        showToast((isEnglishUi() ? "Structure s" : "Структура s") + sIdx);
+      }
+    });
+  }
+
   function injectTopBar() {
     if (IN_IFRAME) return;
     if (document.getElementById("storm-topbar")) return;
@@ -903,29 +1496,43 @@
       injectFloatingThemeBtn();
       return;
     }
+    var onStormCenter = /STORM_Center\.asp/i.test(window.location.pathname);
+    var en = isEnglishUi();
     var bar = document.createElement("div");
     bar.id = "storm-topbar";
+
+    /* Deduplication: on STORM_Center.asp Overview gauges are the single telemetry source; show concise live pills only on stock router pages */
+    var stockTelemetryHtml = onStormCenter ? "" : (
+      '<a class="storm-pill" href="/STORM_Center.asp" id="sp-cpu" title="Температура процессора Broadcom BCM4709"><span class="storm-dot" id="sd-cpu"></span>Процессор --°C</a>' +
+      '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w24" title="Температура модуля 2.4 ГГц"><span class="storm-dot" id="sd-w24"></span>2.4 ГГц --°C</a>' +
+      '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w5" title="Температура модуля 5 ГГц Quantenna"><span class="storm-dot" id="sd-w5"></span>5 ГГц --°C</a>' +
+      '<a class="storm-pill" href="/Advanced_WANPort_Content.asp" id="sp-wan" title="Состояние Двойного WAN"><span class="storm-dot" id="sd-wan"></span>СЕТЬ</a>'
+    );
+
     bar.innerHTML =
       '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-      '<button type="button" id="btnToggleSidebar" title="Свернуть или развернуть боковое меню" aria-label="Переключить боковую панель" aria-expanded="true">' +
-        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
-      '</button>' +
-      '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="Центр управления STORM ASUS RT-87U">' +
-        '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
-        '<div class="storm-brand-text">' +
-          '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
-          '<span class="storm-brand-sub">ПРОШИВКА ' + STORM_VERSION + '</span>' +
-        '</div>' +
-      '</a></div>' +
+        '<button type="button" id="btnToggleSidebar" title="' + (en ? 'Toggle sidebar (Ctrl+B)' : 'Свернуть или развернуть боковое меню (Ctrl+B)') + '" aria-label="' + (en ? 'Toggle sidebar' : 'Переключить боковую панель') + '" aria-expanded="true">' +
+          '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">' +
+            '<line x1="4" y1="7" x2="20" y2="7" stroke="var(--ico-cyan, #22d3ee)"/>' +
+            '<line x1="4" y1="12" x2="20" y2="12" stroke="var(--ico-violet, #c084fc)"/>' +
+            '<line x1="4" y1="17" x2="20" y2="17" stroke="var(--ico-sky, #38bdf8)"/>' +
+          '</svg>' +
+        '</button>' +
+        '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="STORM ASUS RT-87U">' +
+          '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
+          '<div class="storm-brand-text">' +
+            '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
+            '<span class="storm-brand-sub">HYPERION 2026 | ' + STORM_VERSION + '</span>' +
+          '</div>' +
+        '</a>' +
+      '</div>' +
       '<div class="storm-pills">' +
-        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-cpu" title="Температура процессора Broadcom BCM4709"><span class="storm-dot" id="sd-cpu"></span>ЦП --°C</a>' +
-        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w24" title="Температура модуля 2.4 ГГц"><span class="storm-dot" id="sd-w24"></span>2.4 ГГц --°C</a>' +
-        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-w5" title="Температура модуля 5 ГГц Quantenna"><span class="storm-dot" id="sd-w5"></span>5 ГГц --°C</a>' +
-        '<a class="storm-pill" href="/STORM_Center.asp" id="sp-clk" title="Частота процессора">1200 МГц</a>' +
-        '<a class="storm-pill" href="/Advanced_WANPort_Content.asp" id="sp-wan" title="Состояние Двойного WAN"><span class="storm-dot" id="sd-wan"></span>СЕТЬ</a>' +
-        '<button type="button" class="storm-pill" id="sp-theme-btn" title="Темы и акценты оформления">Темы</button>' +
-        '<button type="button" class="storm-pill" id="sp-reboot-btn" title="Перезагрузить роутер">Перезагрузка</button>' +
-        '<button type="button" class="storm-pill" id="sp-logout-btn" title="Выйти из панели управления">Выход</button>' +
+        stockTelemetryHtml +
+        '<button type="button" class="storm-pill" id="sp-cmd-btn" title="' + (en ? 'Quick Command Palette (Ctrl+K)' : 'Быстрый поиск команд (Ctrl+K)') + '">' + (en ? 'Search' : 'Поиск') + '</button>' +
+        '<button type="button" class="storm-pill" id="sp-hk-btn" title="' + (en ? 'Keyboard Shortcuts (F1)' : 'Горячие клавиши (F1)') + '">' + (en ? 'Hotkeys' : 'Клавиши') + '</button>' +
+        '<button type="button" class="storm-pill" id="sp-theme-btn" title="' + (en ? 'Appearance & 13 Themes (Ctrl+,)' : 'Оформление и 13 тем (Ctrl+,)') + '">' + (en ? 'Appearance' : 'Оформление') + '</button>' +
+        '<button type="button" class="storm-pill" id="sp-reboot-btn" title="' + (en ? 'Reboot router' : 'Перезагрузить роутер') + '">' + (en ? 'Reboot' : 'Перезагрузка') + '</button>' +
+        '<button type="button" class="storm-pill" id="sp-logout-btn" title="' + (en ? 'Sign out' : 'Выйти из панели управления') + '">' + (en ? 'Logout' : 'Выход') + '</button>' +
       '</div>';
 
     document.body.insertBefore(bar, document.body.firstChild);
@@ -933,14 +1540,14 @@
     if (sbBtn) {
       var isCol = document.documentElement.classList.contains("storm-sidebar-collapsed");
       sbBtn.setAttribute("aria-expanded", isCol ? "false" : "true");
-      sbBtn.addEventListener("click", function () {
-        var next = !document.documentElement.classList.contains("storm-sidebar-collapsed");
-        setClass(document.documentElement, "storm-sidebar-collapsed", next);
-        sbBtn.setAttribute("aria-expanded", next ? "false" : "true");
-        setSaved("storm_sidebar_collapsed", next ? "1" : "0");
-      });
+      sbBtn.addEventListener("click", toggleSidebarRoundtrip);
     }
     buildThemeDrawer();
+    initGlobalHotkeys();
+    var cmdBtn = document.getElementById("sp-cmd-btn");
+    if (cmdBtn) cmdBtn.addEventListener("click", function () { setCmdPaletteOpen(true); });
+    var hkBtn = document.getElementById("sp-hk-btn");
+    if (hkBtn) hkBtn.addEventListener("click", function () { setHotkeysModalOpen(true); });
     var themeBtn = document.getElementById("sp-theme-btn");
     themeBtn.setAttribute("aria-expanded", "false");
     themeBtn.setAttribute("aria-controls", "storm-theme-drawer");
@@ -1223,10 +1830,10 @@
       gWrap.style.margin = "0 auto";
       gWrap.innerHTML =
         '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<circle cx="19" cy="18" r="4.5" fill="#ffffff"/>' +
-          '<circle cx="30" cy="19.5" r="3.5" fill="#ffffff" fill-opacity="0.84"/>' +
-          '<path d="M10.5 34c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="#ffffff" stroke-opacity="0.84" stroke-width="2.3" stroke-linecap="round"/>' +
+          '<circle cx="20" cy="18" r="4.5" fill="var(--ico-cyan, #22d3ee)"/>' +
+          '<circle cx="30" cy="19.5" r="3.5" fill="var(--ico-violet, #c084fc)"/>' +
+          '<path d="M11.5 34c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5" stroke="var(--ico-emerald, #34d399)" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="var(--ico-sky, #38bdf8)" stroke-width="2.3" stroke-linecap="round"/>' +
         '</svg>';
       gImg.parentNode.replaceChild(gWrap, gImg);
     }
@@ -1242,11 +1849,11 @@
         ft.innerHTML =
           '<div class="storm-footer-bar">' +
             '<span>STORM ASUS RT-87U</span>' +
-            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span class="storm-footer-sep">|</span>' +
             '<span>Прошивка ' + STORM_VERSION + '</span>' +
-            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span class="storm-footer-sep">|</span>' +
             '<span>STORM OS</span>' +
-            '<span class="storm-footer-sep">&middot;</span>' +
+            '<span class="storm-footer-sep">|</span>' +
             '<span>Драйверы 382.52545</span>' +
           '</div>';
         if (appTbl) {
@@ -1289,6 +1896,7 @@
     localizeLegacyUi();
     var menu = document.getElementById("mainMenu");
     if (!menu) return;
+    attachSidebarResizer();
 
     var hasNativeStorm = !!menu.querySelector(".menu_StormCenter, #STORM_Center_menu, #menu_StormCenter");
     var injected = document.getElementById("storm_center_menu_entry");
@@ -1368,10 +1976,33 @@
     });
   }
 
+  var MENU_ICO_COLORS = {
+    "menu_StormCenter": ["var(--ico-cyan, #22d3ee)", "var(--ico-violet, #c084fc)"],
+    "menu_QIS": ["var(--ico-amber, #fbbf24)", "var(--ico-pink, #f472b6)"],
+    "menu_Index": ["var(--ico-sky, #38bdf8)", "var(--ico-indigo, #818cf8)"],
+    "menu_GuestNetwork": ["var(--ico-emerald, #34d399)", "var(--ico-teal, #2dd4bf)"],
+    "menu_AiProtection": ["var(--ico-sky, #38bdf8)", "var(--ico-cyan, #22d3ee)"],
+    "menu_QoS": ["var(--ico-amber, #fbbf24)", "var(--ico-rose, #fb7185)"],
+    "menu_TrafficAnalyzer": ["var(--ico-pink, #f472b6)", "var(--ico-violet, #c084fc)"],
+    "menu_APP": ["var(--ico-orange, #fb923c)", "var(--ico-amber, #fbbf24)"],
+    "menu_AiCloud": ["var(--ico-sky, #38bdf8)", "var(--ico-indigo, #818cf8)"],
+    "menu_Wireless": ["var(--ico-cyan, #22d3ee)", "var(--ico-emerald, #34d399)"],
+    "menu_LAN": ["var(--ico-indigo, #818cf8)", "var(--ico-sky, #38bdf8)"],
+    "menu_WAN": ["var(--ico-emerald, #34d399)", "var(--ico-sky, #38bdf8)"],
+    "menu_IPv6": ["var(--ico-violet, #c084fc)", "var(--ico-pink, #f472b6)"],
+    "menu_VPN": ["var(--ico-teal, #2dd4bf)", "var(--ico-emerald, #34d399)"],
+    "menu_Firewall": ["var(--ico-rose, #fb7185)", "var(--ico-orange, #fb923c)"],
+    "menu_Administration": ["var(--ico-violet, #c084fc)", "var(--ico-indigo, #818cf8)"],
+    "menu_Syslog": ["var(--ico-amber, #fbbf24)", "var(--ico-orange, #fb923c)"],
+    "menu_NetTools": ["var(--ico-cyan, #22d3ee)", "var(--ico-indigo, #818cf8)"],
+    "menu_Tools": ["var(--ico-emerald, #34d399)", "var(--ico-lime, #a3e635)"]
+  };
+
   function renderIconSvg(key) {
     var spec = MENU_ICONS[key] || MENU_ICONS["menu_StormCenter"];
-    return '<span class="storm-nav-ico" style="background:' + spec.bg + ';">' +
-      '<svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff" aria-hidden="true">' +
+    var cols = MENU_ICO_COLORS[key] || ["var(--ico-cyan, #22d3ee)", "var(--ico-violet, #c084fc)"];
+    return '<span class="storm-nav-ico">' +
+      '<svg viewBox="0 0 24 24" width="14" height="14" style="color:var(--ico-cyan, #22d3ee);" fill="' + cols[0] + '" stroke="' + cols[1] + '" stroke-width="0.6" aria-hidden="true">' +
       '<path d="' + spec.path + '"/></svg></span>';
   }
 
@@ -1406,10 +2037,10 @@
     clients:
       '<div class="storm-nm-medallion storm-nm-clients">' +
         '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<rect x="9" y="12" width="21" height="14" rx="2.5" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="2"/>' +
-          '<path d="M7 29.5h25" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>' +
-          '<rect x="27" y="18" width="12" height="19" rx="2.5" fill="#0f172a" fill-opacity="0.35" stroke="#ffffff" stroke-width="2"/>' +
-          '<circle cx="33" cy="33.5" r="1.4" fill="#ffffff"/>' +
+          '<rect x="9" y="12" width="21" height="14" rx="2.5" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.22" stroke="var(--ico-sky, #38bdf8)" stroke-width="2"/>' +
+          '<path d="M7 29.5h25" stroke="var(--ico-emerald, #34d399)" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<rect x="27" y="18" width="12" height="19" rx="2.5" fill="var(--ico-violet, #c084fc)" fill-opacity="0.28" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2"/>' +
+          '<circle cx="33" cy="33.5" r="1.4" fill="var(--ico-amber, #fbbf24)"/>' +
         '</svg>' +
       '</div>',
     shield:
@@ -1537,7 +2168,7 @@
             pBox.dataset.stormSig = pSig;
             if (pOn) {
               pBox.innerHTML =
-                '<span class="storm-nm-stat ok">В сети · ' + pRtt + ' мс</span>' +
+                '<span class="storm-nm-stat ok">В сети | ' + pRtt + ' мс</span>' +
                 '<div class="storm-nm-ip">' + escHtml(pIp) + '</div>';
             } else {
               pBox.innerHTML = '<span class="storm-nm-stat off">Нет связи</span>';
@@ -1562,7 +2193,7 @@
             sBox.dataset.stormSig = sSig;
             if (sState === "1") {
               sBox.innerHTML =
-                '<span class="storm-nm-stat ok">В сети · ' + sRtt + ' мс</span>' +
+                '<span class="storm-nm-stat ok">В сети | ' + sRtt + ' мс</span>' +
                 '<div class="storm-nm-ip">' + escHtml(sIp) + '</div>';
             } else if (sState === "W") {
               sBox.innerHTML = '<span class="storm-nm-stat warn">Ожидание 4G</span>';
@@ -1793,7 +2424,7 @@
 
   function pollTopTelemetry(force) {
     if (!force && document.hidden) return;
-    if (!document.getElementById("sp-cpu")) return;
+    if (!document.getElementById("sp-cpu") && typeof window.__STORM_ON_TELEMETRY !== "function" && !document.getElementById("NM_table")) return;
     if (topPollXhr) {
       if (!force) return;
       try { topPollXhr.abort(); } catch (e) {}
@@ -1826,7 +2457,7 @@
         var wanEl = document.getElementById("sp-wan");
 
         if (cpuEl && t.cpu_temp !== undefined) {
-          cpuEl.innerHTML = '<span class="' + dotClassForTemp(t.cpu_temp, warn, crit) + '"></span>ЦП ' + Number(t.cpu_temp).toFixed(0) + '°C';
+          cpuEl.innerHTML = '<span class="' + dotClassForTemp(t.cpu_temp, warn, crit) + '"></span>Процессор ' + Number(t.cpu_temp).toFixed(0) + '°C';
         }
         if (w24El && t.wifi24_temp !== undefined) {
           w24El.innerHTML = '<span class="' + dotClassForTemp(t.wifi24_temp, t.w24_warn || 90, t.w24_crit || 96) + '"></span>2.4 ГГц ' + (t.wifi24_temp > 0 ? Number(t.wifi24_temp).toFixed(0) + '°C' : '--');
@@ -1862,7 +2493,7 @@
    * STORM LIMITS 2.0 - Standalone Auth/Password & QIS Wizard Modernizer
    * ========================================================================== */
   function injectFloatingThemeBtn() {
-    if (IN_IFRAME || document.getElementById("storm-float-theme-btn")) return;
+    if (IN_IFRAME || document.getElementById("storm-topbar") || document.getElementById("storm-float-theme-btn")) return;
     buildThemeDrawer();
     var btn = document.createElement("button");
     btn.type = "button";
@@ -1972,14 +2603,14 @@
     var li = document.getElementById("loginImage");
     if (li && !li.getAttribute("data-storm-lp")) {
       li.setAttribute("data-storm-lp", "1");
-      li.style.marginTop = "-168px";
+      li.style.marginTop = "0px";
       li.innerHTML =
         '<div class="storm-qis-login-preview">' +
           '<div class="storm-qis-lp-head">' +
             '<img src="/storm/icon_64.png" alt="STORM">' +
             '<div>' +
               '<div class="storm-qis-lp-title">Вход в панель управления</div>' +
-              '<div class="storm-qis-lp-sub">STORM ASUS RT-87U &middot; ' + STORM_VERSION + '</div>' +
+              '<div class="storm-qis-lp-sub">STORM ASUS RT-87U | ' + STORM_VERSION + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="storm-qis-lp-field">Имя пользователя</div>' +
@@ -2014,7 +2645,7 @@
             '<circle cx="51" cy="69" r="14" stroke="var(--ico-sky, #38bdf8)" stroke-width="2"/>' +
             '<ellipse cx="51" cy="69" rx="7" ry="14" stroke="var(--ico-sky, #38bdf8)" stroke-width="1.5"/>' +
             '<line x1="37" y1="69" x2="65" y2="69" stroke="var(--ico-sky, #38bdf8)" stroke-width="1.5"/>' +
-            '<text x="51" y="99" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="700">ИНТЕРНЕТ</text>' +
+            '<text x="51" y="99" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">ИНТЕРНЕТ</text>' +
             '<path d="M88 75 L154 75" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>' +
             '<circle cx="121" cy="75" r="5" fill="var(--ico-emerald, #34d399)"/>' +
             '<rect x="156" y="34" width="108" height="82" rx="14" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.14" stroke="var(--ico-cyan, #22d3ee)" stroke-width="1.8"/>' +
@@ -2022,13 +2653,13 @@
             '<line x1="198" y1="54" x2="198" y2="36" stroke="var(--ico-sky, #38bdf8)" stroke-width="2.6" stroke-linecap="round"/>' +
             '<line x1="222" y1="54" x2="222" y2="36" stroke="var(--ico-indigo, #818cf8)" stroke-width="2.6" stroke-linecap="round"/>' +
             '<line x1="244" y1="54" x2="244" y2="38" stroke="var(--ico-violet, #c084fc)" stroke-width="2.6" stroke-linecap="round"/>' +
-            '<rect x="170" y="54" width="80" height="24" rx="7" fill="rgba(15,23,42,0.55)" stroke="var(--ico-cyan, #22d3ee)" stroke-width="1.6"/>' +
+            '<rect x="170" y="54" width="80" height="24" rx="7" fill="var(--t-surf2, #15273e)" stroke="var(--ico-cyan, #22d3ee)" stroke-width="1.6"/>' +
             '<circle cx="184" cy="66" r="3" fill="var(--ico-emerald, #34d399)"/>' +
             '<circle cx="195" cy="66" r="3" fill="var(--ico-cyan, #22d3ee)"/>' +
             '<circle cx="206" cy="66" r="3" fill="var(--ico-violet, #c084fc)"/>' +
             '<rect x="224" y="63" width="16" height="6" rx="2" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.7"/>' +
-            '<text x="210" y="96" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="800">STORM RT-87U</text>' +
-            '<text x="210" y="108" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="8.5">ПОРТ WAN &middot; 1 ГБИТ/С</text>' +
+            '<text x="210" y="96" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="800">STORM RT-87U</text>' +
+            '<text x="210" y="108" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="10">ПОРТ WAN | 1 ГБИТ/С</text>' +
           '</svg>' +
           '<div class="storm-qis-net-caption">Подключение к провайдеру (WAN)</div>' +
           '<div class="storm-qis-net-sub">Подключите кабель интернет-провайдера в синий разъем WAN на задней панели роутера.</div>' +
@@ -2060,8 +2691,8 @@
             dayNamesShort: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
             dayNamesMin: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
             firstDay: 1,
-            prevText: "Пред.",
-            nextText: "След.",
+            prevText: "Назад",
+            nextText: "Далее",
             currentText: "Сегодня",
             closeText: "Готово"
           });
@@ -2084,7 +2715,7 @@
       if (document.body) document.body.classList.add("storm-in-iframe");
       window.addEventListener("storage", function () {
         applyTheme(
-          getSaved("storm_ui_theme", "midnight"),
+          getSaved("storm_ui_theme", "day"),
           getSaved("storm_ui_accent", "violet"),
           getSaved("storm_ui_anim", "full")
         );
@@ -2148,17 +2779,29 @@
 
   window.STORM_UI = {
     version: STORM_VERSION,
+    designSystem: "STORM HYPERION 2026",
     themes: THEMES,
+    structures: STRUCTURES,
+    iconPacks: ICON_PACKS,
+    views: LAYOUT_VIEWS,
     fonts: FONTS,
     normalizeThemeId: normalizeThemeId,
     normalizeAccentId: normalizeAccentId,
     normalizeFontName: normalizeFontName,
+    normalizeStructId: normalizeStructId,
+    normalizeIconPackId: normalizeIconPackId,
+    normalizeViewId: normalizeViewId,
     accents: ACCENTS,
     applyTheme: applyTheme,
-    setTheme: function (t) { applyTheme(t, null, null); },
-    setAccent: function (a) { applyTheme(null, a, null); },
-    setAnim: function (m) { applyTheme(null, null, m); },
-    getTheme: function () { return document.documentElement.getAttribute("data-storm-theme") || getSaved("storm_ui_theme", "midnight"); },
+    applyHyperionPrefs: applyHyperionPrefs,
+    toggleSidebar: toggleSidebarRoundtrip,
+    toggleFullscreen: toggleStormFullscreen,
+    openCommandPalette: function () { setCmdPaletteOpen(true); },
+    openHotkeysMap: function () { setHotkeysModalOpen(true); },
+    setTheme: function (t) { applyTheme(t, null, null, null, { userExplicit: true }); },
+    setAccent: function (a) { applyTheme(null, a, null, null, { userExplicit: true }); },
+    setAnim: function (m) { applyTheme(null, null, m, null, { userExplicit: true }); },
+    getTheme: function () { return document.documentElement.getAttribute("data-storm-theme") || getSaved("storm_ui_theme", "day"); },
     getAccent: function () { return document.documentElement.getAttribute("data-storm-accent") || getSaved("storm_ui_accent", "violet"); },
     getAnim: function () { return document.documentElement.getAttribute("data-storm-anim") || getSaved("storm_ui_anim", "full"); },
     openThemeDrawer: function () { setDrawerOpen(true); },

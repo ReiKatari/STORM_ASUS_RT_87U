@@ -12,6 +12,7 @@ PLATFORM = os.path.join(SRC, "release/src-rt-6.x.4708")
 LINUX_DIR = os.path.join(PLATFORM, "linux/linux-2.6.36")
 TARGET_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SRC, "release/src/router/arm-uclibc/target")
 STOCK_BLOBS = "/stock_blobs"
+EXPECTED_TRX_SHA256 = "12c4bf626058fc96955d4c1088a7ef056d12fc3032979ebe117c06d2dfa1811f"
 
 
 def parse_module_symvers(path):
@@ -117,6 +118,10 @@ def main():
         manifest_raw = mf.read()
     manifest_sha256 = hashlib.sha256(manifest_raw).hexdigest()
     manifest = json.loads(manifest_raw.decode("utf-8"))
+    src_trx_sha = str(manifest.get("source_trx_sha256") or "").strip().lower()
+    if src_trx_sha != EXPECTED_TRX_SHA256:
+        print(f"ERROR: manifest.json source_trx_sha256 mismatch: got={src_trx_sha!r} expected={EXPECTED_TRX_SHA256!r}", file=sys.stderr)
+        sys.exit(1)
     manifest_blobs = manifest.get("blobs")
     if not isinstance(manifest_blobs, dict) or not manifest_blobs:
         print("ERROR: manifest.json contains no blobs dictionary", file=sys.stderr)

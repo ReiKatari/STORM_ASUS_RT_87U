@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.35)
+# STORM ASUS RT-87U - Active Thermal Guard & Live Telemetry Daemon (1.0.36)
 # Monitors Broadcom BCM4709 CPU, BCM4360 2.4 GHz radio, and Quantenna QSR1000 5 GHz SoC.
 # Writes live JSON telemetry and cached /tmp/storm_qtn_temp strictly to RAM (/tmp).
 
@@ -427,12 +427,14 @@ while true; do
             fi
             if [ "$CLK_NOW" != "1000,800" ]; then
                 log_msg "EMERGENCY: CPU=${CPU_T}C sustained >= ${EMERG_T}C - reverting clkfreq from ${CLK_NOW} to 1000,800"
+                acquire_lock oc_mgr 20 wait || true
                 nvram set clkfreq="1000,800"
                 CLK_NOW="1000,800"
                 nvram set storm_oc_profile="1000"
                 nvram set storm_oc_boot_pending="0"
                 nvram set storm_oc_rollback_reason="Thermal Guard protective stepdown at ${CPU_T}C"
                 nvram_safe_commit 1
+                release_lock oc_mgr
                 sync 2>/dev/null
                 if [ -x /usr/sbin/storm-alerts ]; then
                     run_timeout 4 /usr/sbin/storm-alerts send thermal "Thermal Guard: EMERGENCY (CPU ${CPU_T}C, 2.4G ${W24_T}C, 5G ${Q5_T}C)" >/dev/null 2>&1

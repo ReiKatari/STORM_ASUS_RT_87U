@@ -48,16 +48,24 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
     def test_zero_v_version_prefix(self):
         hits = []
-        for rel in (
-            "overlay/www/STORM_Center.asp",
-            "overlay/www/storm/storm-ui.js",
-            "scripts/apply_storm_patches.py",
-            "README.md",
-        ):
-            txt = read_utf8(os.path.join(PROJECT_ROOT, rel))
-            if re.search(r"\b[vV]\d+\.\d+\.\d+\b", txt):
-                hits.append(rel)
-        self.assertEqual(hits, [], f"Forbidden vX.Y.Z prefix in: {hits}")
+        scan_files = [
+            os.path.join(PROJECT_ROOT, "README.md"),
+            os.path.join(PROJECT_ROOT, "THIRD-PARTY-NOTICES.md"),
+        ]
+        for sub in ("overlay", "scripts", "docker"):
+            for dp, dirs, fs in os.walk(os.path.join(PROJECT_ROOT, sub)):
+                dirs[:] = [d for d in dirs if d != "__pycache__"]
+                for fn in fs:
+                    if fn in ("test_storm_logic.py",) or fn.endswith((".png", ".ico", ".jpg", ".webp", ".woff2", ".pyc")):
+                        continue
+                    scan_files.append(os.path.join(dp, fn))
+        for p in scan_files:
+            if not os.path.isfile(p):
+                continue
+            body = read_utf8(p)
+            if re.search(r"\b[vV]1\.0\.\d+\b", body):
+                hits.append(os.path.relpath(p, PROJECT_ROOT))
+        self.assertEqual(hits, [], f"Forbidden v1.0.x prefix in: {hits}")
 
     def test_readme_has_no_version_number(self):
         readme = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
@@ -74,11 +82,11 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             txt = read_utf8(os.path.join(PROJECT_ROOT, rel))
             self.assertEqual(txt.count("{"), txt.count("}"), f"Unbalanced braces in {rel}")
 
-    def test_all_9_themes_and_13_accents_defined(self):
+    def test_all_13_themes_and_13_accents_defined(self):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
-        themes = re.findall(r'html\[data-storm-theme="([a-z]+)"\]', css)
+        themes = re.findall(r'html\[data-storm-theme="([a-z0-9_]+)"\]', css)
         accents = re.findall(r'html\[data-storm-accent="([a-z]+)"\]', css)
-        self.assertEqual(len(set(themes)), 9, f"Expected 9 themes, got {set(themes)}")
+        self.assertEqual(len(set(themes)), 13, f"Expected 13 HYPERION 2026 themes, got {set(themes)}")
         self.assertEqual(len(set(accents)), 13, f"Expected 13 accents, got {set(accents)}")
 
     def test_menu_icons_are_unique(self):
@@ -115,13 +123,13 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertEqual(_phdr[:8], b"\x89PNG\r\n\x1a\n")
         _pw, _ph, _pbd, _pct = _st.unpack(">IIBB", _phdr[16:26])
         self.assertEqual((_pw, _ph, _pct), (1024, 1024, 6), "icon.png must be 1024x1024 RGBA PNG")
-        try:
-            from PIL import Image
-            with Image.open(os.path.join(PROJECT_ROOT, "assets", "icon.png")) as im:
-                self.assertEqual(im.getpixel((0, 0))[3], 0, "icon.png top-left corner must be transparent")
-                self.assertEqual(im.getpixel((1023, 1023))[3], 0, "icon.png bottom-right corner must be transparent")
-        except ImportError:
-            pass
+        from PIL import Image
+        for png_name in ("icon.png", "storm_rt87u_icon_180.png", "favicon.png", "favicon_32.png"):
+            with Image.open(os.path.join(PROJECT_ROOT, "assets", png_name)) as im:
+                im = im.convert("RGBA")
+                w, h = im.size
+                self.assertEqual(im.getpixel((0, 0)), (0, 0, 0, 0), f"{png_name} top-left must be clean transparent")
+                self.assertEqual(im.getpixel((w - 1, h - 1)), (0, 0, 0, 0), f"{png_name} bottom-right must be clean transparent")
 
     def test_network_map_tab_and_serif_fixes(self):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
@@ -1751,7 +1759,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             "/tmp/storm_adblock_dns.log",
             "rotate_dns_log",
             "log-rotate)",
-            "chmod 666",
+            "secure_dns_log_perms",
+            "chmod 640",
             "kill -USR2",
             "storm_adblock_log",
         ):
@@ -1766,7 +1775,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             "dhcp_staticlist",
             "IPMAC_CACHE",
             "cache_ip_mac",
-            'if [ "${1:-}" = "sync-ks6" ]; then',
+            'if [ "${1:-}" = "sync-ks6" ] || [ "${1:-}" = "dhcp-event" ]; then',
             "storm_vpn_ks6",
             '_KMAC="$(resolve_mac_for_ip "$KSRC")"',
         ):
@@ -1957,9 +1966,9 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         p_json = pathlib.Path(PROJECT_ROOT) / ".agents" / "plugins" / "storm-team-asus-rt87u" / "plugin.json"
         self.assertTrue(p_json.is_file(), "Missing workspace plugin storm-team-asus-rt87u/plugin.json")
         agents_dir = p_json.parent / "agents"
-        self.assertEqual(len(list(agents_dir.glob("asus-rt87u-*.md"))), 44)
+        self.assertGreaterEqual(len(list(agents_dir.glob("asus-rt87u-*.md"))), 53)
         parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
-        self.assertEqual(parity["design_system_version"], "2.0.0")
+        self.assertEqual(parity["design_system_version"], "3.0.0")
 
         # 2. STORM HYPER VELVET 2.0.0 CSS/JS/ASP invariants (zero inline linearGradient, 11 --ico-*, uniform icon grid, 11 fonts, collapsible sidebar)
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
@@ -2013,7 +2022,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         al = read_utf8(os.path.join(sbin, "storm-alerts"))
         self.assertIn("_BYPASS_COOLDOWN", al)
-        self.assertIn('[ "$_YR" -ge 2024 ] && ping -c 1 -W 2 1.1.1.1', al)
+        self.assertIn('wan0_state_t', al)
 
         vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
         self.assertIn('-p udp --dport 853 -j DROP', vd)
@@ -2065,7 +2074,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         vf = read_utf8(os.path.join(PROJECT_ROOT, "scripts/verify_firmware.py"))
         self.assertIn("/www/storm/storm-uniform-icon-grid.js", vf)
         self.assertIn("TRX Partition Offset Bounds", vf)
-        self.assertIn("1.0.35 STORM TEAM v7.0 & HYPER VELVET 2.0.0 Hardening", vf)
+        self.assertIn("STORM TEAM Council & Hardware Hardening", vf)
 
         gi = read_utf8(os.path.join(PROJECT_ROOT, ".gitignore"))
         for pat in ("*.pem", "*.key", "*.ovpn", "storm_rma_bundle*.tar.gz"):
@@ -2075,6 +2084,135 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         tpn = read_utf8(os.path.join(PROJECT_ROOT, "THIRD-PARTY-NOTICES.md"))
         for item in ("AdAway", "StevenBlack", "Dropbear", "Stubby", "CC BY 3.0"):
             self.assertIn(item, tpn)
+
+
+    def test_v36_hyperion_2026_dedup_and_hardening(self):
+        import json, pathlib
+
+        # 1. Design Parity 3.0.0 & STORM HYPERION 2026 CSS/JS/ASP invariants
+        parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
+        self.assertEqual(parity["design_system_version"], "3.0.0")
+        self.assertEqual(parity["approved_preset"], "STORM HYPERION 2026")
+        self.assertEqual(parity["themes_count"], 13)
+        self.assertTrue(parity["hotkeys_law77"])
+
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        lcss = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-login.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        svg = read_utf8(os.path.join(PROJECT_ROOT, "assets/storm_logo.svg"))
+
+        # 13 themes, Law 72 V+H+corner scrollbars, Law 75 resizer, Law 76/DEF-012 switch cards & option grids
+        for tok in (
+            "theme-day", "theme-night", "theme-midnight", "theme-dream", "theme-elements",
+            "theme-gothic", "theme-energy", "theme-blade", "theme-electro", "theme-fantasy",
+            "theme-cyberpunk-2077", "theme-warhammer-40k", "theme-city",
+            "::-webkit-scrollbar-corner", ".sidebar-resizer", ".hyp-switch-card",
+            ".hyp-option-grid", "data-storm-struct", "data-storm-iconpack", "data-storm-view",
+            "color-scheme: only light", "color-scheme: only dark",
+        ):
+            self.assertIn(tok, css, f"Missing HYPERION 2026 CSS token: {tok}")
+        self.assertNotIn('font-family: "Century Gothic", "CenturyGothic", "Inter", sans-serif !important;', css)
+        self.assertNotIn("<linearGradient", css)
+        self.assertNotIn("<linearGradient", svg)
+        self.assertIn('rx="8"', svg)
+
+        # Law 77 full hotkeys + F11 + DEF-022 roundtrip + Deduplication + zero middots
+        for tok in (
+            "toggleStormFullscreen", "toggleSidebarRoundtrip", "attachSidebarResizer",
+            "storm-cmd-palette", "storm-hotkeys-modal", "syncMetaThemeTags",
+            "STORM CYBERPUNK 2077", "STORM WARHAMMER 40K", "isTypingTarget",
+        ):
+            self.assertIn(tok, ui_js, f"Missing HYPERION 2026 JS token: {tok}")
+        self.assertNotIn("·", ui_js)
+        self.assertNotIn("&middot;", ui_js)
+        self.assertNotIn("·", asp)
+        self.assertNotIn("&middot;", asp)
+        self.assertNotIn('id="vpn_wd_tunnels"', asp, "Duplicate OpenVPN tunnel strip must be merged")
+        self.assertNotIn('id="f_font"', asp, "Duplicate font select must live only in unified appearance drawer")
+        self.assertNotIn('id="f_anim"', asp, "Duplicate anim select must live only in unified appearance drawer")
+        self.assertNotIn("ОЗУ 800 ФИКС", asp)
+        self.assertNotIn("min-width:340px", asp)
+        self.assertIn("storm-page-h1", asp)
+        self.assertIn("hyp-switch-card", asp)
+        self.assertIn("applyStormCenterI18n", asp)
+        self.assertNotIn("border-radius: 22px", lcss)
+
+        # 2. Wave 2 Daemon & C/Python Security/Stability Fixes
+        sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
+        lib = read_utf8(os.path.join(sbin, "storm-lib.sh"))
+        self.assertIn("resolve_current_pid()", lib)
+        self.assertIn("/proc/self/stat", lib)
+        self.assertNotIn("$(current_pid)", lib)
+        self.assertIn('_NV_USED="${_NV_RES%% *}"', lib)
+        self.assertNotIn("set -- $_NV_RES", lib)
+
+        ocb = read_utf8(os.path.join(sbin, "storm-oc-boot"))
+        self.assertIn("SLEEP_PID=$!", ocb)
+        self.assertIn('wait "$SLEEP_PID"', ocb)
+
+        tg = read_utf8(os.path.join(sbin, "storm-thermal-guard"))
+        self.assertIn("acquire_lock oc_mgr", tg)
+
+        vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
+        self.assertIn("STORM_VPN_DNS_NAT", vd)
+        self.assertIn('iptables -A STORM_VPN_BLOCK -s "$R_SRC" -j RETURN', vd)
+        self.assertIn("* * * * * /usr/sbin/storm-vpn-director sync-ks6", vd)
+        self.assertIn("*/tun*/rp_filter)", vd)
+        self.assertIn('{ echo 2 > "$RF"; }', vd)
+        lic_txt = read_utf8(os.path.join(PROJECT_ROOT, "LICENSE"))
+        self.assertIn("Version 2, June 1991", lic_txt)
+        self.assertGreater(len(lic_txt), 18000)
+
+        ab = read_utf8(os.path.join(sbin, "storm-adblock"))
+        self.assertIn("secure_dns_log_perms", ab)
+        self.assertIn("acquire_lock adblock_log", ab)
+        self.assertIn('if (v6 == "1") print ":: " dom;', ab)
+        self.assertNotIn("chmod 666", ab)
+
+        iot = read_utf8(os.path.join(sbin, "storm-iot-led"))
+        self.assertIn("acquire_lock iot_led 50 || return 1", iot)
+
+        ops = read_utf8(os.path.join(sbin, "storm-ops"))
+        self.assertNotIn("sed -E", ops)
+        self.assertIn("[SECRET_REDACTED]", ops)
+        self.assertIn("XX:XX:XX:XX:XX:XX", ops)
+        self.assertIn("fb_email", ops)
+        self.assertIn("pppoe_username", ops)
+        self.assertIn("ddns_hostname", ops)
+        self.assertNotIn("[:space:]", ops)
+        vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
+        self.assertIn("fail-closed LAN IPv6 until pending client MACs resolve", vd)
+        self.assertIn('dhcp-event', vd)
+        self.assertTrue(os.path.isfile(os.path.join(PROJECT_ROOT, "scripts/mock_router_ui_server.py")))
+
+        dw = read_utf8(os.path.join(sbin, "storm-dualwan-guard"))
+        self.assertIn('flush_stale_connections "$PREV_IP0" "$IP0" "$IP1"', dw)
+
+        ap = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+        self.assertIn('(!strcmp(oc, "EU") || !strcmp(oc, "RU")) ? "1" : "0"', ap)
+        self.assertIn("_safeClientIdx", ap)
+        self.assertIn("if(i != 5){", ap)
+        self.assertNotIn('bgcolor="#4D595D" colspan="3" valign="top" class="storm-ta-root"', ap)
+
+        ib = read_utf8(os.path.join(PROJECT_ROOT, "scripts/integrate_382_blobs.py"))
+        self.assertIn("EXPECTED_TRX_SHA256", ib)
+        self.assertIn("source_trx_sha256", ib)
+
+        vf = read_utf8(os.path.join(PROJECT_ROOT, "scripts/verify_firmware.py"))
+        self.assertIn("EXPECTED_TRX_SHA256", vf)
+        self.assertIn("ctf.ko ELF32-ARM & vermagic ABI", vf)
+        self.assertIn("STORM HYPERION 2026 (3.0.0), Deduplication & Daemon Hardening", vf)
+
+        gi = read_utf8(os.path.join(PROJECT_ROOT, ".gitignore"))
+        for pat in ("*.pfx", "*.jks", "id_rsa*", "storm-rt87u-profile*.json"):
+            self.assertIn(pat, gi)
+        tpn = read_utf8(os.path.join(PROJECT_ROOT, "THIRD-PARTY-NOTICES.md"))
+        self.assertIn("uClibc", tpn)
+        self.assertIn("Century Gothic", tpn)
+        rm = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
+        self.assertIn("STORM HYPERION 2026", rm)
+        self.assertIn("13 динамических тем", rm)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

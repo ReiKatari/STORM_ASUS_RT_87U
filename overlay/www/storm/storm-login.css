@@ -1,4 +1,4 @@
-/* STORM ASUS RT-87U - STORM HYPER VELVET 2.0.0 Auth, Password & Standalone Screen Skin */
+/* STORM ASUS RT-87U - STORM HYPERION 2026 (3.0.0) Auth, Password & Standalone Screen Skin */
 /* Harmonized jewel button gradients (>= 4.5:1 WCAG AA contrast with #ffffff across all 13 canonical accents) */
 :root, html[data-storm-accent="violet"] { --storm-btn-bg: linear-gradient(145deg, #7c3aed, #6d28d9); }
 html[data-storm-accent="cyan"]          { --storm-btn-bg: linear-gradient(145deg, #0e7490, #155e75); }
@@ -53,7 +53,7 @@ form[name="form"] {
   backdrop-filter: blur(22px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
   border: 1px solid var(--storm-border-strong) !important;
-  border-radius: 22px !important;
+  border-radius: 8px !important;
   box-shadow:
     inset 0 1px 0 var(--storm-glass-rim),
     0 24px 64px rgba(0, 0, 0, 0.45),
@@ -118,7 +118,7 @@ html[data-storm-theme="day"] #loginTable {
 #loginTable img[src*="icon_titleName"] {
   width: 48px !important;
   height: 48px !important;
-  border-radius: 13px !important;
+  border-radius: 8px !important;
   box-shadow: 0 8px 22px rgba(var(--storm-accent-rgb), 0.42) !important;
 }
 
@@ -161,7 +161,7 @@ html[data-storm-theme="day"] #loginTable {
   background-position: center !important;
   width: 54px !important;
   height: 54px !important;
-  border-radius: 14px;
+  border-radius: 8px;
   box-shadow: 0 8px 24px rgba(var(--storm-accent-rgb), 0.45);
   flex-shrink: 0;
 }
@@ -172,10 +172,7 @@ html[data-storm-theme="day"] #loginTable {
   font-size: 13.5px !important;
   font-weight: 800 !important;
   letter-spacing: 0.9px !important;
-  background: linear-gradient(90deg, var(--storm-accent), var(--storm-accent-2));
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
+  color: var(--t-fg, var(--storm-text)) !important;
   margin: 0 0 20px 0 !important;
   padding: 0 !important;
   font-family: var(--storm-mono) !important;
@@ -207,11 +204,11 @@ html[data-storm-theme="day"] #loginTable {
   display: block !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  height: 44px !important;
+  height: 36px !important;
   padding: 10px 14px !important;
   margin: 0 !important;
   font-size: 13.5px !important;
-  border-radius: 12px !important;
+  border-radius: 6px !important;
   background-color: var(--storm-input-bg) !important;
   color: var(--storm-input-text) !important;
   border: 1px solid var(--storm-border-strong) !important;
@@ -249,7 +246,7 @@ html[data-storm-theme="day"] #error_status_field {
   box-sizing: border-box !important;
   background: var(--storm-surface-elev) !important;
   border: 1px solid var(--storm-border) !important;
-  border-radius: 12px !important;
+  border-radius: 6px !important;
   color: var(--storm-text) !important;
   font-size: 13.5px !important;
   padding: 14px !important;
@@ -261,11 +258,11 @@ html[data-storm-theme="day"] #error_status_field {
   display: block !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  height: 44px !important;
-  line-height: 42px !important;
+  height: 36px !important;
+  line-height: 34px !important;
   margin: 20px 0 0 0 !important;
   padding: 0 18px !important;
-  border-radius: 12px !important;
+  border-radius: 6px !important;
   background: var(--storm-btn-bg, linear-gradient(135deg, #0f766e, #0e7490)) !important;
   background-image: var(--storm-btn-bg, linear-gradient(135deg, #0f766e, #0e7490)) !important;
   color: #ffffff !important;
@@ -355,7 +352,7 @@ body.wrapper input[name="btn_modify"] {
   width: 100% !important;
   min-width: 100% !important;
   max-width: 100% !important;
-  height: 44px !important;
+  height: 36px !important;
   line-height: 1 !important;
   padding: 0 18px !important;
   margin: 20px 0 0 0 !important;

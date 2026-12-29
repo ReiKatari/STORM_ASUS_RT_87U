@@ -9,7 +9,9 @@
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="icon" href="images/favicon.png">
 <title>STORM ASUS RT-87U - Центр управления</title>
-<script id="storm-early-theme">(function(){try{var d=document.documentElement;var t=localStorage.getItem("storm_ui_theme")||"midnight";var a=localStorage.getItem("storm_ui_accent")||"violet";var lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"};if(lm[a])a=lm[a];var m=localStorage.getItem("storm_ui_anim")||"full";var f=localStorage.getItem("storm_ui_font")||"Century Gothic";d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#f8fafd">
+<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
@@ -39,7 +41,7 @@ var curWansCfg     = stormDecodeNv('<% nvram_char_to_ascii("", "wans_dualwan"); 
 var curWansMode    = stormDecodeNv('<% nvram_char_to_ascii("", "wans_mode"); %>', 'fo');
 var curLbRatio     = stormDecodeNv('<% nvram_char_to_ascii("", "wans_lb_ratio"); %>', '3:1');
 var curWan1Enable  = stormDecodeNv('<% nvram_char_to_ascii("", "wan1_enable"); %>', (curWansCfg && curWansCfg !== 'wan none') ? '1' : '0');
-var curUiTheme     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_theme"); %>', 'midnight');
+var curUiTheme     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_theme"); %>', 'day');
 var curUiAccent    = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_accent"); %>', 'violet');
 var curUiAnim      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_anim"); %>', 'full');
 
@@ -246,6 +248,7 @@ function switchStormTab(tabId) {
     panes[j].hidden = !pActive;
   }
   try { localStorage.setItem("storm_center_tab", tabId); } catch (e) {}
+  if (tabId === "diagnostics") setTimeout(syncStormQuickGrid, 20);
 }
 
 function initial() {
@@ -314,7 +317,7 @@ function initial() {
   var effectiveAnim = (lsAnim === "full" || lsAnim === "minimal") ? lsAnim : (curUiAnim || "full");
   if (f0Init) f0Init.storm_ui_anim.value = effectiveAnim;
   if (window.STORM_UI) {
-    window.STORM_UI.applyTheme(lsTheme || curUiTheme || "midnight", lsAccent || curUiAccent || "violet", effectiveAnim);
+    window.STORM_UI.applyTheme(lsTheme || curUiTheme || "day", lsAccent || curUiAccent || "violet", effectiveAnim);
   }
 
   /* Overview & OC */
@@ -327,7 +330,7 @@ function initial() {
   document.getElementById("f_dwguard").checked = (curDwGuard !== "0");
   document.getElementById("f_dwflush").checked = (curDwFlush !== "0");
   document.getElementById("f_probes").value    = curDwProbes.trim().replace(/[\s,;]+/g, ", ");
-  document.getElementById("f_anim").value      = effectiveAnim;
+  /* unified anim in appearance drawer */
 
   /* VPN Watchdog, VPN Director & AdBlock */
   document.getElementById("f_vpn_wd_en").checked = (curVpnWdEn === "1");
@@ -408,6 +411,7 @@ function initial() {
   if (wf40) wf40.checked = (curWifiForce40 === "1");
   updateWifiRegionBadge(curWifiRegion || "all");
 
+  applyStormCenterI18n();
   renderAppearanceSummary();
   syncDualWanPresetActive();
   observeThemeSummary();
@@ -531,11 +535,11 @@ function setGauge(idPrefix, value, maxVal, warn, crit) {
   var v = Number(value) || 0;
   var ratio = Math.max(0, Math.min(1, v / maxVal));
   fg.setAttribute("stroke-dashoffset", (circ * (1 - ratio)).toFixed(1));
-  var col = "#10b981";
-  if (v <= 0) col = "#64748b";
-  else if (v >= crit) col = "#ef4444";
-  else if (v >= warn) col = "#f59e0b";
-  else col = "#06b6d4";
+  var col = "var(--ico-emerald, #10b981)";
+  if (v <= 0) col = "var(--t-border-hi, #64748b)";
+  else if (v >= crit) col = "var(--ico-rose, #ef4444)";
+  else if (v >= warn) col = "var(--ico-amber, #f59e0b)";
+  else col = "var(--ico-cyan, #06b6d4)";
   fg.setAttribute("stroke", col);
   tx.textContent = v > 0 ? (v.toFixed(0) + "°C") : "--";
 }
@@ -1001,9 +1005,9 @@ function renderAdblockTopTable(ab) {
     var hits = Number(row.hits || 0);
     if (!dom) continue;
     html += '<tr>' +
-      '<td style="font-family:var(--storm-mono);word-break:break-all;">' + escHtml(dom) + '</td>' +
-      '<td style="font-family:var(--storm-mono);text-align:right;white-space:nowrap;">' + hits.toLocaleString("ru-RU") + '</td>' +
-      '<td style="text-align:right;white-space:nowrap;"><button type="button" class="storm-btn-sm" data-kind="wl" data-dom="' + escHtml(dom) + '" onclick="addAdblockFromBtn(this)">В белый список</button></td>' +
+      '<td data-label="Домен" style="font-family:var(--storm-mono);word-break:break-all;">' + escHtml(dom) + '</td>' +
+      '<td data-label="Блокировок" style="font-family:var(--storm-mono);text-align:right;white-space:nowrap;">' + hits.toLocaleString("ru-RU") + '</td>' +
+      '<td data-label="Действие" style="text-align:right;white-space:nowrap;"><button type="button" class="storm-btn-sm" data-kind="wl" data-dom="' + escHtml(dom) + '" onclick="addAdblockFromBtn(this)">В белый список</button></td>' +
       '</tr>';
   }
   tb.innerHTML = html || '<tr><td colspan="3" style="text-align:center;color:var(--storm-text-muted);padding:8px;">Нет данных</td></tr>';
@@ -1053,9 +1057,9 @@ function renderWolTable() {
   for (var i = 0; i < wolHostsList.length; i++) {
     var h = wolHostsList[i];
     html += '<tr>' +
-      '<td><b>' + escHtml(h.name) + '</b></td>' +
-      '<td style="font-family:var(--storm-mono);">' + escHtml(h.mac) + '</td>' +
-      '<td style="text-align:right;white-space:nowrap;">' +
+      '<td data-label="Устройство"><b>' + escHtml(h.name) + '</b></td>' +
+      '<td data-label="MAC-адрес" style="font-family:var(--storm-mono);">' + escHtml(h.mac) + '</td>' +
+      '<td data-label="Действие" style="text-align:right;white-space:nowrap;">' +
         '<div class="storm-clients-actions">' +
           '<button type="button" class="storm-btn-sm" data-cmd="wol" data-arg="' + escHtml(h.mac) + '" data-msg="Отправлен сигнал Wake-on-LAN на ' + escHtml(h.name) + '" onclick="sendStormBtnCmd(this)">Разбудить</button>' +
           '<button type="button" class="storm-btn-sm danger" onclick="delWolHost(' + i + ')">Удалить</button>' +
@@ -1123,7 +1127,7 @@ function sendStormBtnPause(btn, mac) {
   var wrap = btn.parentNode;
   var sel = wrap ? wrap.querySelector(".storm-pause-sel") : null;
   var dur = sel ? sel.value : "15m";
-  var labels = { "15m": "15 мин", "60m": "1 ч", "morning": "до 08:00", "perm": "навсегда" };
+  var labels = { "15m": "15 минут", "60m": "1 час", "morning": "до 08:00", "perm": "навсегда" };
   var lbl = labels[dur] || dur;
   sendStormCmd("client_pause", String(mac) + "|" + dur, "Устройство поставлено на паузу (" + lbl + ")");
 }
@@ -1153,9 +1157,9 @@ function collectStormProfileSettings() {
     storm_dw_guard:        g("f_dwguard", "1"),
     storm_dw_flush:        g("f_dwflush", "1"),
     storm_dw_probes:       g("f_probes", "1.1.1.1, 8.8.8.8, 77.88.8.8").trim().replace(/[\s,;]+/g, ", "),
-    storm_ui_theme:        document.documentElement.getAttribute("data-storm-theme") || (f ? f.storm_ui_theme.value : "midnight") || "midnight",
+    storm_ui_theme:        document.documentElement.getAttribute("data-storm-theme") || (f ? f.storm_ui_theme.value : "midnight") || "day",
     storm_ui_accent:       document.documentElement.getAttribute("data-storm-accent") || (f ? f.storm_ui_accent.value : "violet") || "violet",
-    storm_ui_anim:         g("f_anim", "full") || "full",
+    storm_ui_anim:         (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full") || "full",
     storm_vpndir_en:       g("f_vpndir_en", "0"),
     storm_vpndir_ks:       g("f_vpndir_ks", "1"),
     storm_vpndir_rules:    serializeVpnRules(),
@@ -1211,12 +1215,12 @@ function buildStormProfileObject() {
   return {
     format: "storm-rt87u-profile/1",
     ecosystem_profile: {
-      theme: document.documentElement.getAttribute("data-storm-theme") || "midnight",
+      theme: document.documentElement.getAttribute("data-storm-theme") || "day",
       accent: document.documentElement.getAttribute("data-storm-accent") || "violet",
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
-      design_system: "STORM HYPER VELVET 2.0.0"
+      design_system: "STORM HYPERION 2026 (3.0.0)"
     },
-    firmware: "1.0.35",
+    firmware: "1.0.36",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1310,8 +1314,8 @@ function applyImportedProfileObject(obj) {
       case "storm_dw_flush":      setChk("f_dwflush", s); applied++; break;
       case "storm_dw_probes":     setVal("f_probes", s.trim().replace(/[\s,;]+/g, ", ")); applied++; break;
       case "storm_ui_theme":
-        if (["midnight","night","dark","day","fantasy","cyberpunk","warhammer","elemental","storm"].indexOf(s.toLowerCase()) !== -1) {
-          nextTheme = s.toLowerCase(); applied++;
+        if (["day","night","midnight","dream","elements","gothic","energy","blade","electro","fantasy","cyberpunk_2077","warhammer_40k","city","dark","elemental","cyberpunk","warhammer","storm"].indexOf(s.toLowerCase()) !== -1) {
+          nextTheme = (window.STORM_UI && window.STORM_UI.normalizeThemeId) ? window.STORM_UI.normalizeThemeId(s) : s.toLowerCase(); applied++;
         } else ignoredKeys.push(k);
         break;
       case "storm_ui_accent":
@@ -1321,7 +1325,7 @@ function applyImportedProfileObject(obj) {
         } else ignoredKeys.push(k);
         break;
       case "storm_ui_anim":
-        if (s === "full" || s === "minimal") { nextAnim = s; setVal("f_anim", s); applied++; } else ignoredKeys.push(k);
+        if (s === "full" || s === "minimal") { nextAnim = s;  applied++; } else ignoredKeys.push(k);
         break;
       case "storm_vpndir_en":     setChk("f_vpndir_en", s); applied++; break;
       case "storm_vpndir_ks":     setChk("f_vpndir_ks", s); applied++; break;
@@ -1530,7 +1534,7 @@ function updateDashboard(data) {
   setTxt("kv_clk", clkStr + " МГц");
   var actMhz = t.actual_mhz || t.est_mhz || 0;
   setTxt("kv_bogo", actMhz ? ("~" + actMhz + " МГц" + (t.oc_pending_reboot ? " (требуется перезагрузка)" : "")) : "--");
-  setTxt("kv_bmips", t.bogomips ? (String(t.bogomips) + " у.е.") : "--");
+  setTxt("kv_bmips", t.bogomips ? (String(t.bogomips) + " единиц") : "--");
   setTxt("kv_load", t.cpu_load !== undefined ? (t.cpu_load + "%") : "--");
 
   var memT = Math.round((t.mem_total_kb || 262144) / 1024);
@@ -1572,15 +1576,38 @@ function updateDashboard(data) {
   document.getElementById("w1_stat").className = "storm-kv-v " + (w1.online ? "storm-c-ok" : "storm-c-muted");
   document.getElementById("w1_spd").textContent  = fmtSpeed(w1.rx_kbps) + " / " + fmtSpeed(w1.tx_kbps);
 
-  /* VPN Director live tunnel pills */
+  /* Unified OpenVPN Tunnels & Watchdog status strip (deduplicated single source of truth) */
+  var wdByIface = {};
+  if (Array.isArray(wd.tunnels)) {
+    for (var wi = 0; wi < wd.tunnels.length; wi++) {
+      var wti = wd.tunnels[wi] || {};
+      var wKey = String(wti.iface || ("tun1" + (wti.unit || ""))).toUpperCase();
+      wdByIface[wKey] = wti;
+      if (wti.unit) wdByIface["OVPN" + wti.unit] = wti;
+    }
+  }
+  var wdStatMap = {
+    "ok":         { txt: "Watchdog: норма", cls: "ok" },
+    "warn":       { txt: "Watchdog: ошибки", cls: "warn" },
+    "degraded":   { txt: "Watchdog: пауза", cls: "warn" },
+    "restarting": { txt: "Watchdog: перезапуск", cls: "crit" }
+  };
   var tunBox = document.getElementById("vpndir_tunnels");
   if (tunBox && vd) {
     if (vd.tunnels && vd.tunnels.length) {
       var thtml = "";
       for (var ti = 0; ti < vd.tunnels.length; ti++) {
         var tu = vd.tunnels[ti];
-        thtml += '<span class="storm-pill-status ' + (tu.up ? "ok" : "off") + '" style="margin-right:5px;">' +
-                 escHtml(tu.iface) + (tu.up ? (" · " + escHtml(tu.ip)) : " · Отключен") + '</span>';
+        var wt = wdByIface[String(tu.iface || "").toUpperCase()] || wdByIface["OVPN" + (ti + 1)];
+        var cls = tu.up ? "ok" : "off";
+        var extra = "";
+        if (wt && wd.enabled) {
+          var ws = wdStatMap[wt.status] || { txt: String(wt.status || ""), cls: cls };
+          if (ws.cls === "warn" || ws.cls === "crit") cls = ws.cls;
+          extra = " | " + ws.txt + (Number(wt.fails || 0) > 0 ? (" (" + Number(wt.fails) + ")") : "");
+        }
+        thtml += '<span class="storm-pill-status ' + cls + '" style="margin-right:5px;margin-bottom:4px;">' +
+                 escHtml(tu.iface) + (tu.up ? (" | " + escHtml(tu.ip)) : " | Отключен") + escHtml(extra) + '</span>';
       }
       tunBox.innerHTML = thtml;
     } else {
@@ -1589,37 +1616,13 @@ function updateDashboard(data) {
   }
   var vdBadge = document.getElementById("vpndir_badge");
   if (vdBadge) {
-    vdBadge.textContent = vd.enabled ? ("АКТИВЕН · ПРАВИЛ: " + (vd.active_rules || 0)) : "ОТКЛЮЧЕН";
+    vdBadge.textContent = vd.enabled ? ("АКТИВЕН | ПРАВИЛ: " + (vd.active_rules || 0)) : "ОТКЛЮЧЕН";
     vdBadge.className = "storm-badge " + (vd.enabled ? "ok" : "");
   }
-
-  /* VPN Watchdog live status */
   var wdBadge = document.getElementById("vpn_wd_badge");
   if (wdBadge) {
     wdBadge.textContent = wd.enabled ? "АКТИВЕН" : "ОТКЛЮЧЕН";
     wdBadge.className = "storm-badge " + (wd.enabled ? "ok" : "");
-  }
-  var wdTunBox = document.getElementById("vpn_wd_tunnels");
-  if (wdTunBox) {
-    if (Array.isArray(wd.tunnels) && wd.tunnels.length) {
-      var wdHtml = "";
-      var wdStatMap = {
-        "ok":         { txt: "НОРМА", cls: "ok" },
-        "warn":       { txt: "ОШИБКИ", cls: "warn" },
-        "degraded":   { txt: "ПАУЗА", cls: "warn" },
-        "restarting": { txt: "ПЕРЕЗАПУСК", cls: "crit" }
-      };
-      for (var wi = 0; wi < wd.tunnels.length; wi++) {
-        var wt = wd.tunnels[wi] || {};
-        var ws = wdStatMap[wt.status] || { txt: String(wt.status || "--").toUpperCase(), cls: "off" };
-        var failTxt = Number(wt.fails || 0) > 0 ? (" · сбоев: " + Number(wt.fails)) : "";
-        wdHtml += '<span class="storm-pill-status ' + ws.cls + '" style="margin-right:5px;margin-bottom:4px;">' +
-          escHtml(wt.iface || ("tun1" + (wt.unit || ""))) + " · " + escHtml(ws.txt) + failTxt + '</span>';
-      }
-      wdTunBox.innerHTML = wdHtml;
-    } else {
-      wdTunBox.innerHTML = '<span style="font-size:11px;color:var(--storm-text-muted);">Активные туннели OpenVPN не обнаружены</span>';
-    }
   }
   var wdMeta = document.getElementById("vpn_wd_meta");
   if (wdMeta) {
@@ -1637,7 +1640,7 @@ function updateDashboard(data) {
       abBadge.textContent = "ОБНОВЛЕНИЕ БАЗЫ...";
       abBadge.className = "storm-badge warn";
     } else if (ab.enabled) {
-      abBadge.textContent = "АКТИВЕН · " + Number(ab.domains || 0).toLocaleString("ru-RU") + " ДОМЕНОВ";
+      abBadge.textContent = "АКТИВЕН | " + Number(ab.domains || 0).toLocaleString("ru-RU") + " ДОМЕНОВ";
       abBadge.className = "storm-badge ok";
     } else {
       abBadge.textContent = "ОТКЛЮЧЕН";
@@ -1671,7 +1674,7 @@ function updateDashboard(data) {
     var spMsg = sp.message
       ? ((window.STORM_UI && window.STORM_UI.normalizeDateTimeText) ? window.STORM_UI.normalizeDateTimeText(sp.message) : sp.message)
       : "ГОТОВ";
-    spBadge.textContent = sp.running ? "ИДЕТ ЗАМЕР..." : (spMsg + (spTsNorm && spMsg.indexOf(spTsNorm) === -1 ? " · " + spTsNorm : ""));
+    spBadge.textContent = sp.running ? "ИДЕТ ЗАМЕР..." : (spMsg + (spTsNorm && spMsg.indexOf(spTsNorm) === -1 ? " | " + spTsNorm : ""));
     spBadge.className = "storm-badge " + (sp.running ? "warn" : "ok");
     renderSpeedChart(sp.history || []);
   }
@@ -1691,7 +1694,7 @@ function updateDashboard(data) {
   }
   var iotBadge = document.getElementById("iot_badge");
   if (iotBadge && il) {
-    iotBadge.textContent = il.iot_active ? ("АКТИВНА · " + (il.iot_ssid || "IoT")) : "ОТКЛЮЧЕНА";
+    iotBadge.textContent = il.iot_active ? ("АКТИВНА | " + (il.iot_ssid || "IoT")) : "ОТКЛЮЧЕНА";
     iotBadge.className = "storm-badge " + (il.iot_active ? "ok" : "");
   }
 
@@ -1719,19 +1722,19 @@ function updateDashboard(data) {
           stLbl = c.online ? "В сети" : "Ожидание";
           ctrlHtml =
             '<select class="storm-pause-sel" aria-label="Длительность паузы для ' + escHtml(c.name) + '">' +
-              '<option value="15m">15 мин</option>' +
-              '<option value="60m">1 ч</option>' +
+              '<option value="15m">15 минут</option>' +
+              '<option value="60m">1 час</option>' +
               '<option value="morning">До 08:00</option>' +
               '<option value="perm">Навсегда</option>' +
             '</select>' +
             '<button type="button" class="storm-btn-sm danger" onclick="sendStormBtnPause(this, \'' + escHtml(String(c.mac || "").replace(/[^0-9A-Fa-f:]/g, "")) + '\')">Пауза</button>';
         }
         chtml += '<tr>' +
-          '<td><b>' + escHtml(c.name) + '</b><div style="font-size:10px;color:var(--storm-text-muted);font-family:var(--storm-mono);">' + escHtml(c.mac) + '</div></td>' +
-          '<td style="font-family:var(--storm-mono);">' + escHtml(c.ip) + '</td>' +
-          '<td><span class="storm-pill-status off">' + escHtml(c.band || "LAN") + '</span></td>' +
-          '<td><span class="storm-pill-status ' + stCls + '">' + escHtml(stLbl) + '</span></td>' +
-          '<td style="text-align:right;white-space:nowrap;">' +
+          '<td data-label="Устройство"><b>' + escHtml(c.name) + '</b><div style="font-size:10px;color:var(--storm-text-muted);font-family:var(--storm-mono);">' + escHtml(c.mac) + '</div></td>' +
+          '<td data-label="IP-адрес" style="font-family:var(--storm-mono);">' + escHtml(c.ip) + '</td>' +
+          '<td data-label="Диапазон"><span class="storm-pill-status off">' + escHtml(c.band || "LAN") + '</span></td>' +
+          '<td data-label="Статус"><span class="storm-pill-status ' + stCls + '">' + escHtml(stLbl) + '</span></td>' +
+          '<td data-label="Управление" style="text-align:right;white-space:nowrap;">' +
             '<div class="storm-clients-actions">' +
               '<button type="button" class="storm-btn-sm" data-cmd="wol" data-arg="' + escHtml(c.mac) + '" data-msg="Отправлен сигнал Wake-on-LAN на ' + escHtml(c.name) + '" onclick="sendStormBtnCmd(this)">Разбудить</button>' +
               '<button type="button" class="storm-btn-sm" data-name="' + escHtml(c.name) + '" data-mac="' + escHtml(c.mac) + '" onclick="addWolFromBtn(this)">+ WoL</button>' +
@@ -1792,7 +1795,7 @@ function updateDashboard(data) {
   /* Smart Nightly Reboot live status */
   var rbBadge = document.getElementById("reboot_badge");
   if (rbBadge) {
-    rbBadge.textContent = op.reboot_enabled ? ("АКТИВНА · " + String(op.reboot_time || "04:30")) : "ОТКЛЮЧЕНА";
+    rbBadge.textContent = op.reboot_enabled ? ("АКТИВНА | " + String(op.reboot_time || "04:30")) : "ОТКЛЮЧЕНА";
     rbBadge.className = "storm-badge " + (op.reboot_enabled ? "ok" : "");
   }
   var rbMeta = document.getElementById("reboot_meta");
@@ -1807,7 +1810,7 @@ function updateDashboard(data) {
     document.getElementById("dg_ping").textContent = (dg.ping_avg ? (dg.ping_avg + " мс") : "--");
     document.getElementById("dg_loss").textContent = (typeof dg.loss_pct !== "undefined" ? (dg.loss_pct + "%") : "--");
     document.getElementById("dg_mtu").textContent  = (dg.mtu ? (dg.mtu + " байт") : "--");
-    document.getElementById("dg_wan").innerHTML = "DNS: " + (dg.dns_ok ? "ОК" : "СБОЙ") + "<br>W1: " + (dg.wan0_ok ? "ОК" : "-") + " · W2: " + (dg.wan1_ok ? "ОК" : "-");
+    document.getElementById("dg_wan").innerHTML = "DNS: " + (dg.dns_ok ? "ОК" : "СБОЙ") + "<br>WAN 1: " + (dg.wan0_ok ? "ОК" : "-") + " | WAN 2: " + (dg.wan1_ok ? "ОК" : "-");
     var dgLog = dg.log ? ((window.STORM_UI && window.STORM_UI.normalizeDateTimeText) ? window.STORM_UI.normalizeDateTimeText(dg.log) : dg.log) : "Ожидание запуска диагностики...";
     document.getElementById("dg_console").textContent = dgLog;
     var dgTsRaw = dg.ts || dg.timestamp || "";
@@ -1815,7 +1818,7 @@ function updateDashboard(data) {
       ? ((window.STORM_UI && window.STORM_UI.normalizeDateTimeText) ? window.STORM_UI.normalizeDateTimeText(dgTsRaw) : dgTsRaw)
       : "";
     var dgBadge = document.getElementById("diag_badge");
-    dgBadge.textContent = dg.running ? "ПРОВЕРКА..." : ("ЦЕЛЬ: " + dg.host + (dgTsNorm ? " · " + dgTsNorm : ""));
+    dgBadge.textContent = dg.running ? "ПРОВЕРКА..." : ("ЦЕЛЬ: " + dg.host + (dgTsNorm ? " | " + dgTsNorm : ""));
     dgBadge.className = "storm-badge " + (dg.running ? "warn" : "ok");
   }
 }
@@ -1882,9 +1885,64 @@ function openStormThemeDrawer() {
   }
 }
 
+function applyStormCenterI18n() {
+  var isEn = (String(curPrefLang || "").toUpperCase() === "EN");
+  document.documentElement.setAttribute("lang", isEn ? "en" : "ru");
+  if (!isEn) return;
+  var enMap = {
+    "tab_overview": "Overview & Overclock",
+    "tab_vpn_adblock": "VPN & AdBlock",
+    "tab_game_speed": "Gaming & Speedtest",
+    "tab_iot_led": "Network, IoT & LED",
+    "tab_diagnostics": "Diagnostics & System"
+  };
+  Object.keys(enMap).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = enMap[id];
+  });
+  var h1 = document.querySelector(".storm-page-h1");
+  if (h1) h1.textContent = "STORM Control Center";
+  var titleDict = {
+    "Живая телеметрия температур (3 датчика)": "Live Temperature Telemetry (3 Sensors)",
+    "Состояние оборудования": "Hardware Status",
+    "Разгон процессора и термозащита STORM": "CPU Overclock & STORM Thermal Guard",
+    "Сетевая оптимизация и Dual WAN Guard": "Network Optimization & Dual WAN Guard",
+    "Wi-Fi Unlocker (Каналы 2.4 и 5 ГГц)": "Wi-Fi Unlocker (2.4 & 5 GHz Channels)",
+    "Оформление STORM HYPERION 2026": "STORM HYPERION 2026 Appearance",
+    "Маршрутизация VPN и защита от утечек (VPN Director / Kill Switch)": "VPN Routing & Leak Protection (VPN Director / Kill Switch)",
+    "VPN Watchdog (Автовосстановление OpenVPN)": "VPN Watchdog (OpenVPN Auto-Recovery)",
+    "Блокировщик рекламы и DNS-over-TLS (STORM AdBlock)": "Ad Blocker & DNS-over-TLS (STORM AdBlock)",
+    "Встроенный Speedtest (прямой замер каналов WAN1 и WAN2)": "Built-in Speedtest (Direct WAN1 & WAN2 Benchmark)",
+    "Игровой ускоритель и снижение задержек (DSCP + fq_codel)": "Game Boost & Low-Latency QoS (DSCP + fq_codel)",
+    "Мастер открытого NAT для игровых консолей и ПК (Open NAT)": "Open NAT Wizard for Consoles & PC",
+    "Мастер изолированной IoT-сети (Guest Pro)": "Isolated IoT Network Wizard (Guest Pro)",
+    "Ночной режим светодиодов (Stealth LED)": "Night LED Schedule (Stealth LED)",
+    "Устройства сети - Wake-on-LAN, пауза и мгновенная блокировка": "Network Devices - Wake-on-LAN, Pause & Instant Block",
+    "Wake-on-LAN - Сохранённые офлайн-устройства": "Wake-on-LAN - Saved Offline Devices",
+    "Диагностика сети нового поколения (Ping / Потери / MTU / Dual WAN)": "Next-Gen Network Diagnostics (Ping / Loss / MTU / Dual WAN)",
+    "Telegram-уведомления (STORM Alerts)": "Telegram Notifications (STORM Alerts)",
+    "Умная ночная перезагрузка": "Smart Scheduled Reboot",
+    "Быстрые разделы маршрутизатора": "Router Quick Sections",
+    "О прошивке STORM ASUS RT-87U": "About STORM ASUS RT-87U Firmware"
+  };
+  var titles = document.querySelectorAll(".storm-card-title");
+  for (var i = 0; i < titles.length; i++) {
+    var k = (titles[i].textContent || "").trim();
+    if (titleDict[k]) titles[i].textContent = titleDict[k];
+  }
+  var dirtyLbl = document.querySelector("#storm_dirty_bar .storm-dirty-title");
+  if (dirtyLbl) dirtyLbl.textContent = "Unsaved changes pending";
+  var saveBtn = document.getElementById("btn_storm_apply_all");
+  if (saveBtn) saveBtn.textContent = "Apply All Settings";
+}
+
 function renderAppearanceSummary() {
-  var tId = document.documentElement.getAttribute("data-storm-theme") || curUiTheme || "midnight";
-  var aId = document.documentElement.getAttribute("data-storm-accent") || curUiAccent || "violet";
+  var html = document.documentElement;
+  var tId = html.getAttribute("data-storm-theme") || curUiTheme || "day";
+  var aId = html.getAttribute("data-storm-accent") || curUiAccent || "violet";
+  var sId = html.getAttribute("data-storm-struct") || "s1";
+  var vId = html.getAttribute("data-storm-view") || "flagship";
+  var fNm = html.getAttribute("data-storm-font") || "Century Gothic";
   var tLbl = tId, aLbl = aId, aHex = "#8b5cf6";
   if (window.STORM_UI) {
     (window.STORM_UI.themes || []).forEach(function (t) { if (t.id === tId) tLbl = t.label; });
@@ -1892,16 +1950,13 @@ function renderAppearanceSummary() {
   }
   var el = document.getElementById("studio_cur_summary");
   if (el) {
-    el.innerHTML = 'Тема: <b>' + escHtml(tLbl) + '</b> | Акцент: <span class="storm-accent-swatch" style="display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:3px;background:' + escHtml(aHex) + ';"></span><b>' + escHtml(aLbl) + '</b>';
+    el.innerHTML =
+      'Тема: <b>' + escHtml(tLbl) + '</b> | Акцент: <span class="storm-accent-swatch" style="display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:3px;background:' + escHtml(aHex) + ';"></span><b>' + escHtml(aLbl) + '</b>' +
+      ' | Структура: <b>' + escHtml(sId.toUpperCase()) + '</b> | Вид: <b>' + escHtml(vId) + '</b> | Шрифт: <b>' + escHtml(fNm) + '</b>';
   }
   if (document.form) {
     document.form.storm_ui_theme.value = tId;
     document.form.storm_ui_accent.value = aId;
-  }
-  var animEl = document.getElementById("f_anim");
-  var attrAnim = document.documentElement.getAttribute("data-storm-anim");
-  if (animEl && (attrAnim === "full" || attrAnim === "minimal") && animEl.value !== attrAnim) {
-    animEl.value = attrAnim;
   }
 }
 
@@ -1917,10 +1972,6 @@ function observeThemeSummary() {
   if (qg && window.StormUniformIconGrid && window.StormUniformIconGrid.observe) {
     window.StormUniformIconGrid.observe(qg, { maxLines: 3 });
   }
-  var fFont = document.getElementById("f_font");
-  if (fFont) {
-    fFont.value = document.documentElement.getAttribute("data-storm-font") || "Century Gothic";
-  }
   if (typeof MutationObserver === "undefined") return;
   try {
     var mo = new MutationObserver(function () {
@@ -1928,7 +1979,7 @@ function observeThemeSummary() {
     });
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-storm-theme", "data-storm-accent", "data-storm-anim"]
+      attributeFilter: ["data-storm-theme", "data-storm-accent", "data-storm-anim", "data-storm-struct", "data-storm-iconpack", "data-storm-view", "data-storm-font"]
     });
   } catch (e) {}
 }
@@ -1946,7 +1997,7 @@ function buildDirtySnapshot() {
     nettune: g("f_nettune"), dwguard: g("f_dwguard"), dwflush: g("f_dwflush"), probes: g("f_probes").trim(),
     wans: f ? f.wans_dualwan.value : "", wmode: f ? f.wans_mode.value : "", lbr: f ? f.wans_lb_ratio.value : "",
     wreg: g("f_wifi_region"), wf40: g("f_wifi_force40"),
-    anim: g("f_anim"),
+    anim: (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full"),
     vpnen: g("f_vpndir_en"), vpnks: g("f_vpndir_ks"), vpnr: serializeVpnRules(),
     vpnwden: g("f_vpn_wd_en"), vpnwdh: g("f_vpn_wd_host").trim(), vpnwdm: g("f_vpn_wd_max").trim(),
     aben: g("f_adblock_en"), abp: g("f_adblock_prof"), abwl: abWlList.join(", "), abbl: abBlList.join(", "), abstat: g("f_adblock_stats"), dot: curDotPreset,
@@ -2002,7 +2053,7 @@ function getChangeImpact() {
   var f = document.form;
   var targetClk = curOcProfile + ",800";
   var reasons = [];
-  if (targetClk !== curClkFreq) reasons.push("частота ЦП");
+  if (targetClk !== curClkFreq) reasons.push("частота процессора");
   var wr = (document.getElementById("f_wifi_region") || {}).value || "all";
   if (wr !== ORIG_WIFI_REGION) reasons.push("регион Wi-Fi");
   var fq = (document.getElementById("f_game_fq") || {}).checked ? "1" : "0";
@@ -2104,7 +2155,7 @@ function discardStormChanges() {
   var dwNote = document.getElementById("dw_preset_note");
   if (dwNote) dwNote.textContent = "";
   var restoreAnim = (JSON.parse(stormInitSnap || "{}")).anim || curUiAnim || "full";
-  document.getElementById("f_anim").value = restoreAnim;
+  /* unified anim in appearance drawer */
   if (window.STORM_UI) window.STORM_UI.applyTheme(null, null, restoreAnim);
   syncDualWanPresetActive();
   updateDirtyBar();
@@ -2234,9 +2285,9 @@ function saveIotWifiOnly() {
   f.wans_mode.value             = curWansMode;
   f.wans_lb_ratio.value         = curLbRatio;
   f.wan1_enable.value           = curWan1Enable;
-  f.storm_ui_theme.value        = document.documentElement.getAttribute("data-storm-theme") || curUiTheme || "midnight";
+  f.storm_ui_theme.value        = document.documentElement.getAttribute("data-storm-theme") || curUiTheme || "day";
   f.storm_ui_accent.value       = document.documentElement.getAttribute("data-storm-accent") || curUiAccent || "violet";
-  f.storm_ui_anim.value         = document.getElementById("f_anim").value || curUiAnim || "full";
+  f.storm_ui_anim.value         = (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full");
   f.storm_vpndir_en.value       = curVpnDirEn;
   f.storm_vpndir_ks.value       = curVpnDirKs;
   f.storm_vpndir_rules.value    = curVpnDirRules;
@@ -2322,9 +2373,9 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   f.storm_dw_guard.value      = document.getElementById("f_dwguard").checked ? "1" : "0";
   f.storm_dw_flush.value      = document.getElementById("f_dwflush").checked ? "1" : "0";
   f.storm_dw_probes.value     = (document.getElementById("f_probes").value || "1.1.1.1, 8.8.8.8, 77.88.8.8").trim().replace(/[\s,;]+/g, ", ");
-  f.storm_ui_theme.value      = document.documentElement.getAttribute("data-storm-theme") || "midnight";
+  f.storm_ui_theme.value      = document.documentElement.getAttribute("data-storm-theme") || "day";
   f.storm_ui_accent.value     = document.documentElement.getAttribute("data-storm-accent") || "violet";
-  f.storm_ui_anim.value       = document.getElementById("f_anim").value || "full";
+  f.storm_ui_anim.value       = (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full");
 
   /* Thermal Guard validation: 70 <= warn < crit < emerg <= 100 */
   var tWarn = parseInt(f.storm_thermal_warn.value, 10);
@@ -2557,7 +2608,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 }
 </script>
 </head>
-<body onload="initial();" onunLoad="return unload_body();">
+<body onload="initial();" onpagehide="if(typeof unload_body==='function')unload_body();">
 <a href="#storm_main_content" class="storm-skip-link">Перейти к основному содержимому</a>
 <div id="TopBanner"></div>
 <div id="Loading" class="popup_bg"></div>
@@ -2635,8 +2686,8 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 <table class="content" align="center" cellpadding="0" cellspacing="0">
   <tr>
     <td width="17">&nbsp;</td>
-    <td valign="top" width="202">
-      <div id="mainMenu"></div>
+    <td valign="top" width="202" class="storm-sidebar-col">
+      <div id="mainMenu" class="sidebar"></div>
       <div id="subMenu"></div>
     </td>
     <td valign="top">
@@ -2644,10 +2695,10 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
       <table width="98%" border="0" align="left" cellpadding="0" cellspacing="0">
         <tr>
           <td valign="top" class="FormTitle" id="storm_main_content" role="main">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px 16px;flex-wrap:wrap;gap:10px;">
+            <div class="storm-page-hdr">
               <div>
-                <div class="formfonttitle" style="padding:0 !important;">STORM ASUS RT-87U - ЦЕНТР УПРАВЛЕНИЯ</div>
-                <div class="formfontdesc" style="margin-top:3px;">Прошивка 1.0.35 | STORM OS + Драйверы 382.52545 + Wi-Fi Unlocker ALL</div>
+                <h1 class="storm-page-h1">Центр управления STORM</h1>
+                <div class="storm-page-meta">Прошивка 1.0.36 | STORM HYPERION 2026 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2660,7 +2711,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
               <button type="button" role="tab" id="tab_diagnostics" aria-controls="pane_diagnostics" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="diagnostics" onclick="switchStormTab('diagnostics')">Диагностика и Система</button>
             </div>
 
-            <div id="rollback_alert" style="display:none;margin:4px 16px 8px 16px;padding:10px 14px;border-radius:10px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.55);color:#fbbf24;font-size:11.5px;font-weight:700;"></div>
+            <div id="rollback_alert" class="storm-rollback-alert" style="display:none;" role="alert"></div>
 
             <!-- ==================== TAB 1: OVERVIEW & OVERCLOCK ==================== -->
             <div id="pane_overview" class="storm-tab-pane active" role="tabpanel" aria-labelledby="tab_overview">
@@ -2674,7 +2725,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-gauge-box">
                       <svg class="storm-gauge-svg" viewBox="0 0 96 96">
                         <circle class="storm-gauge-bg" cx="48" cy="48" r="38"/>
-                        <circle id="g_cpu_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="#06b6d4"/>
+                        <circle id="g_cpu_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="var(--ico-cyan, #06b6d4)"/>
                         <text id="g_cpu_val" class="storm-gauge-val" x="48" y="53" text-anchor="middle">--</text>
                       </svg>
                       <div class="storm-gauge-lbl">Процессор BCM4709</div>
@@ -2683,7 +2734,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-gauge-box">
                       <svg class="storm-gauge-svg" viewBox="0 0 96 96">
                         <circle class="storm-gauge-bg" cx="48" cy="48" r="38"/>
-                        <circle id="g_w24_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="#06b6d4"/>
+                        <circle id="g_w24_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="var(--ico-cyan, #06b6d4)"/>
                         <text id="g_w24_val" class="storm-gauge-val" x="48" y="53" text-anchor="middle">--</text>
                       </svg>
                       <div class="storm-gauge-lbl">Модуль 2.4 ГГц</div>
@@ -2692,7 +2743,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-gauge-box">
                       <svg class="storm-gauge-svg" viewBox="0 0 96 96">
                         <circle class="storm-gauge-bg" cx="48" cy="48" r="38"/>
-                        <circle id="g_w5_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="#ec4899"/>
+                        <circle id="g_w5_fg" class="storm-gauge-fg" cx="48" cy="48" r="38" transform="rotate(-90 48 48)" stroke="var(--ico-pink, #ec4899)"/>
                         <text id="g_w5_val" class="storm-gauge-val" x="48" y="53" text-anchor="middle">--</text>
                       </svg>
                       <div class="storm-gauge-lbl">Модуль 5 ГГц</div>
@@ -2703,24 +2754,24 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <svg id="storm_hist_svg" viewBox="0 0 560 135" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="История температур процессора и Wi-Fi модулей"></svg>
                   </div>
                   <div style="display:flex;gap:14px;margin-top:6px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);">
-                    <span><b style="color:#a78bfa;">&#9679;</b> Процессор BCM4709</span>
-                    <span><b style="color:#06b6d4;">&#9679;</b> 2.4 ГГц BCM4360</span>
-                    <span><b style="color:#ec4899;">&#9679;</b> 5 ГГц Quantenna</span>
+                    <span><b style="color:var(--ico-violet, #a78bfa);">&#9679;</b> Процессор BCM4709</span>
+                    <span><b style="color:var(--ico-cyan, #06b6d4);">&#9679;</b> 2.4 ГГц BCM4360</span>
+                    <span><b style="color:var(--ico-pink, #ec4899);">&#9679;</b> 5 ГГц Quantenna</span>
                   </div>
                 </div>
 
                 <div class="storm-card storm-col-5">
                   <div class="storm-card-hdr">
                     <div class="storm-card-title">Состояние оборудования</div>
-                    <span class="storm-badge ok">ОЗУ 800 ФИКС</span>
+                    <span class="storm-badge ok">ОЗУ 800 МГц</span>
                   </div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Профиль частот</span><span class="storm-kv-v" id="kv_clk">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Частота процессора</span><span class="storm-kv-v" id="kv_bogo">--</span></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Производительность <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: BogoMIPS (у.е.)" title="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой." data-storm-tip="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой.">?</span></span><span class="storm-kv-v" id="kv_bmips">--</span></div>
+                  <div class="storm-kv-row"><span class="storm-kv-k">Производительность <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: BogoMIPS (единиц)" title="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой." data-storm-tip="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой.">?</span></span><span class="storm-kv-v" id="kv_bmips">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Нагрузка процессора</span><span class="storm-kv-v" id="kv_load">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Оперативная память</span><span class="storm-kv-v" id="kv_ram">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Память NVRAM (64 КБ)</span><span class="storm-kv-v" id="kv_nvram">--</span></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Аппаратный NAT <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: CTF+FA и fq_codel" title="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на ЦП)." data-storm-tip="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на ЦП).">?</span></span><span class="storm-kv-v" id="kv_ctf">--</span></div>
+                  <div class="storm-kv-row"><span class="storm-kv-k">Аппаратный NAT <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: CTF+FA и fq_codel" title="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на процессоре)." data-storm-tip="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на процессоре).">?</span></span><span class="storm-kv-v" id="kv_ctf">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Автооткат разгона</span><span class="storm-kv-v storm-c-ok">Активен (90 с)</span></div>
                 </div>
 
@@ -2746,12 +2797,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                       <span class="storm-oc-desc" style="display:block;">Только с внешним USB-обдувом. Автооткат на 1000 МГц при перегреве или сбое.</span>
                     </button>
                   </div>
-                  <div class="storm-kv-row" style="border-bottom:none;padding-bottom:2px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;font-size:11px;">
-                      <input type="checkbox" id="f_guard" checked> Активная термозащита STORM
-                    </label>
-                    <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Ступени термозащиты" title="Требуется 70 <= Охлаждение < Снижение < Сброс <= 100 °C. Ступень 1 (Охлаждение): снижает мощность Wi-Fi до 17 дБм. Ступень 2 (Снижение): до 14 дБм (не выше уставки пользователя). Ступень 3 (Сброс): откат ЦП на 1000 МГц." data-storm-tip="Требуется 70 <= Охлаждение < Снижение < Сброс <= 100 °C. Ступень 1 (Охлаждение): снижает мощность Wi-Fi до 17 дБм. Ступень 2 (Снижение): до 14 дБм (не выше уставки пользователя). Ступень 3 (Сброс): откат ЦП на 1000 МГц.">?</span>
-                  </div>
+                  <label class="hyp-switch-card" for="f_guard" style="margin:6px 0;">
+                    <span class="hyp-switch-copy">
+                      <span class="hyp-switch-title">Активная термозащита STORM <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Ступени термозащиты" title="Требуется 70 <= Охлаждение < Снижение < Сброс <= 100 °C. Ступень 1 (Охлаждение): снижает мощность Wi-Fi до 17 дБм. Ступень 2 (Снижение): до 14 дБм. Ступень 3 (Сброс): откат процессора на 1000 МГц." data-storm-tip="Требуется 70 <= Охлаждение < Снижение < Сброс <= 100 °C. Ступень 1 (Охлаждение): снижает мощность Wi-Fi до 17 дБм. Ступень 2 (Снижение): до 14 дБм. Ступень 3 (Сброс): откат процессора на 1000 МГц.">?</span></span>
+                      <span class="hyp-switch-desc">3-ступенчатое снижение TX и безопасный откат частоты на 1000 МГц при перегреве.</span>
+                    </span>
+                    <input type="checkbox" class="hv-switch-input" id="f_guard" checked>
+                  </label>
                   <div class="storm-thresh-grid">
                     <label class="storm-thresh-cell"><span>Охлаждение (°C)</span><input type="number" id="f_warn" min="70" max="90"></label>
                     <label class="storm-thresh-cell"><span>Снижение мощности (°C)</span><input type="number" id="f_crit" min="78" max="95"></label>
@@ -2782,7 +2834,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                       <div class="storm-kv-row"><span class="storm-kv-k">Загрузка / Отдача</span><span class="storm-kv-v" id="w1_spd">--</span></div>
                     </div>
                   </div>
-                  <div class="storm-preset-bar">
+                  <div class="storm-preset-bar hyp-option-grid">
                     <button type="button" class="storm-preset-btn" data-dw-mode="lb" data-dw-ratio="1:1" data-dw-type="lan" aria-pressed="false" onclick="applyDualWanPreset('lb','1:1','lan')">2 провайдера 1:1</button>
                     <button type="button" class="storm-preset-btn" data-dw-mode="lb" data-dw-ratio="3:1" data-dw-type="usb" aria-pressed="false" onclick="applyDualWanPreset('lb','3:1','usb')">WAN + 4G модем (3:1)</button>
                     <button type="button" class="storm-preset-btn" data-dw-mode="lb" data-dw-ratio="1:1" data-dw-type="usb" aria-pressed="false" onclick="applyDualWanPreset('lb','1:1','usb')">WAN + 4G модем (1:1)</button>
@@ -2792,16 +2844,18 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <a href="/Advanced_WANPort_Content.asp" class="storm-preset-btn" style="text-decoration:none;">Тонкие правила</a>
                   </div>
                   <div id="dw_preset_note" style="font-size:11px;color:var(--storm-accent-2);margin-bottom:6px;"></div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:600;cursor:pointer;">
-                      <input type="checkbox" id="f_dwguard" checked> Автоперезапуск зависшего USB 4G модема
+                  <div class="hyp-switch-grid">
+                    <label class="hyp-switch-card" for="f_dwguard">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Автоперезапуск USB 4G модема</span><span class="hyp-switch-desc">Мягкий сброс драйвера модема при потере связи.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_dwguard" checked>
                     </label>
-                    <label style="display:inline-flex;align-items:center;font-weight:600;cursor:pointer;">
-                      <input type="checkbox" id="f_dwflush" checked> Сброс сессий NAT при переключении
+                    <label class="hyp-switch-card" for="f_dwflush">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Сброс сессий NAT при переключении</span><span class="hyp-switch-desc">Точечная очистка зависших соединений только по упавшему WAN IP.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_dwflush" checked>
                     </label>
                   </div>
                   <div class="storm-kv-row" style="border-bottom:none;padding-bottom:0;">
-                    <span class="storm-kv-k">Адреса проверки связи (пинг, через запятую)</span>
+                    <label for="f_probes" class="storm-kv-k hv-field-label">Адреса проверки связи (пинг, через запятую)</label>
                     <input type="text" id="f_probes" style="width:240px;text-align:right;font-family:var(--storm-mono);">
                   </div>
                 </div>
@@ -2812,8 +2866,8 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <span id="wifi_unlock_badge" class="storm-badge ok">ALL: 1-13 + 36-165 БЕЗ DFS</span>
                   </div>
                   <div class="storm-kv-row" style="gap:12px;">
-                    <span class="storm-kv-k">Режим каналов и мощности (без записи CFE) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Регионы Wi-Fi Unlocker" title="ALL открывает каналы 1-13 (2.4 ГГц) и 36-165 (5 ГГц) без задержек DFS/CAC. US ограничивает 2.4 ГГц до 1-11. EU включает радар-контроль DFS на 100-136. RU открывает 36-64 и 149-165. Штатный CFE возвращает заводской регион и сбрасывает ручные каналы." data-storm-tip="ALL открывает каналы 1-13 (2.4 ГГц) и 36-165 (5 ГГц) без задержек DFS/CAC. US ограничивает 2.4 ГГц до 1-11. EU включает радар-контроль DFS на 100-136. RU открывает 36-64 и 149-165. Штатный CFE возвращает заводской регион и сбрасывает ручные каналы.">?</span></span>
-                    <select id="f_wifi_region" style="max-width:460px;min-width:340px;" onchange="updateWifiRegionBadge(this.value)">
+                    <label for="f_wifi_region" class="storm-kv-k hv-field-label">Режим каналов и мощности (без записи CFE) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Регионы Wi-Fi Unlocker" title="ALL открывает каналы 1-13 (2.4 ГГц) и 36-165 (5 ГГц) без задержек DFS/CAC. US ограничивает 2.4 ГГц до 1-11. EU включает радар-контроль DFS на 100-136. RU открывает 36-64 и 149-165. Штатный CFE возвращает заводской регион и сбрасывает ручные каналы." data-storm-tip="ALL открывает каналы 1-13 (2.4 ГГц) и 36-165 (5 ГГц) без задержек DFS/CAC. US ограничивает 2.4 ГГц до 1-11. EU включает радар-контроль DFS на 100-136. RU открывает 36-64 и 149-165. Штатный CFE возвращает заводской регион и сбрасывает ручные каналы.">?</span></label>
+                    <select id="f_wifi_region" style="max-width:460px;width:100%;" onchange="updateWifiRegionBadge(this.value)">
                       <option value="all">ALL - Все каналы (2.4 ГГц: 1-13 | 5 ГГц: 36-165, без DFS)</option>
                       <option value="us">US - Америка (2.4 ГГц: 1-11 | 5 ГГц: 36-48, 149-165)</option>
                       <option value="eu">EU - Европа (2.4 ГГц: 1-13 | 5 ГГц: 36-64, 100-136 DFS)</option>
@@ -2821,60 +2875,41 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                       <option value="stock">Штатный CFE (заводской регион роутера)</option>
                     </select>
                   </div>
-                  <div class="storm-kv-row" style="border-bottom:none;padding-bottom:0;flex-wrap:wrap;gap:10px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_wifi_force40"> Принудительные 40 МГц на 2.4 ГГц (отключить OBSS Coexistence)
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;">
+                    <label class="hyp-switch-card" for="f_wifi_force40" style="flex:1 1 320px;">
+                      <span class="hyp-switch-copy">
+                        <span class="hyp-switch-title">Принудительные 40 МГц на 2.4 ГГц <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: OBSS и принудительные 40 МГц" title="По стандарту OBSS Coexistence роутер сужает канал 2.4 ГГц до 20 МГц при обнаружении соседних сетей. Отключение принудительно держит 40 МГц." data-storm-tip="По стандарту OBSS Coexistence роутер сужает канал 2.4 ГГц до 20 МГц при обнаружении соседних сетей. Отключение принудительно держит 40 МГц.">?</span></span>
+                        <span class="hyp-switch-desc">Отключить сужение OBSS Coexistence до 20 МГц.</span>
+                      </span>
+                      <input type="checkbox" class="hv-switch-input" id="f_wifi_force40">
                     </label>
-                    <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: OBSS и принудительные 40 МГц" title="По стандарту OBSS Coexistence роутер сужает канал 2.4 ГГц до 20 МГц при обнаружении соседних сетей. Отключение принудительно держит 40 МГц (выше пик скорости, но выше помехи в многоквартирном доме)." data-storm-tip="По стандарту OBSS Coexistence роутер сужает канал 2.4 ГГц до 20 МГц при обнаружении соседних сетей. Отключение принудительно держит 40 МГц (выше пик скорости, но выше помехи в многоквартирном доме).">?</span>
-                    <a href="/Advanced_Wireless_Content.asp" class="storm-preset-btn" style="text-decoration:none;">Выбрать каналы Wi-Fi</a>
+                    <a href="/Advanced_Wireless_Content.asp" class="hv-btn" style="text-decoration:none;">Выбрать каналы Wi-Fi</a>
                   </div>
                   <div style="font-size:11px;color:var(--storm-text-muted);line-height:1.45;margin-top:8px;">
-                    В режиме ALL на 2.4 ГГц открыты каналы 1-13 (до 40 МГц + TurboQAM 256-QAM), на 5 ГГц открыты все 24 канала 80 МГц (36-64, 100-144, 149-161) и 25 каналов 20 МГц (+165) без задержек DFS/CAC <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Что такое DFS/CAC" title="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161." data-storm-tip="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 мин) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161.">?</span>; автовыбор безопасно берет 80 МГц блоки 36-48 и 149-161. <b>Примечание:</b> ответственность за соблюдение локальных норм RF/EIRP/DFS в режиме ALL лежит на пользователе.
+                    В режиме ALL на 2.4 ГГц открыты каналы 1-13 (до 40 МГц + TurboQAM 256-QAM), на 5 ГГц открыты все 24 канала 80 МГц (36-64, 100-144, 149-161) и 25 каналов 20 МГц (+165) без задержек DFS/CAC <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Что такое DFS/CAC" title="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 минут) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161." data-storm-tip="DFS (Dynamic Frequency Selection) и CAC (Channel Availability Check) - обязательная 60-секундная (до 10 минут) проверка канала на метеорадары в 5 ГГц. В режиме ALL задержка отключена, автовыбор берет чистые блоки 36-48 и 149-161.">?</span>; автовыбор безопасно берет 80 МГц блоки 36-48 и 149-161. <b>Примечание:</b> ответственность за соблюдение локальных норм RF/EIRP/DFS в режиме ALL лежит на пользователе.
                   </div>
                 </div>
 
                 <div class="storm-card storm-col-6 storm-studio-compact">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Оформление интерфейса STORM HYPER VELVET</div>
-                    <span class="storm-badge">9 тем / 13 акцентов / 11 шрифтов</span>
+                    <div class="storm-card-title">Оформление STORM HYPERION 2026</div>
+                    <span class="storm-badge ok">13 тем | 5 структур | 5 иконок</span>
                   </div>
-                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--storm-text-muted);margin-bottom:6px;">Тема: <b>MIDNIGHT</b></div>
+                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--t-fg);margin-bottom:8px;">Тема: <b>STORM DAY</b></div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                    <button type="button" class="hv-btn hv-btn-primary" onclick="openStormThemeDrawer()">Открыть палитру тем и акцентов</button>
+                    <button type="button" class="hv-btn hv-btn-primary" onclick="openStormThemeDrawer()">Настроить оформление (Ctrl+,)</button>
+                    <button type="button" class="hv-btn" onclick="window.STORM_UI && window.STORM_UI.openHotkeysMap()">Горячие клавиши (F1)</button>
                   </div>
-                  <div class="storm-kv-row">
-                    <span class="storm-kv-k hv-field-label">Шрифт интерфейса</span>
-                    <select id="f_font" aria-label="Шрифт интерфейса" style="max-width:170px;" onchange="window.STORM_UI && window.STORM_UI.applyTheme(null,null,null,this.value)">
-                      <option value="Century Gothic">Century Gothic</option>
-                      <option value="Inter Variable">Inter Variable</option>
-                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-                      <option value="Geist Sans">Geist Sans</option>
-                      <option value="Manrope">Manrope</option>
-                      <option value="Outfit">Outfit</option>
-                      <option value="Montserrat">Montserrat</option>
-                      <option value="Rubik">Rubik</option>
-                      <option value="Orbitron">Orbitron</option>
-                      <option value="JetBrains Mono">JetBrains Mono</option>
-                      <option value="Fira Code">Fira Code</option>
-                    </select>
-                  </div>
-                  <div class="storm-kv-row" style="border-bottom:none;padding-bottom:0;">
-                    <span class="storm-kv-k hv-field-label">Анимации интерфейса</span>
-                    <select id="f_anim" aria-label="Анимации интерфейса" style="max-width:170px;" onchange="window.STORM_UI && window.STORM_UI.applyTheme(null,null,this.value)">
-                      <option value="full">Полные (плавные)</option>
-                      <option value="minimal">Минимальные (быстрые)</option>
-                    </select>
-                  </div>
-                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM HYPER VELVET">
+                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM HYPERION 2026">
                     <div class="storm-preview-row">
                       <span class="hv-field-label" style="font-size:11px;">Предпросмотр оформления</span>
-                      <span class="storm-badge ok">HYPER VELVET 2.0.0</span>
+                      <span class="storm-badge ok">HYPERION 2026</span>
                     </div>
                     <div class="storm-preview-btns">
-                      <span class="hv-btn hv-btn-primary" style="pointer-events:none;height:24px;font-size:11px;">Основная</span>
-                      <span class="hv-btn hv-btn-emerald" style="pointer-events:none;height:24px;font-size:11px;">Применить</span>
-                      <span class="hv-btn hv-btn-amber" style="pointer-events:none;height:24px;font-size:11px;">Внимание</span>
-                      <span class="hv-btn hv-btn-danger" style="pointer-events:none;height:24px;font-size:11px;">Сброс</span>
+                      <span class="hv-btn hv-btn-primary" style="pointer-events:none;height:26px;font-size:11px;">Основная</span>
+                      <span class="hv-btn hv-btn-emerald" style="pointer-events:none;height:26px;font-size:11px;">Применить</span>
+                      <span class="hv-btn hv-btn-amber" style="pointer-events:none;height:26px;font-size:11px;">Внимание</span>
+                      <span class="hv-btn hv-btn-danger" style="pointer-events:none;height:26px;font-size:11px;">Сброс</span>
                     </div>
                   </div>
                 </div>
@@ -2885,8 +2920,12 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <span class="storm-badge ok">2 ЯДРА ARM</span>
                   </div>
                   <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;line-height:1.35;">
-                      <input type="checkbox" id="f_nettune" checked> Ускорение сети STORM (буферы 2 МБ, таблица 24K (оптимально для 256 МБ ОЗУ), баланс по 2 ядрам)
+                    <label class="hyp-switch-card" for="f_nettune">
+                      <span class="hyp-switch-copy">
+                        <span class="hyp-switch-title">Ускорение сети STORM</span>
+                        <span class="hyp-switch-desc">Буферы 2 МБ, таблица conntrack 24K для 256 МБ ОЗУ, баланс IRQ/RPS по 2 ядрам ARM.</span>
+                      </span>
+                      <input type="checkbox" class="hv-switch-input" id="f_nettune" checked>
                     </label>
                     <div style="color:var(--storm-text-muted);line-height:1.45;">
                       Активированы скрипты JFFS, шифрованный DNS, планировщик fq_codel, VPN Director, блокировка рекламы STORM AdBlock, родные драйверы Broadcom/Quantenna 5 ГГц и модули ФС/DPI из 382.52545.
@@ -2905,14 +2944,15 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <span id="vpndir_badge" class="storm-badge">ОТКЛЮЧЕН</span>
                   </div>
                   <div id="vpndir_tunnels" style="margin-bottom:8px;"></div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_vpndir_en"> Включить выборочную маршрутизацию VPN Director
+                  <div class="hyp-switch-grid">
+                    <label class="hyp-switch-card" for="f_vpndir_en">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Включить маршрутизацию VPN Director</span><span class="hyp-switch-desc">Выборочный вывод устройств через OpenVPN 1-5, WAN или BLOCK.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_vpndir_en">
                     </label>
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_vpndir_ks" checked> Аварийная блокировка (Kill Switch) при обрыве VPN
+                    <label class="hyp-switch-card" for="f_vpndir_ks">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Kill Switch при обрыве VPN <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Область действия Kill Switch" title="Блокирует интернет (IPv4, IPv6, DNS 53 и DoT/DoQ 853) для клиентов из правил VPN Director при обрыве туннеля или канале BLOCK." data-storm-tip="Блокирует интернет (IPv4, IPv6, DNS 53 и DoT/DoQ 853) для клиентов из правил VPN Director при обрыве туннеля или канале BLOCK.">?</span></span><span class="hyp-switch-desc">Блокирует утечки IPv4, IPv6, DNS и DoT/DoQ без перезапуска сети.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_vpndir_ks" checked>
                     </label>
-                    <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Область действия Kill Switch" title="Блокирует интернет (IPv4, IPv6 и DNS порт 53) только для устройств из правил VPN Director, направленных в упавший туннель OVPN1-5 или канал BLOCK. Остальные клиенты сети продолжают работать через WAN." data-storm-tip="Блокирует интернет (IPv4, IPv6 и DNS порт 53) только для устройств из правил VPN Director, направленных в упавший туннель OVPN1-5 или канал BLOCK. Остальные клиенты сети продолжают работать через WAN.">?</span>
                   </div>
                   <table class="storm-mini-table">
                     <thead>
@@ -2945,21 +2985,21 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">VPN Watchdog (Автовосстановление OpenVPN)</div>
                     <span id="vpn_wd_badge" class="storm-badge">ОТКЛЮЧЕН</span>
                   </div>
-                  <div class="storm-kv-row" style="flex-wrap:wrap;gap:10px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_vpn_wd_en"> Автоматически проверять и перезапускать зависшие туннели OpenVPN
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                    <label class="hyp-switch-card" for="f_vpn_wd_en" style="flex:1 1 320px;">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Автовосстановление туннелей OpenVPN</span><span class="hyp-switch-desc">Статус всех активных туннелей и сбоев отображается в единой полосе выше.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_vpn_wd_en">
                     </label>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('vpn_wd_check','','Запущена проверка туннелей VPN Watchdog...')">Проверить туннели</button>
                   </div>
                   <div class="storm-kv-row" style="flex-wrap:wrap;gap:10px;">
-                    <span class="storm-kv-k">Контрольный узел проверки (IP или домен)</span>
+                    <label class="storm-kv-k" for="f_vpn_wd_host">Контрольный узел проверки (IP или домен)</label>
                     <input type="text" id="f_vpn_wd_host" placeholder="1.1.1.1" style="width:180px;font-family:var(--storm-mono);">
                   </div>
                   <div class="storm-kv-row" style="flex-wrap:wrap;gap:10px;">
-                    <span class="storm-kv-k">Подряд ошибок до перезапуска туннеля (2-10)</span>
+                    <label class="storm-kv-k" for="f_vpn_wd_max">Подряд ошибок до перезапуска туннеля (2-10)</label>
                     <input type="number" id="f_vpn_wd_max" class="storm-num-center" min="2" max="10" style="width:80px !important;">
                   </div>
-                  <div id="vpn_wd_tunnels" style="margin-top:8px;"></div>
                   <div id="vpn_wd_meta" class="storm-meta-line">Последняя проверка: -- | Восстановлений: 0</div>
                 </div>
 
@@ -2968,14 +3008,15 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">STORM AdBlock - сетевая блокировка рекламы и трекеров</div>
                     <span id="adblock_badge" class="storm-badge">ОТКЛЮЧЕН</span>
                   </div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_adblock_en"> Включить блокировку рекламы на уровне DNS для всей сети
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                    <label class="hyp-switch-card" for="f_adblock_en" style="flex:1 1 320px;">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Включить блокировку рекламы STORM AdBlock</span><span class="hyp-switch-desc">DNS-фильтрация IPv4 и IPv6 (0.0.0.0 и ::) для всей сети.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_adblock_en">
                     </label>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('adblock_update','','Запущено обновление базы STORM AdBlock...')">Обновить базу сейчас</button>
                   </div>
                   <div class="storm-kv-row">
-                    <span class="storm-kv-k">Уровень фильтрации (с учетом 256 МБ ОЗУ)</span>
+                    <label class="storm-kv-k" for="f_adblock_prof">Уровень фильтрации (с учетом 256 МБ ОЗУ)</label>
                     <select id="f_adblock_prof" style="max-width:290px;">
                       <option value="lite">Легкий (до 25 000 доменов)</option>
                       <option value="balanced">Сбалансированный (до 55 000 доменов)</option>
@@ -3002,9 +3043,10 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                       <button type="button" class="storm-btn-sm" onclick="addAdblockDomain('bl')">Добавить</button>
                     </div>
                   </div>
-                  <div class="storm-kv-row" style="flex-wrap:wrap;gap:10px;border-bottom:none;padding-bottom:2px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_adblock_stats"> Собирать статистику Топ заблокированных доменов (только ОЗУ)
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0;">
+                    <label class="hyp-switch-card" for="f_adblock_stats" style="flex:1 1 320px;">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Статистика заблокированных доменов (только ОЗУ)</span><span class="hyp-switch-desc">Ограниченный журнал в /tmp до 256 КБ без износа флеш-памяти.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_adblock_stats">
                     </label>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('adblock_stats','','Обновление статистики блокировок...')">Обновить статистику</button>
                   </div>
@@ -3049,7 +3091,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   <div class="storm-chart-wrap" style="height:105px;">
                     <svg id="speed_hist_svg" viewBox="0 0 560 100" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="История замеров скорости интернета"></svg>
                   </div>
-                  <div style="display:flex;gap:14px;margin-top:5px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);"><span><b style="color:#06b6d4;">&#9679;</b> Загрузка (Download)</span><span><b style="color:#a78bfa;">&#9679;</b> Отдача (Upload)</span></div>
+                  <div style="display:flex;gap:14px;margin-top:5px;font-size:10.5px;color:var(--storm-text-muted);font-family:var(--storm-mono);"><span><b style="color:var(--ico-cyan, #06b6d4);">&#9679;</b> Загрузка (Download)</span><span><b style="color:var(--ico-violet, #a78bfa);">&#9679;</b> Отдача (Upload)</span></div>
                   <div class="storm-inline-form">
                     <select id="sp_target" style="max-width:210px;">
                       <option value="auto">Авто (активный канал)</option>
@@ -3065,25 +3107,25 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">Игровой ускоритель и снижение задержек (DSCP + fq_codel)</div>
                     <span id="game_badge" class="storm-badge">ШТАТНЫЙ РЕЖИМ</span>
                   </div>
-                  <div class="storm-kv-row" style="flex-wrap:wrap;gap:10px;">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_game_en"> Включить игровой приоритет (маркировка DSCP EF/CS4)
+                  <div class="hyp-switch-grid">
+                    <label class="hyp-switch-card" for="f_game_en">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Игровой приоритет DSCP EF/CS4 <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Маркировка DSCP EF/CS4" title="EF назначается трафику указанных игровых IP/MAC, CS4 - игровым UDP-портам (3074, 3478-3480, 27015-27050, 7777-7784)." data-storm-tip="EF назначается трафику указанных игровых IP/MAC, CS4 - игровым UDP-портам (3074, 3478-3480, 27015-27050, 7777-7784).">?</span></span><span class="hyp-switch-desc">Приоритезация пакетов игровых ПК и консолей.</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_game_en">
                     </label>
-                    <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Маркировка DSCP EF/CS4" title="EF (Expedited Forwarding) назначается трафику указанных игровых IP/MAC, CS4 - игровым UDP-портам (3074, 3478-3480, 27015-27050, 7777-7784). При активном аппаратном CTF+FA уже установленные соединения обходят таблицу mangle." data-storm-tip="EF (Expedited Forwarding) назначается трафику указанных игровых IP/MAC, CS4 - игровым UDP-портам (3074, 3478-3480, 27015-27050, 7777-7784). При активном аппаратном CTF+FA уже установленные соединения обходят таблицу mangle.">?</span>
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_game_fq"> Включить Anti-Bufferbloat (ядерный fq_codel)
+                    <label class="hyp-switch-card" for="f_game_fq">
+                      <span class="hyp-switch-copy"><span class="hyp-switch-title">Anti-Bufferbloat (fq_codel) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Компромисс CTF+FA и fq_codel" title="Устраняет скачки пинга под нагрузкой, но отключает аппаратный NAT CTF+FA и требует перезагрузки." data-storm-tip="Устраняет скачки пинга под нагрузкой, но отключает аппаратный NAT CTF+FA и требует перезагрузки.">?</span></span><span class="hyp-switch-desc">Стабильный пинг под нагрузкой (потолок ~350-450 Мбит/с).</span></span>
+                      <input type="checkbox" class="hv-switch-input" id="f_game_fq">
                     </label>
-                    <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Компромисс CTF+FA и fq_codel" title="Планировщик fq_codel устраняет скачки пинга под нагрузкой (Bufferbloat), но требует отключения аппаратного ускорения NAT (CTF+FA) и перезагрузки роутера. Максимальная скорость ограничивается ЦП (~350-450 Мбит/с вместо ~900+ Мбит/с)." data-storm-tip="Планировщик fq_codel устраняет скачки пинга под нагрузкой (Bufferbloat), но требует отключения аппаратного ускорения NAT (CTF+FA) и перезагрузки роутера. Максимальная скорость ограничивается ЦП (~350-450 Мбит/с вместо ~900+ Мбит/с).">?</span>
                   </div>
                   <div class="storm-inline-warn" role="note" style="margin:6px 0 8px 0;padding:8px 11px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);font-size:11px;line-height:1.45;">
-                    <b>Важно о скорости и пинге:</b> включение <b>fq_codel</b> отключает аппаратное ускорение NAT (<b>CTF+FA</b>) и требует перезагрузки роутера - это убирает скачки пинга под загрузкой, но снижает потолок скорости по проводу до возможностей ЦП (~350-450 Мбит/с). При активном CTF+FA маркировка <b>DSCP EF/CS4</b> обходится для ускоренных соединений.
+                    <b>Важно о скорости и пинге:</b> включение <b>fq_codel</b> отключает аппаратное ускорение NAT (<b>CTF+FA</b>) и требует перезагрузки роутера - это убирает скачки пинга под загрузкой, но снижает потолок скорости по проводу до возможностей процессора (~350-450 Мбит/с). При активном CTF+FA маркировка <b>DSCP EF/CS4</b> обходится для ускоренных соединений.
                   </div>
                   <div class="storm-kv-row">
-                    <span class="storm-kv-k">IP или MAC игровых ПК и консолей (через запятую)</span>
+                    <label class="storm-kv-k" for="f_game_devs">IP или MAC игровых ПК и консолей (через запятую)</label>
                     <input type="text" id="f_game_devs" placeholder="192.168.1.50, 192.168.1.55" style="width:260px;font-family:var(--storm-mono);">
                   </div>
                   <div class="storm-kv-row" style="border-bottom:none;padding-bottom:0;">
-                    <span class="storm-kv-k">Ограничение отдачи для Anti-Bufferbloat (Мбит/с, 0 = авто)</span>
+                    <label class="storm-kv-k" for="f_game_up">Ограничение отдачи для Anti-Bufferbloat (Мбит/с, 0 = авто)</label>
                     <input type="number" id="f_game_up" class="storm-num-center" min="0" max="1000" style="width:90px !important;">
                   </div>
                 </div>
@@ -3115,14 +3157,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">Мастер изолированной IoT-сети (Guest Pro)</div>
                     <span id="iot_badge" class="storm-badge">ОТКЛЮЧЕНА</span>
                   </div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_iot_en"> Включить изолированную сеть IoT (2.4 ГГц)
-                    </label>
-                  </div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Имя сети (SSID)</span><input type="text" id="f_iot_ssid" style="width:170px;"></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Пароль Wi-Fi (WPA2)</span><input type="password" id="f_iot_key" autocomplete="off" placeholder="Минимум 8 символов" style="width:170px;"></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Лимит скорости (Мбит/с, 0 = без лимита) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Лимит скорости IoT" title="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости." data-storm-tip="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости.">?</span></span><input type="number" id="f_iot_bw" class="storm-num-center" min="0" max="300" style="width:80px !important;"></div>
+                  <label class="hyp-switch-card" for="f_iot_en" style="margin-bottom:6px;">
+                    <span class="hyp-switch-copy"><span class="hyp-switch-title">Изолированная сеть IoT (2.4 ГГц)</span><span class="hyp-switch-desc">Изоляция умного дома и камер от LAN (L2/L3 + IPv6).</span></span>
+                    <input type="checkbox" class="hv-switch-input" id="f_iot_en">
+                  </label>
+                  <div class="storm-kv-row"><label class="storm-kv-k" for="f_iot_ssid">Имя сети (SSID)</label><input type="text" id="f_iot_ssid" style="width:170px;"></div>
+                  <div class="storm-kv-row"><label class="storm-kv-k" for="f_iot_key">Пароль Wi-Fi (WPA2)</label><input type="password" id="f_iot_key" autocomplete="off" placeholder="Минимум 8 символов" style="width:170px;"></div>
+                  <div class="storm-kv-row"><label class="storm-kv-k" for="f_iot_bw">Лимит скорости (Мбит/с, 0 = без лимита) <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: Лимит скорости IoT" title="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости." data-storm-tip="Ограничивает суммарную пропускную способность гостевой сети IoT (2.4 ГГц) через HTB qdisc. Значение 0 полностью отключает ограничение скорости.">?</span></label><input type="number" id="f_iot_bw" class="storm-num-center" min="0" max="300" style="width:80px !important;"></div>
                   <div style="font-size:10.5px;color:var(--storm-text-muted);margin:6px 0;">Полная изоляция умных устройств и камер от основной локальной сети и друг от друга. Кнопка ниже сохраняет только параметры этой карточки IoT.</div>
                   <button type="button" class="storm-btn-sm" onclick="saveIotWifiOnly()">Применить только Wi-Fi IoT</button>
                 </div>
@@ -3132,14 +3173,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">Ночной режим светодиодов (Stealth LED)</div>
                     <span id="led_badge" class="storm-badge ok">ДИОДЫ ВКЛЮЧЕНЫ</span>
                   </div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_led_sched"> Отключать яркие светодиоды по расписанию
-                    </label>
-                  </div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Выключать в (час 0-23)</span><input type="number" id="f_led_off" class="storm-num-center" min="0" max="23" style="width:72px !important;"></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Включать в (час 0-23)</span><input type="number" id="f_led_on" class="storm-num-center" min="0" max="23" style="width:72px !important;"></div>
-                  <div class="storm-preset-bar" style="margin-top:8px;">
+                  <label class="hyp-switch-card" for="f_led_sched" style="margin-bottom:6px;">
+                    <span class="hyp-switch-copy"><span class="hyp-switch-title">Ночное отключение светодиодов по расписанию</span><span class="hyp-switch-desc">Управляет индикаторами Broadcom и 5 ГГц Quantenna.</span></span>
+                    <input type="checkbox" class="hv-switch-input" id="f_led_sched">
+                  </label>
+                  <div class="storm-kv-row"><label class="storm-kv-k" for="f_led_off">Выключать в (час 0-23)</label><input type="number" id="f_led_off" class="storm-num-center" min="0" max="23" style="width:72px !important;"></div>
+                  <div class="storm-kv-row"><label class="storm-kv-k" for="f_led_on">Включать в (час 0-23)</label><input type="number" id="f_led_on" class="storm-num-center" min="0" max="23" style="width:72px !important;"></div>
+                  <div class="storm-preset-bar hyp-option-grid hyp-option-grid-3" style="margin-top:8px;">
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('led_toggle','off','Все светодиоды RT-AC87U выключены')">Выключить сейчас</button>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('led_toggle','on','Светодиоды RT-AC87U включены')">Включить сейчас</button>
                     <button type="button" class="storm-btn-sm" onclick="sendStormCmd('led_toggle','auto','Режим LED возвращен к расписанию')">По расписанию</button>
@@ -3163,12 +3203,12 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-12">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Wake-on-LAN - Сохраненные ПК и NAS</div>
+                    <div class="storm-card-title">Wake-on-LAN - Сохранённые офлайн-устройства</div>
                     <span id="wol_last_badge" class="storm-badge">СИГНАЛОВ НЕ БЫЛО</span>
                   </div>
                   <div class="storm-inline-form" style="margin-top:0;margin-bottom:8px;">
-                    <input type="text" id="wol_add_name" placeholder="Название ПК или NAS">
-                    <input type="text" id="wol_add_mac" placeholder="AA:BB:CC:DD:EE:FF" style="font-family:var(--storm-mono);" onkeydown="if(event.key==='Enter'){event.preventDefault();addWolHost();}">
+                    <input type="text" id="wol_add_name" aria-label="Название ПК или NAS для Wake-on-LAN" placeholder="Название ПК или NAS">
+                    <input type="text" id="wol_add_mac" aria-label="MAC-адрес устройства для Wake-on-LAN" placeholder="AA:BB:CC:DD:EE:FF" style="font-family:var(--storm-mono);" onkeydown="if(event.key==='Enter'){event.preventDefault();addWolHost();}">
                     <button type="button" class="storm-btn-sm" onclick="addWolHost()">Добавить ПК</button>
                   </div>
                   <div class="storm-table-scroll">
@@ -3192,7 +3232,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <span id="diag_badge" class="storm-badge ok">ГОТОВ</span>
                   </div>
                   <div class="storm-inline-form" style="margin-top:0;">
-                    <input type="text" id="dg_host" value="1.1.1.1" placeholder="Адрес или домен (1.1.1.1, ya.ru)" style="font-family:var(--storm-mono);">
+                    <input type="text" id="dg_host" aria-label="Адрес или домен для диагностики сети" value="1.1.1.1" placeholder="Адрес или домен (1.1.1.1, ya.ru)" style="font-family:var(--storm-mono);">
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('dg_host').value='1.1.1.1'">1.1.1.1</button>
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('dg_host').value='8.8.8.8'">8.8.8.8</button>
                     <button type="button" class="storm-btn-sm" onclick="document.getElementById('dg_host').value='ya.ru'">ya.ru</button>
@@ -3214,17 +3254,16 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">Telegram-уведомления (STORM Alerts)</div>
                     <span id="tg_badge" class="storm-badge">ОТКЛЮЧЕНЫ</span>
                   </div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_tg_en"> Включить уведомления в Telegram
-                    </label>
-                  </div>
+                  <label class="hyp-switch-card" for="f_tg_en" style="margin-bottom:6px;">
+                    <span class="hyp-switch-copy"><span class="hyp-switch-title">Уведомления в Telegram</span><span class="hyp-switch-desc">Защищённая отправка через TLS и временный конфиг 0600.</span></span>
+                    <input type="checkbox" class="hv-switch-input" id="f_tg_en">
+                  </label>
                   <div class="storm-field-stack" style="margin-top:8px;">
-                    <span class="storm-kv-k">Токен бота Telegram (хранится локально в NVRAM)</span>
+                    <label class="storm-kv-k" for="f_tg_token">Токен бота Telegram (хранится локально в NVRAM)</label>
                     <input type="password" id="f_tg_token" autocomplete="off" placeholder="Токен бота (123456:ABC...)" style="font-family:var(--storm-mono);">
                   </div>
                   <div class="storm-field-stack">
-                    <span class="storm-kv-k">Идентификатор чата (Chat ID)</span>
+                    <label class="storm-kv-k" for="f_tg_chat">Идентификатор чата (Chat ID)</label>
                     <input type="text" id="f_tg_chat" placeholder="Chat ID (например 123456789)" style="font-family:var(--storm-mono);">
                   </div>
                   <div class="storm-alert-events">
@@ -3245,13 +3284,12 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-card-title">Умная ночная перезагрузка</div>
                     <span id="reboot_badge" class="storm-badge">ОТКЛЮЧЕНА</span>
                   </div>
-                  <div class="storm-kv-row">
-                    <label style="display:inline-flex;align-items:center;font-weight:700;cursor:pointer;">
-                      <input type="checkbox" id="f_reboot_en"> Включить плановую перезагрузку по расписанию
-                    </label>
-                  </div>
+                  <label class="hyp-switch-card" for="f_reboot_en" style="margin-bottom:6px;">
+                    <span class="hyp-switch-copy"><span class="hyp-switch-title">Умная плановая перезагрузка</span><span class="hyp-switch-desc">Откладывается, если трафик WAN превышает порог простоя.</span></span>
+                    <input type="checkbox" class="hv-switch-input" id="f_reboot_en">
+                  </label>
                   <div class="storm-kv-row" style="flex-wrap:wrap;gap:8px;">
-                    <span class="storm-kv-k">Дни недели</span>
+                    <label class="storm-kv-k" for="f_reboot_days">Дни недели</label>
                     <select id="f_reboot_days" style="max-width:210px;">
                       <option value="*">Ежедневно</option>
                       <option value="0">Воскресенье</option>
@@ -3263,7 +3301,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     </select>
                   </div>
                   <div class="storm-kv-row" style="flex-wrap:wrap;gap:8px;">
-                    <span class="storm-kv-k">Время запуска (Часы : Минуты)</span>
+                    <label class="storm-kv-k" for="f_reboot_hour">Время запуска (Часы : Минуты)</label>
                     <div class="storm-time-pair">
                       <input type="number" id="f_reboot_hour" class="storm-num-center" min="0" max="23" aria-label="Час перезагрузки" style="width:62px !important;">
                       <span style="font-weight:800;color:var(--storm-text);">:</span>
@@ -3271,7 +3309,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     </div>
                   </div>
                   <div class="storm-kv-row" style="flex-wrap:wrap;gap:8px;border-bottom:none;padding-bottom:2px;">
-                    <span class="storm-kv-k">Порог простоя (КБ/с, 0 = перезагружать всегда)</span>
+                    <label class="storm-kv-k" for="f_reboot_idle">Порог простоя (КБ/с, 0 = перезагружать всегда)</label>
                     <input type="number" id="f_reboot_idle" class="storm-num-center" min="0" max="50000" style="width:94px !important;">
                   </div>
                   <div style="font-size:11px;color:var(--storm-text-muted);line-height:1.45;margin-top:8px;">
@@ -3298,34 +3336,34 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-12">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Быстрые действия и инструменты маршрутизатора</div>
+                    <div class="storm-card-title">Быстрые переходы по разделам маршрутизатора</div>
                     <span class="storm-badge">3-СТРОЧНАЯ СЕТКА ИКОНОК</span>
                   </div>
-                  <div id="storm_quick_grid" class="hv-icon-grid" role="group" aria-label="Быстрые действия маршрутизатора">
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('diag', document.getElementById('dg_host').value, 'Запущена полная диагностика канала...')">
-                      <span class="hv-icon-well" style="color:var(--ico-sky);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Диагностика канала связи</span></span>
-                    </button>
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('diag_bundle', '', 'Собираем обезличенный RMA-архив диагностики...')">
-                      <span class="hv-icon-well" style="color:var(--ico-emerald);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Собрать пакет диагностики</span></span>
-                    </button>
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('adblock_update', '', 'Обновляем списки STORM AdBlock...')">
-                      <span class="hv-icon-well" style="color:var(--ico-violet);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Обновить списки рекламы</span></span>
-                    </button>
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="sendStormCmd('clients_refresh', '', 'Обновляем список устройств сети...')">
-                      <span class="hv-icon-well" style="color:var(--ico-cyan);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Обновить список клиентов</span></span>
-                    </button>
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="exportStormProfile()">
-                      <span class="hv-icon-well" style="color:var(--ico-amber);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Сохранить профиль настроек</span></span>
-                    </button>
-                    <button type="button" class="hv-facet-field hv-icon-tile" onclick="openStormThemeDrawer()">
-                      <span class="hv-icon-well" style="color:var(--ico-pink);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.5 0-.4-.2-.8-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5-4.5-9-10-9z"/></svg></span>
-                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Оформление и темы</span></span>
-                    </button>
+                  <div id="storm_quick_grid" class="hv-icon-grid" role="navigation" aria-label="Быстрые переходы по разделам маршрутизатора">
+                    <a class="hv-facet-field hv-icon-tile" href="/index.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="var(--ico-sky, #38bdf8)"/><path d="M3.5 9h17M3.5 15h17" stroke="var(--ico-cyan, #22d3ee)"/><ellipse cx="12" cy="12" rx="4" ry="9" stroke="var(--ico-indigo, #818cf8)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Карта сети маршрутизатора</span></span>
+                    </a>
+                    <a class="hv-facet-field hv-icon-tile" href="/TrafficAnalyzer_Statistic.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16" stroke="var(--ico-violet, #c084fc)"/><rect x="5" y="11" width="3" height="8" rx="1" fill="var(--ico-cyan, #22d3ee)" stroke="var(--ico-cyan, #22d3ee)"/><rect x="10.5" y="7" width="3" height="12" rx="1" fill="var(--ico-violet, #c084fc)" stroke="var(--ico-violet, #c084fc)"/><rect x="16" y="4" width="3" height="15" rx="1" fill="var(--ico-pink, #f472b6)" stroke="var(--ico-pink, #f472b6)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Анализатор сетевого трафика</span></span>
+                    </a>
+                    <a class="hv-facet-field hv-icon-tile" href="/Advanced_Wireless_Content.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0" stroke="var(--ico-emerald, #34d399)"/><path d="M6.5 13a8.5 8.5 0 0 1 11 0" stroke="var(--ico-cyan, #22d3ee)"/><path d="M10 16.5a4 4 0 0 1 4 0" stroke="var(--ico-sky, #38bdf8)"/><circle cx="12" cy="19.5" r="1.4" fill="var(--ico-amber, #fbbf24)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Настройки Wi-Fi 2.4 и 5 ГГц</span></span>
+                    </a>
+                    <a class="hv-facet-field hv-icon-tile" href="/Main_LogStatus_Content.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="var(--ico-amber, #fbbf24)"/><line x1="8" y1="8" x2="16" y2="8" stroke="var(--ico-orange, #fb923c)"/><line x1="8" y1="12" x2="16" y2="12" stroke="var(--ico-cyan, #22d3ee)"/><line x1="8" y1="16" x2="13" y2="16" stroke="var(--ico-emerald, #34d399)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Журнал событий системы</span></span>
+                    </a>
+                    <a class="hv-facet-field hv-icon-tile" href="/Advanced_WANPort_Content.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7" stroke="var(--ico-teal, #2dd4bf)"/><polyline points="11 7 17 7 17 13" stroke="var(--ico-emerald, #34d399)"/><path d="M17 17H7V7" stroke="var(--ico-sky, #38bdf8)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Параметры Dual WAN</span></span>
+                    </a>
+                    <a class="hv-facet-field hv-icon-tile" href="/Advanced_OpenVPNClient_Content.asp" style="text-decoration:none;">
+                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="var(--ico-teal, #2dd4bf)" fill-opacity="0.18" stroke="var(--ico-teal, #2dd4bf)"/><rect x="9.5" y="11" width="5" height="4.5" rx="1" stroke="var(--ico-amber, #fbbf24)"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11" stroke="var(--ico-cyan, #22d3ee)"/></svg></span>
+                      <span class="hv-icon-label-slot"><span class="hv-icon-label">Клиенты OpenVPN</span></span>
+                    </a>
                   </div>
                 </div>
 
@@ -3353,17 +3391,17 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                 <div class="storm-card storm-col-6">
                   <div class="storm-card-hdr">
                     <div class="storm-card-title">О программе STORM ASUS RT-87U</div>
-                    <span class="storm-badge ok">HYPER VELVET 2.0.0</span>
+                    <span class="storm-badge ok">HYPERION 2026 (3.0.0)</span>
                   </div>
                   <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
-                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM HYPER VELVET 2.0.0).
+                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM HYPERION 2026 (3.0.0)).
                   </div>
                   <div class="storm-about-kpi-grid">
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Процессор</span><span class="storm-about-kpi-v">BCM4709 ARMv7</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Память DDR3</span><span class="storm-about-kpi-v">256 МБ / 800 МГц</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Радио 5 ГГц</span><span class="storm-about-kpi-v">Quantenna QSR1000</span></div>
-                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">HYPER VELVET 2.0.0</span></div>
-                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Темы и акценты</span><span class="storm-about-kpi-v">9 тем / 13 акцентов</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">HYPERION 2026 (3.0.0)</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Темы и акценты</span><span class="storm-about-kpi-v">13 тем / 13 акцентов</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Экосистема</span><span class="storm-about-kpi-v">STORM TEAM</span></div>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
@@ -3372,10 +3410,6 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div style="display:flex;justify-content:center;gap:12px;padding:6px 16px 20px 16px;flex-wrap:wrap;">
-              <button type="button" class="storm-btn" onclick="saveStormSettings(false, false)">Применить настройки</button>
             </div>
 
             <div id="storm_dirty_bar" class="storm-dirty-bar" role="region" aria-label="Несохраненные изменения" aria-live="polite" hidden>

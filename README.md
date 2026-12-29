@@ -7,23 +7,24 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Router-ASUS%20RT--AC87U-0EA5E9?style=for-the-badge" alt="Router"/>
   <img src="https://img.shields.io/badge/SoC-BCM4709%20%2B%20Quantenna-2563EB?style=for-the-badge" alt="SoC"/>
-  <img src="https://img.shields.io/badge/UI-STORM%20HYPER%20VELVET-06B6D4?style=for-the-badge" alt="STORM AURORA FLUID"/>
-  <img src="https://img.shields.io/badge/Themes-9%20%2B%2013%20Accents-8B5CF6?style=for-the-badge" alt="Themes"/>
+  <img src="https://img.shields.io/badge/UI-STORM%20HYPERION%202026-06B6D4?style=for-the-badge" alt="STORM AURORA FLUID"/>
+  <img src="https://img.shields.io/badge/Themes-13%20%2B%2013%20Accents-8B5CF6?style=for-the-badge" alt="Themes"/>
   <img src="https://img.shields.io/badge/Wi--Fi-Unlocker%20ALL-10B981?style=for-the-badge" alt="Wi-Fi Unlocker"/>
   <img src="https://img.shields.io/badge/Overclock-Safe%201200%2F800-EC4899?style=for-the-badge" alt="Safe Overclock"/>
 </p>
 
 ## Описание
 
-Кастомная высокопроизводительная прошивка для маршрутизатора **ASUS RT-AC87U**, собранная из исходного кода на базе **Asuswrt-Merlin** с интеграцией актуальных бинарных драйверов из последней официальной сборки ASUS и единой дизайн-системой **STORM HYPER VELVET** (профиль **STORM AURORA FLUID**).
+Кастомная высокопроизводительная прошивка для маршрутизатора **ASUS RT-AC87U**, собранная из исходного кода на базе **Asuswrt-Merlin** с интеграцией актуальных бинарных драйверов из последней официальной сборки ASUS и единой дизайн-системой **STORM HYPERION 2026** (наследие **STORM AURORA FLUID**).
 
 Ссылки: [Страница на STORM GAMES WORLD](https://stormgamesworld.ru/programs?repo=STORM_ASUS_RT_87U) | [Репозиторий GitHub](https://github.com/ReiKatari/STORM_ASUS_RT_87U).
 
 ## Ключевые особенности
 
-- **Единый дизайн STORM HYPER VELVET (STORM AURORA FLUID)**:
+- **Единый дизайн STORM HYPERION 2026 (STORM AURORA FLUID)**:
   - Уникальная объёмная иконка, фавикон, брендинг шапки и переработанный экран входа.
-  - 9 динамических тем оформления (`MIDNIGHT`, `NIGHT`, `DARK`, `DAY`, `FANTASY`, `CYBERPUNK`, `WARHAMMER 40K`, `ELEMENTAL`, `STORM`), 13 канонических акцентов (WCAG AA >= 4.5:1) и 11 шрифтов с переключением без перезагрузки, живым предпросмотром и сворачиваемым сайдбаром.
+  - 13 динамических тем оформления (`STORM DAY` по умолчанию, `STORM NIGHT`, `STORM MIDNIGHT`, `STORM DREAM`, `STORM ELEMENTS`, `STORM GOTHIC`, `STORM ENERGY`, `STORM BLADE`, `STORM ELECTRO`, `STORM FANTASY`, `STORM CYBERPUNK 2077`, `STORM WARHAMMER 40K`, `STORM CITY`), 13 канонических акцентов (WCAG AA >= 4.5:1), 5 структур навигации, 5 наборов иконок, 4 вида макета и 11 шрифтов с переключением без перезагрузки, живым предпросмотром и ресайзом боковой панели (`224-420 px`).
+  - Полная поддержка горячих клавиш (`F11` полный экран и возврат, `Ctrl+K` палитра команд, `Ctrl+,` оформление, `Ctrl+B` сайдбар, `F1` карта клавиш, `Ctrl+1..5`, `Alt+1..5`, `Esc`) и адаптивный мобильный режим без горизонтальной прокрутки.
   - Локальные шрифты **Century Gothic** (Regular и Bold в формате WOFF2, латиница + кириллица), работающие полностью автономно без доступа к интернету.
   - Уникальные цветные векторные SVG-иконки меню (`--ico-*` для тёмных и светлой тем), 3-строчная сетка быстрых плиток без сокращений, тонкая 1px огранка полей и режим снижения анимаций.
 - **STORM CENTER - живая телеметрия и контроль**:
@@ -79,6 +80,6 @@
 
 - `docker/` - воспроизводимая среда сборки Ubuntu LTS (32/64-bit) для кросс-компиляции ARMv7.
 - `assets/` - уникальная иконка, фавиконы, векторный логотип и локальные шрифты WOFF2.
-- `overlay/` - 13 системных демонов и общая библиотека `storm-lib.sh` (`storm-lib.sh`, `storm-oc-boot`, `storm-oc-apply`, `storm-thermal-guard`, `storm-dualwan-guard`, `storm-net-tune`, `storm-vpn-director`, `storm-adblock`, `storm-speedtest`, `storm-game-boost`, `storm-iot-led`, `storm-net-tools`, `storm-alerts`, `storm-ops`) и файлы интерфейса **STORM AURORA FLUID**.
+- `overlay/` - 13 системных демонов и общая библиотека `storm-lib.sh` (`storm-lib.sh`, `storm-oc-boot`, `storm-oc-apply`, `storm-thermal-guard`, `storm-dualwan-guard`, `storm-net-tune`, `storm-vpn-director`, `storm-adblock`, `storm-speedtest`, `storm-game-boost`, `storm-iot-led`, `storm-net-tools`, `storm-alerts`, `storm-ops`) и файлы интерфейса **STORM HYPERION 2026**.
 - `scripts/` - скрипты извлечения бинарных блобов, применения патчей, сборки и автоматической верификации образа.
 - `release/` - локальный каталог вывода сборки (`.trx` исключены из Git и публикуются в GitHub Releases / STORM GAMES WORLD вместе с `SHA256SUMS.txt`).

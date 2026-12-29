@@ -27,3 +27,10 @@ Thumbs.db
 *.ovpn
 storm_rma_bundle*.tar.gz
 known_macs*
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+storm-rt87u-profile*.json
+paused_macs*
+storm_alerts_queue*

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.35)
+# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.36)
 # Owns ip rule priorities 9501..9999 and iptables chains STORM_VPN_KS / STORM_VPN_KS_DNS / STORM_VPN_KS_DNS6.
 # Coexists cleanly with stock vpnrouting.sh (10000..10999).
 # Firewall-hook invariant: default/route-up/route-pre-down/sync-ks6 make 0 service calls and 0 nvram commit calls.
@@ -365,7 +365,7 @@ resolve_macs_for_cidr() {
 }
 
 SYNC_KS6_REAPPLY=0
-if [ "${1:-}" = "sync-ks6" ]; then
+if [ "${1:-}" = "sync-ks6" ] || [ "${1:-}" = "dhcp-event" ]; then
     acquire_lock vpndir 0 nowait || exit 0
     trap cleanup_lock INT TERM EXIT
     _SEN="$(nvram get storm_vpndir_en 2>/dev/null)"
@@ -419,14 +419,10 @@ if [ "${1:-}" = "sync-ks6" ]; then
                 ;;
         esac
     done
-    if [ "$_NEW_FOUND" = "1" ]; then
-        log_msg "Kill Switch IPv6 sync: discovered new MAC(s); reapplying rules"
+    if [ "$_NEW_FOUND" = "1" ] || [ "$_STILL_MISSING" = "0" ]; then
+        log_msg "Kill Switch IPv6 sync: resolved pending MAC(s) (missing=${_STILL_MISSING}); reapplying rules"
         SYNC_KS6_REAPPLY=1
     else
-        if [ "$_STILL_MISSING" = "0" ]; then
-            cru d storm_vpn_ks6 2>/dev/null
-            rm -f "$KS6_SRCS_FILE" "$KS6_MACS_FILE" 2>/dev/null
-        fi
         exit 0
     fi
 else
@@ -559,6 +555,10 @@ flush_storm_rules() {
     iptables -D INPUT -j STORM_VPN_KS_DNS 2>/dev/null
     iptables -F STORM_VPN_KS_DNS 2>/dev/null
     iptables -X STORM_VPN_KS_DNS 2>/dev/null
+
+    iptables -t nat -D PREROUTING -j STORM_VPN_DNS_NAT 2>/dev/null
+    iptables -t nat -F STORM_VPN_DNS_NAT 2>/dev/null
+    iptables -t nat -X STORM_VPN_DNS_NAT 2>/dev/null
 
     if command -v ip6tables >/dev/null 2>&1; then
         ip6tables -D FORWARD -j STORM_VPN_KS 2>/dev/null
@@ -847,6 +847,11 @@ EOF
                 fi
                 RULE_PRIO=$((RULE_PRIO + 1))
                 ip rule add $SRC_ARG $DST_ARG table "$TBL" priority "$RULE_PRIO" 2>/dev/null
+                if [ -n "$R_DST" ]; then
+                    iptables -A STORM_VPN_BLOCK -s "$R_SRC" -d "$R_DST" -j RETURN 2>/dev/null
+                else
+                    iptables -A STORM_VPN_BLOCK -s "$R_SRC" -j RETURN 2>/dev/null
+                fi
                 ACTIVE_RULES=$((ACTIVE_RULES + 1))
                 ;;
             OVPN1|OVPN2|OVPN3|OVPN4|OVPN5)
@@ -859,6 +864,11 @@ EOF
                     fi
                     RULE_PRIO=$((RULE_PRIO + 1))
                     ip rule add $SRC_ARG $DST_ARG table "$TBL" priority "$RULE_PRIO" 2>/dev/null
+                    if [ -n "$R_DST" ]; then
+                        iptables -A STORM_VPN_BLOCK -s "$R_SRC" -d "$R_DST" -j RETURN 2>/dev/null
+                    else
+                        iptables -A STORM_VPN_BLOCK -s "$R_SRC" -j RETURN 2>/dev/null
+                    fi
                     ACTIVE_RULES=$((ACTIVE_RULES + 1))
                     VPN_POLICY_ACTIVE=$((VPN_POLICY_ACTIVE + 1))
                     if [ "$KS" = "1" ] && [ -z "$R_DST" ]; then
@@ -917,6 +927,36 @@ EOF
         done
     fi
 
+    # Guard active IPv4 VPN policy clients against WAN DNS/DoT/DoQ leaks (redirect port 53 to tunnel DNS when available)
+    if [ "$KS" = "1" ] && [ -n "$(strip_spaces "$VPN_UP_SRCS")" ]; then
+        _VPN_DNS_IP=""
+        for _DU in 1 2 3 4 5; do
+            _DRF="/etc/openvpn/client${_DU}/resolv.dnsmasq"
+            if [ -r "$_DRF" ]; then
+                _CAND="$(awk '/^server=/{sub(/^server=/,""); print $1; exit}' "$_DRF" 2>/dev/null)"
+                if valid_ip "$_CAND"; then
+                    _VPN_DNS_IP="$_CAND"
+                    break
+                fi
+            fi
+        done
+        if [ -n "$_VPN_DNS_IP" ]; then
+            iptables -t nat -N STORM_VPN_DNS_NAT 2>/dev/null
+            iptables -t nat -I PREROUTING 1 -j STORM_VPN_DNS_NAT 2>/dev/null
+        fi
+        for VSRC in $VPN_UP_SRCS; do
+            # Block non-tunnel DNS/DoT/DoQ egress (STORM_VPN_KS already returns early for -o tun1+)
+            iptables -A STORM_VPN_KS -s "$VSRC" -p udp --dport 53 -j DROP 2>/dev/null
+            iptables -A STORM_VPN_KS -s "$VSRC" -p tcp --dport 53 -j DROP 2>/dev/null
+            iptables -A STORM_VPN_KS -s "$VSRC" -p tcp --dport 853 -j DROP 2>/dev/null
+            iptables -A STORM_VPN_KS -s "$VSRC" -p udp --dport 853 -j DROP 2>/dev/null
+            if [ -n "$_VPN_DNS_IP" ]; then
+                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p udp --dport 53 -j DNAT --to-destination "${_VPN_DNS_IP}:53" 2>/dev/null
+                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p tcp --dport 53 -j DNAT --to-destination "${_VPN_DNS_IP}:53" 2>/dev/null
+            fi
+        done
+    fi
+
     # Strict IPv6 & IPv6-DNS Leak-Guard: protect both Kill Switch blocked clients AND active IPv4-only VPN policy clients
     V6_GUARD_SRCS=" "
     for _VS in $KS_SRCS $VPN_UP_SRCS; do
@@ -970,7 +1010,7 @@ EOF
                 esac
             done
 
-            if [ "$KS_V6_ALL" = "1" ] || [ "$KS_V6_RULES" -gt 0 ]; then
+            if [ "$KS_V6_ALL" = "1" ] || [ "$KS_V6_RULES" -gt 0 ] || [ "$KS_V6_PENDING" = "1" ]; then
                 ip6tables -N STORM_VPN_KS 2>/dev/null
                 ip6tables -I FORWARD 1 -j STORM_VPN_KS 2>/dev/null
                 ip6tables -A STORM_VPN_KS -i "$LAN_IF" -d fe80::/10 -j RETURN 2>/dev/null
@@ -981,10 +1021,13 @@ EOF
                 ip6tables -N STORM_VPN_KS_DNS6 2>/dev/null
                 ip6tables -I INPUT 1 -j STORM_VPN_KS_DNS6 2>/dev/null
 
-                if [ "$KS_V6_ALL" = "1" ]; then
+                if [ "$KS_V6_ALL" = "1" ] || [ "$KS_V6_PENDING" = "1" ]; then
                     ip6tables -A STORM_VPN_KS -i "$LAN_IF" -j DROP 2>/dev/null
                     ip6tables -A STORM_VPN_KS_DNS6 -i "$LAN_IF" -p udp --dport 53 -j DROP 2>/dev/null
                     ip6tables -A STORM_VPN_KS_DNS6 -i "$LAN_IF" -p tcp --dport 53 -j DROP 2>/dev/null
+                    if [ "$KS_V6_PENDING" = "1" ] && [ "$KS_V6_ALL" = "0" ]; then
+                        log_msg "Kill Switch IPv6: fail-closed LAN IPv6 until pending client MACs resolve"
+                    fi
                 else
                     for _KMAC in $KS_V6_MACS; do
                         ip6tables -A STORM_VPN_KS -i "$LAN_IF" -m mac --mac-source "$_KMAC" -j DROP 2>/dev/null
@@ -1000,7 +1043,7 @@ EOF
                 for _KMAC in $KS_V6_MACS; do
                     valid_mac "$_KMAC" && printf '%s\n' "$_KMAC" >> "$KS6_MACS_FILE" 2>/dev/null
                 done
-                cru a storm_vpn_ks6 "*/2 * * * * /usr/sbin/storm-vpn-director sync-ks6" 2>/dev/null
+                cru a storm_vpn_ks6 "* * * * * /usr/sbin/storm-vpn-director sync-ks6" 2>/dev/null
             else
                 cru d storm_vpn_ks6 2>/dev/null
                 rm -f "$KS6_SRCS_FILE" "$KS6_MACS_FILE" 2>/dev/null
@@ -1014,10 +1057,20 @@ EOF
         rm -f "$KS6_SRCS_FILE" "$KS6_MACS_FILE" 2>/dev/null
     fi
 
-    # Disable strict rp_filter when VPN policy rules are active (rc/firewall.c resets rp_filter=1)
+    # Relax rp_filter on LAN/tun interfaces when VPN policy rules are active; keep WAN at loose mode (2)
     if [ "$VPN_POLICY_ACTIVE" -gt 0 ]; then
         for RF in /proc/sys/net/ipv4/conf/*/rp_filter; do
-            [ -w "$RF" ] && { echo 0 > "$RF"; } 2>/dev/null
+            [ -w "$RF" ] || continue
+            case "$RF" in
+                */all/rp_filter|*/default/rp_filter|*/"${LAN_IF}"/rp_filter|*/tun*/rp_filter)
+                    { echo 0 > "$RF"; } 2>/dev/null
+                    ;;
+                */lo/rp_filter)
+                    ;;
+                *)
+                    { echo 2 > "$RF"; } 2>/dev/null
+                    ;;
+            esac
         done
     else
         restore_rp_filter

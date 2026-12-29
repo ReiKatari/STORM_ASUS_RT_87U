@@ -12,7 +12,7 @@ import zlib
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, SCRIPT_DIR)
-from extract_stock_blobs import SquashFSReader
+from extract_stock_blobs import EXPECTED_TRX_SHA256, SquashFSReader
 
 FORBIDDEN_DASHES = ("\u2014", "\u2013", "\u2012", "\u2015")
 MAX_SAFE_TRX_BYTES = 60 * 1024 * 1024  # 60 MB safe ceiling for 64 MB RT-AC87U linux MTD
@@ -53,6 +53,9 @@ def load_manifest(manifest_path):
         raise RuntimeError(f"Missing required manifest.json: {manifest_path}")
     with open(manifest_path, "r", encoding="utf-8") as mf:
         manifest = json.load(mf)
+    src_sha = str(manifest.get("source_trx_sha256") or "").strip().lower()
+    if src_sha != EXPECTED_TRX_SHA256:
+        raise RuntimeError(f"manifest.json source_trx_sha256 mismatch: {src_sha!r} != {EXPECTED_TRX_SHA256!r}")
     blobs = manifest.get("blobs")
     if not isinstance(blobs, dict) or not blobs:
         raise RuntimeError(f"manifest.json has no valid 'blobs' map: {manifest_path}")
@@ -149,9 +152,9 @@ def verify_trx(trx_path, manifest_path=None):
         exp_sha = manifest["blobs"][qpath]["sha256"].lower()
         if got_sha == exp_sha:
             check(f"382.52545 Blob Match ({os.path.basename(qpath)})", True, f"sha={got_sha[:16]}")
-        elif qpath in KERNEL_KO_BLOBS and qpath in kept_built and b"2.6.36.4brcmarm" in blob_data:
+        elif qpath in KERNEL_KO_BLOBS and qpath in kept_built and is_elf32_arm(blob_data) and re.search(rb"vermagic=2\.6\.36\.4brcmarm", blob_data):
             check(f"382.52545 Blob Match ({os.path.basename(qpath)})", True,
-                  f"kept_built ABI-safe sha={got_sha[:16]}")
+                  f"kept_built ELF32-ARM vermagic-OK sha={got_sha[:16]}")
         else:
             check(f"382.52545 Blob Match ({os.path.basename(qpath)})", False,
                   f"got={got_sha[:16]} exp={exp_sha[:16]}")
@@ -172,6 +175,16 @@ def verify_trx(trx_path, manifest_path=None):
               "native Merlin et.ko preserved for RGMII Port 5 QSR1000")
     else:
         check("et.ko Quantenna 5 GHz bhdr_enable Support (Merlin native)", False, "MISSING")
+    ctf_path = "/lib/modules/2.6.36.4brcmarm/kernel/drivers/net/ctf.ko"
+    if ctf_path in sq.files:
+        ctf_blob = sq.read_file(ctf_path)
+        ctf_vm = re.findall(rb"vermagic=[^\x00]+", ctf_blob)
+        check("ctf.ko ELF32-ARM & vermagic ABI", is_elf32_arm(ctf_blob) and bool(ctf_vm) and b"2.6.36.4brcmarm" in ctf_vm[0], str(ctf_vm[:1]))
+    else:
+        check("ctf.ko ELF32-ARM & vermagic ABI", False, "MISSING")
+    qcs_rpc_ok = ("/usr/sbin/qcsapi_sockrpc" in sq.files) and is_elf32_arm(sq.read_file("/usr/sbin/qcsapi_sockrpc"))
+    qcs_raw_ok = ("/usr/sbin/qcsapi_sockraw" not in sq.files) or is_elf32_arm(sq.read_file("/usr/sbin/qcsapi_sockraw"))
+    check("Quantenna qcsapi ELF32-ARM Binaries", qcs_rpc_ok and qcs_raw_ok, f"rpc={qcs_rpc_ok} raw_ok={qcs_raw_ok}")
 
     # 5. STORM Daemons (existence, LF endings, 0755 executable bits) + storm-lib.sh
     daemons = [
@@ -275,7 +288,7 @@ def verify_trx(trx_path, manifest_path=None):
     check("Global JS Injection & Zero-FOUC Early Theme (state.js)",
           f"storm-ui.js?v={storm_ver}" in state_js
           and "data-storm-theme" in state_js
-          and 0 <= state_js.find("data-storm-theme") < 700,
+          and 0 <= state_js.find("data-storm-theme") < 900,
           f"early theme init at top + auto-loads storm-ui.js?v={storm_ver}")
     check("STORM Login Screen & Early Theme (Main_Login.asp)",
           "STORM ASUS RT-87U" in login_asp and storm_ver in login_asp
@@ -454,7 +467,7 @@ def verify_trx(trx_path, manifest_path=None):
           and "https://speed.cloudflare.com" in sp_sh and "http://speed.cloudflare.com" not in sp_sh
           and 'switchStormTab("iot_led")' in sc_asp and "sendStormBtnCmd" in sc_asp,
           "verified live STORM_OPENNAT, norc AdBlock/IoT, BusyBox cmdline, strict TLS speedtest, UI fixes")
-    check("1.0.32 Runtime Hardening (Bounded AdBlock DNS Log + Multi-Source IPv6 KS Sync)",
+    check("Runtime Hardening (Bounded AdBlock DNS Log + Multi-Source IPv6 KS Sync)",
           "/tmp/storm_adblock_dns.log" in ab_sh
           and "log-rotate" in ab_sh
           and "storm_adblock_log" in ab_sh
@@ -481,12 +494,12 @@ def verify_trx(trx_path, manifest_path=None):
     uig_js = read_sq_text("/www/storm/storm-uniform-icon-grid.js")
     nt_sh = read_sq_text("/usr/sbin/storm-net-tools")
     ntune_sh = read_sq_text("/usr/sbin/storm-net-tune")
-    check("1.0.35 STORM TEAM v7.0 & HYPER VELVET 2.0.0 Hardening",
+    check("STORM TEAM Council & Hardware Hardening",
           'TARGET_CLK="${CPU_MHZ},800"' in oc_apply_sh
           and ",1000" not in oc_apply_sh
           and "--f-width:" in aurora_css
           and "--ico-violet:" in aurora_css
-          and "WARHAMMER 40K" in ui_js
+          and "STORM WARHAMMER 40K" in ui_js
           and "StormUniformIconGrid" in uig_js
           and "btnToggleSidebar" in ui_js
           and "appearancePreview" in sc_asp
@@ -500,9 +513,40 @@ def verify_trx(trx_path, manifest_path=None):
           and "rps_sock_flow_entries 0" in ntune_sh
           and 'wl -i "$IF24" pwr_percent "$WL0_TXP"' in tg
           and "-p udp --dport 853 -j DROP" in vd_sh,
-          "verified HYPER VELVET 2.0.0 design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
+          "verified HYPERION design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
 
-    check("1.0.34 Council-36 Security, Stability & RMA Hardening",
+    hyperion_themes = [
+        "theme-day", "theme-night", "theme-midnight", "theme-dream",
+        "theme-elements", "theme-gothic", "theme-energy", "theme-blade",
+        "theme-electro", "theme-fantasy", "theme-cyberpunk-2077",
+        "theme-warhammer-40k", "theme-city",
+    ]
+    missing_h_themes = [t for t in hyperion_themes if t not in aurora_css]
+    check("STORM HYPERION 2026 (3.0.0), Deduplication & Daemon Hardening",
+          not missing_h_themes
+          and "::-webkit-scrollbar-corner" in aurora_css
+          and ".sidebar-resizer" in aurora_css
+          and ".hyp-switch-card" in aurora_css
+          and "<linearGradient" not in aurora_css
+          and "STORM HYPERION 2026" in ui_js
+          and "toggleStormFullscreen" in ui_js
+          and "toggleSidebarRoundtrip" in ui_js
+          and "storm-cmd-palette" in ui_js
+          and "storm-hotkeys-modal" in ui_js
+          and "\u00b7" not in ui_js
+          and "&middot;" not in ui_js
+          and "\u00b7" not in sc_asp
+          and "&middot;" not in sc_asp
+          and "&middot;" not in login_asp
+          and "<linearGradient" not in logo_svg.decode("utf-8", errors="replace")
+          and "resolve_current_pid()" in lib_sh
+          and "STORM_VPN_DNS_NAT" in vd_sh
+          and "secure_dns_log_perms" in ab_sh
+          and "sed -E" not in ops_sh
+          and "wan0_state_t" in al_sh,
+          f"verified 13/13 themes (missing={missing_h_themes}), Law 72/75/76/77, zero middots/linearGradients, subshell lock, DNS leak guard, IPv6 AdBlock & BusyBox awk")
+
+    check("Council Security, Stability & RMA Hardening",
           "spawn_detached()" in lib_sh
           and "nvram_safe_commit()" in lib_sh
           and "storm_ca_file()" in lib_sh

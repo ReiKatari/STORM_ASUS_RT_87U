@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.35)
+# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.36)
 # Monitors WAN0 and WAN1 (2 ISPs or WAN + USB 4G/LTE modem) with 2-tick hysteresis,
 # overflow-safe 64-bit speed math, bounded USB modem recovery, and per-WAN conntrack flush.
 
@@ -363,7 +363,11 @@ while true; do
         if [ "$TRANS0" = "1" ]; then
             SWITCH_COUNT=$((SWITCH_COUNT + 1))
             log_msg "WAN0 (${TYPE0}/${IF0}) state transitioned -> ${STABLE_UP0}"
-            flush_stale_connections "$PREV_IP0" "$IP0"
+            if [ "$STABLE_UP0" = "1" ] && { [ "$WANS_MODE" = "fo" ] || [ "$WANS_MODE" = "fb" ]; }; then
+                flush_stale_connections "$PREV_IP0" "$IP0" "$IP1"
+            else
+                flush_stale_connections "$PREV_IP0" "$IP0"
+            fi
             [ "$(nvram get storm_vpndir_en 2>/dev/null)" = "1" ] && [ -x /usr/sbin/storm-vpn-director ] && spawn_detached /usr/sbin/storm-vpn-director
             [ -x /usr/sbin/storm-alerts ] && spawn_detached /usr/sbin/storm-alerts send wan "Dual WAN: канал WAN0 (${TYPE0}/${IF0}) -> ${STABLE_UP0}"
         fi

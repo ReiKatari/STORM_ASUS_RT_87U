@@ -1,18 +1,19 @@
-"""Build canonical STORM neon squircle icons, favicons, multi-size ICOs, and SVG wordmark."""
+"""Build canonical STORM HYPERION 2026 neon squircle icons, bold favicons, multi-size ICOs, and token-safe SVG brand mark."""
 import argparse
 import os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
 DEFAULT_SRC_IMG = os.path.join(ASSETS_DIR, "storm_rt87u_icon_master.jpg")
+DEFAULT_FAVICON_SRC_IMG = os.path.join(ASSETS_DIR, "storm_rt87u_favicon_master.jpg")
 
 CANVAS_SIZE = 1024
-SQUIRCLE_PAD = 36
-SQUIRCLE_SIZE = CANVAS_SIZE - SQUIRCLE_PAD * 2  # 952x952
-RADIUS_RATIO = 0.225  # ~214px corner radius on 952x952
-RIM_WIDTH = 4
+SQUIRCLE_PAD = 52  # ~5.1% safe inner margin on all 4 edges (zero edge clip, exact 2D center)
+SQUIRCLE_SIZE = CANVAS_SIZE - SQUIRCLE_PAD * 2  # 920x920
+RADIUS_RATIO = 0.225  # ~207px corner radius on 920x920
+RIM_WIDTH = 6
 
 
 def is_dark_fullbleed(img):
@@ -33,12 +34,20 @@ def is_dark_fullbleed(img):
     return edge_lum < 48.0
 
 
-def center_crop_square(img):
-    """Center-crop an image to a square without trimming outer glow or antennas."""
+def center_crop_square(img, zoom=1.0, center_on_emblem=False):
+    """Center-crop an image to a square with optional zoom factor and optical emblem centering."""
     w, h = img.size
-    side = min(w, h)
-    x0 = (w - side) // 2
-    y0 = (h - side) // 2
+    side = int(round(min(w, h) / max(1.0, float(zoom))))
+    cx, cy = w / 2.0, h / 2.0
+    if center_on_emblem:
+        arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+        lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+        ys, xs = np.where(lum > 42.0)
+        if len(xs) > 0 and len(ys) > 0:
+            cx = (float(xs.min()) + float(xs.max())) / 2.0
+            cy = (float(ys.min()) + float(ys.max())) / 2.0
+    x0 = max(0, min(w - side, int(round(cx - side / 2.0))))
+    y0 = max(0, min(h - side, int(round(cy - side / 2.0))))
     return img.crop((x0, y0, x0 + side, y0 + side))
 
 
@@ -95,77 +104,92 @@ def make_vertical_gradient(size, c_top, c_mid, c_bot):
     return Image.fromarray(grad, mode="RGBA")
 
 
-def make_canonical_squircle_icon(src_img):
-    """Wrap full-bleed neon artwork in the canonical 1024x1024 STORM squircle container."""
+def purge_transparent_rgb(img):
+    """Enforce K59 alpha hygiene: zero RGB channels wherever alpha == 0 and clamp stray fringe alpha."""
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    # Strip sub-threshold fringe halo to pure transparent black (0,0,0,0)
+    low_a = arr[:, :, 3] < 8
+    arr[low_a] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def make_canonical_squircle_icon(
+    src_img, pad=SQUIRCLE_PAD, rim_width=RIM_WIDTH, zoom=1.0, boost_contrast=False, center_on_emblem=False
+):
+    """Wrap authentic Nano Banana artwork in a crisp 1024x1024 squircle with zero external shadow halo."""
     if is_dark_fullbleed(src_img):
-        sq_src = center_crop_square(src_img)
+        sq_src = center_crop_square(src_img, zoom=zoom, center_on_emblem=center_on_emblem)
     else:
         bbox = detect_squircle_bbox(src_img)
         print(f"Detected non-dark squircle bbox: {bbox}")
         sq_src = src_img.crop(bbox)
+        if zoom > 1.0 or center_on_emblem:
+            sq_src = center_crop_square(sq_src, zoom=zoom, center_on_emblem=center_on_emblem)
 
-    inner = sq_src.resize((SQUIRCLE_SIZE, SQUIRCLE_SIZE), Image.Resampling.LANCZOS).convert("RGBA")
-    inner_mask = make_rounded_mask(SQUIRCLE_SIZE, radius_ratio=RADIUS_RATIO)
+    sq_size = CANVAS_SIZE - pad * 2
+    inner = sq_src.resize((sq_size, sq_size), Image.Resampling.LANCZOS).convert("RGBA")
+    if boost_contrast:
+        rgb = inner.convert("RGB")
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.18)
+        rgb = ImageEnhance.Color(rgb).enhance(1.14)
+        rgb = ImageEnhance.Brightness(rgb).enhance(1.06)
+        inner = rgb.convert("RGBA")
 
-    # Outer soft dark drop shadow matching STORM READER / ARCHIVATOR / TORRENT
+    inner_mask = make_rounded_mask(sq_size, radius_ratio=RADIUS_RATIO)
+
+    # Pure transparent background with zero fuzzy drop-shadow halo (K59 0 RGB>20 on alpha==0)
     canvas = Image.new("RGBA", (CANVAS_SIZE, CANVAS_SIZE), (0, 0, 0, 0))
-    shadow_alpha = Image.new("L", (CANVAS_SIZE, CANVAS_SIZE), 0)
-    shadow_shape = inner_mask.point(lambda p: int(p * 0.62))
-    shadow_alpha.paste(shadow_shape, (SQUIRCLE_PAD, SQUIRCLE_PAD + 8))
-    shadow_alpha = shadow_alpha.filter(ImageFilter.GaussianBlur(radius=12))
-    shadow_layer = Image.new("RGBA", (CANVAS_SIZE, CANVAS_SIZE), (0, 0, 0, 255))
-    shadow_layer.putalpha(shadow_alpha)
-    canvas = Image.alpha_composite(canvas, shadow_layer)
-
-    # Paste rounded neon artwork
     art_layer = Image.new("RGBA", (CANVAS_SIZE, CANVAS_SIZE), (0, 0, 0, 0))
     inner.putalpha(inner_mask)
-    art_layer.paste(inner, (SQUIRCLE_PAD, SQUIRCLE_PAD))
+    art_layer.paste(inner, (pad, pad))
     canvas = Image.alpha_composite(canvas, art_layer)
 
-    # Crisp 4px vertical gradient rim stroke (cyan top -> blue mid -> magenta bottom)
+    # Crisp vertical gradient rim stroke (cyan top -> blue mid -> magenta bottom)
     scale = 4
-    rim_mask_hi = Image.new("L", (SQUIRCLE_SIZE * scale, SQUIRCLE_SIZE * scale), 0)
+    rim_mask_hi = Image.new("L", (sq_size * scale, sq_size * scale), 0)
     d = ImageDraw.Draw(rim_mask_hi)
-    r_hi = int(round(SQUIRCLE_SIZE * scale * RADIUS_RATIO))
+    r_hi = int(round(sq_size * scale * RADIUS_RATIO))
     d.rounded_rectangle(
-        [0, 0, SQUIRCLE_SIZE * scale - 1, SQUIRCLE_SIZE * scale - 1],
+        [0, 0, sq_size * scale - 1, sq_size * scale - 1],
         radius=r_hi,
         fill=0,
         outline=255,
-        width=RIM_WIDTH * scale,
+        width=rim_width * scale,
     )
-    rim_mask = rim_mask_hi.resize((SQUIRCLE_SIZE, SQUIRCLE_SIZE), Image.Resampling.LANCZOS)
+    rim_mask = rim_mask_hi.resize((sq_size, sq_size), Image.Resampling.LANCZOS)
     rim_grad = make_vertical_gradient(
-        SQUIRCLE_SIZE,
-        c_top=(0, 200, 220),    # #00C8DC electric cyan (matches STORM READER top rim)
+        sq_size,
+        c_top=(0, 229, 255),    # #00E5FF electric cyan
         c_mid=(59, 130, 246),   # #3B82F6 electric blue
-        c_bot=(182, 56, 214),   # #B638D6 neon purple/magenta (matches STORM READER bottom rim)
+        c_bot=(217, 70, 239),   # #D946EF neon magenta
     )
     rim_grad.putalpha(rim_mask)
     rim_layer = Image.new("RGBA", (CANVAS_SIZE, CANVAS_SIZE), (0, 0, 0, 0))
-    rim_layer.paste(rim_grad, (SQUIRCLE_PAD, SQUIRCLE_PAD))
+    rim_layer.paste(rim_grad, (pad, pad))
     canvas = Image.alpha_composite(canvas, rim_layer)
 
-    return canvas
+    return purge_transparent_rgb(canvas)
 
 
 def resize_crisp(icon_1024, size, sharpen_small=True):
-    """Resize from 1024x1024 master with LANCZOS and subtle unsharp mask on <= 48px icons."""
+    """Resize from 1024x1024 master with LANCZOS, crisp unsharp mask on <= 48px, and K59 alpha purge."""
     out = icon_1024.resize((size, size), Image.Resampling.LANCZOS)
     if sharpen_small and size <= 48:
         r, g, b, a = out.split()
         rgb = Image.merge("RGB", (r, g, b)).filter(
-            ImageFilter.UnsharpMask(radius=0.8, percent=85, threshold=2)
+            ImageFilter.UnsharpMask(radius=0.85, percent=110, threshold=2)
         )
         out = Image.merge("RGBA", (*rgb.split(), a))
-    return out
+    return purge_transparent_rgb(out)
 
 
-def save_multi_ico(icon_1024, out_path, sizes):
-    """Save multi-layer ICO with crisp downsampled layers generated from the 1024x1024 master."""
+def save_multi_ico(icon_large, icon_small, out_path, sizes):
+    """Save multi-layer ICO using bold favicon master for <=48px and full master for >=64px."""
     sorted_desc = sorted(sizes, reverse=True)
-    frames = [resize_crisp(icon_1024, sz, sharpen_small=(sz <= 48)) for sz in sorted_desc]
+    frames = [
+        resize_crisp(icon_small if sz <= 48 else icon_large, sz, sharpen_small=(sz <= 48))
+        for sz in sorted_desc
+    ]
     frames[0].save(
         out_path,
         format="ICO",
@@ -176,12 +200,17 @@ def save_multi_ico(icon_1024, out_path, sizes):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Build canonical STORM neon squircle icons, favicons, and SVG wordmark."
+        description="Build canonical STORM HYPERION 2026 neon squircle icons, bold favicons, and token-safe SVG mark."
     )
     parser.add_argument(
         "--source",
         default=DEFAULT_SRC_IMG,
         help="Path to the source master image (defaults to assets/storm_rt87u_icon_master.jpg).",
+    )
+    parser.add_argument(
+        "--favicon-source",
+        default=DEFAULT_FAVICON_SRC_IMG,
+        help="Path to the dedicated bold favicon emblem master (defaults to assets/storm_rt87u_favicon_master.jpg).",
     )
     args = parser.parse_args()
     src_img_path = os.path.abspath(args.source)
@@ -197,61 +226,69 @@ def main():
     with Image.open(src_img_path) as raw_img:
         img = raw_img.convert("RGBA")
 
-    icon_1024 = make_canonical_squircle_icon(img)
+    fav_src_path = os.path.abspath(args.favicon_source)
+    fav_master_dst = os.path.abspath(DEFAULT_FAVICON_SRC_IMG)
+    if os.path.isfile(fav_src_path):
+        if fav_src_path != fav_master_dst:
+            with Image.open(fav_src_path) as raw_fav_copy:
+                raw_fav_copy.convert("RGB").save(fav_master_dst, format="JPEG", quality=95, subsampling=0)
+        with Image.open(fav_src_path) as raw_fav:
+            fav_img = raw_fav.convert("RGBA")
+        fav_zoom = 1.24
+        fav_center = True
+    else:
+        fav_img = img
+        fav_zoom = 1.16
+        fav_center = False
+
+    # Master 1024x1024 squircle (5.1% safe margin, zero drop-shadow halo, crisp 6px neon rim)
+    icon_1024 = make_canonical_squircle_icon(img, pad=SQUIRCLE_PAD, rim_width=RIM_WIDTH, zoom=1.0)
     icon_1024.save(os.path.join(ASSETS_DIR, "icon.png"), optimize=True)
 
-    # Generate multi-size web & OS variants from 1024x1024 master
+    # Bold high-contrast favicon master from dedicated Nano Banana emblem (7.0% safe margin -> >=2px at 32px)
+    favicon_master = make_canonical_squircle_icon(
+        fav_img, pad=72, rim_width=32, zoom=fav_zoom, boost_contrast=True, center_on_emblem=fav_center
+    )
+
     for fname, sz in [
         ("storm_rt87u_icon_512.png", 512),
         ("storm_rt87u_icon_180.png", 180),
         ("storm_rt87u_icon_128.png", 128),
         ("storm_rt87u_icon_64.png", 64),
+    ]:
+        out = resize_crisp(icon_1024, sz, sharpen_small=False)
+        out.save(os.path.join(ASSETS_DIR, fname), optimize=True)
+
+    for fname, sz in [
         ("favicon.png", 48),
         ("favicon_32.png", 32),
     ]:
-        out = resize_crisp(icon_1024, sz, sharpen_small=(sz <= 48))
+        out = resize_crisp(favicon_master, sz, sharpen_small=True)
         out.save(os.path.join(ASSETS_DIR, fname), optimize=True)
 
     # Full Law-14 multi-resolution ICO for Windows & multi-size favicon.ico
     save_multi_ico(
         icon_1024,
+        favicon_master,
         os.path.join(ASSETS_DIR, "storm_rt87u_icon.ico"),
         [16, 20, 24, 32, 40, 48, 64, 128, 256],
     )
     save_multi_ico(
         icon_1024,
+        favicon_master,
         os.path.join(ASSETS_DIR, "favicon.ico"),
         [16, 32, 48],
     )
 
-    # Canonical STORM neon SVG horizontal brand wordmark (STRICT ALL CAPS: STORM ASUS RT-87U)
+    # Canonical STORM HYPERION 2026 vector brand mark (ZERO inline linearGradient/filter, rx=8, dark+light contrast)
     svg_logo = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 44" width="360" height="44" role="img" aria-label="STORM ASUS RT-87U">
-  <defs>
-    <linearGradient id="stormRimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#00E5FF"/>
-      <stop offset="52%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#D946EF"/>
-    </linearGradient>
-    <linearGradient id="stormTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#00E5FF"/>
-      <stop offset="55%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#D946EF"/>
-    </linearGradient>
-    <linearGradient id="boltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#67E8F9"/>
-      <stop offset="50%" stop-color="#00E5FF"/>
-      <stop offset="100%" stop-color="#0EA5E9"/>
-    </linearGradient>
-    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
-      <feGaussianBlur stdDeviation="1.6" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
   <g transform="translate(2,4)">
-    <rect x="0" y="0" width="36" height="36" rx="9" fill="#040E1A" stroke="url(#stormRimGrad)" stroke-width="1.8"/>
-    <path d="M21 6 L11 20 H18 L15 30 L26 16 H19 Z" fill="url(#boltGrad)" filter="url(#glow)"/>
+    <rect x="0" y="0" width="36" height="36" rx="8" fill="#09121E" stroke="var(--ico-cyan, #00E5FF)" stroke-width="2"/>
+    <path d="M8 35 H28 A7 7 0 0 0 35 28 V24" fill="none" stroke="var(--ico-pink, #D946EF)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 12 A9 9 0 0 1 24 12" fill="none" stroke="var(--ico-violet, #C084FC)" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M21 7 L11 20 H18 L15 29 L26 16 H19 Z" fill="var(--ico-cyan, #00E5FF)" stroke="var(--ico-sky, #38BDF8)" stroke-width="0.6" stroke-linejoin="round"/>
   </g>
-  <text x="48" y="28" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="1.0"><tspan fill="url(#stormTextGrad)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="#F1F5F9">ASUS RT-87U</tspan></text>
+  <text x="48" y="29" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="1.0"><tspan fill="var(--ico-cyan, #0E7490)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="var(--t-fg, currentColor)">ASUS RT-87U</tspan></text>
 </svg>
 """
     with open(os.path.join(ASSETS_DIR, "storm_logo.svg"), "w", encoding="utf-8", newline="\n") as f:

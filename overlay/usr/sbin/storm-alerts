@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.35)
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.36)
 # Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
 
 LOG_TAG="STORM-ALERTS"
@@ -298,7 +298,9 @@ case "$CMD" in
         while [ "$_WAITED" -lt 45 ]; do
             _YR="$(date +%Y 2>/dev/null)"
             case "$_YR" in ''|*[!0-9]*) _YR=0 ;; esac
-            if [ "$_YR" -ge 2024 ] && ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+            _W0S="$(nvram get wan0_state_t 2>/dev/null)"
+            _W1S="$(nvram get wan1_state_t 2>/dev/null)"
+            if [ "$_YR" -ge 2024 ] && { [ "$_W0S" = "2" ] || [ "$_W1S" = "2" ]; }; then
                 break
             fi
             sleep 5

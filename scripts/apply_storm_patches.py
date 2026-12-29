@@ -1,26 +1,35 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.35 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.36 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.35"
+STORM_VER = "1.0.36"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
     'try{var d=document.documentElement,'
-    't=localStorage.getItem("storm_ui_theme")||"midnight",'
-    'a=localStorage.getItem("storm_ui_accent")||"violet",'
+    'tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},'
     'lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},'
+    't=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),'
+    'a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),'
     'm=localStorage.getItem("storm_ui_anim")||"full",'
-    'f=localStorage.getItem("storm_ui_font")||"Century Gothic";'
-    'if(lm[a])a=lm[a];'
+    'f=localStorage.getItem("storm_ui_font")||"Century Gothic",'
+    'st=localStorage.getItem("storm_ui_struct")||"s1",'
+    'ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",'
+    'vw=localStorage.getItem("storm_ui_view")||"flagship",'
+    'sc=localStorage.getItem("storm_ui_scale")||"1";'
+    'if(tm[t])t=tm[t];if(lm[a])a=lm[a];'
     'd.setAttribute("data-storm-theme",t);'
     'd.setAttribute("data-theme",t);'
     'd.setAttribute("data-storm-accent",a);'
     'd.setAttribute("data-storm-anim",m);'
-    'd.setAttribute("data-storm-font",f);}catch(e){}'
+    'd.setAttribute("data-storm-font",f);'
+    'd.setAttribute("data-storm-struct",st);'
+    'd.setAttribute("data-storm-iconpack",ip);'
+    'd.setAttribute("data-storm-view",vw);'
+    'd.style.setProperty("--storm-ui-scale",sc);}catch(e){}'
 )
 STORM_EARLY_THEME_TAG = f'<script id="storm-early-theme" type="text/javascript">{STORM_THEME_INIT_JS}</script>\n'
 
@@ -1238,7 +1247,7 @@ def patch_www_sources():
             f's.src = "/storm/storm-ui.js?v={STORM_VER}";',
             txt,
         )
-    assert txt.startswith("/* STORM_EARLY_THEME_V1 */") and "data-storm-theme" in txt[:500], "state.js early theme post-condition failed"
+    assert txt.startswith("/* STORM_EARLY_THEME_V1 */") and "data-storm-theme" in txt[:900], "state.js early theme post-condition failed"
     assert f'/storm/storm-ui.js?v={STORM_VER}' in txt, "state.js storm-ui.js version post-condition failed"
     if txt != orig_state:
         write_text(state_js_path, txt)
@@ -1262,16 +1271,16 @@ def patch_www_sources():
         txt = txt.replace("</head>", inject_head, 1)
         txt = txt.replace(
             '<div class="prod_madelName"><#Web_Title2#></div>',
-            f'<div class="prod_madelName">STORM ASUS RT-87U &middot; {STORM_VER}</div>',
+            f'<div class="prod_madelName">STORM ASUS RT-87U | {STORM_VER}</div>',
             1,
         )
     else:
-        txt = re.sub(r"STORM ASUS RT-87U &middot; 1\.0\.\d+", f"STORM ASUS RT-87U &middot; {STORM_VER}", txt)
+        txt = re.sub(r"STORM ASUS RT-87U (?:&middot;|\|) 1\.0\.\d+", f"STORM ASUS RT-87U | {STORM_VER}", txt)
         txt = re.sub(r"/storm/storm-aurora\.css(?:\?v=[^\"]*)?", f"/storm/storm-aurora.css?v={STORM_VER}", txt)
         txt = re.sub(r"/storm/storm-ui\.js(?:\?v=[^\"]*)?", f"/storm/storm-ui.js?v={STORM_VER}", txt)
     txt = inject_early_theme_in_head(txt)
     assert "storm-login.css" in txt and f"storm-aurora.css?v={STORM_VER}" in txt and f"storm-ui.js?v={STORM_VER}" in txt, "Main_Login.asp post-condition failed"
-    assert f"STORM ASUS RT-87U &middot; {STORM_VER}" in txt and 'id="storm-early-theme"' in txt, "Main_Login.asp early-theme/version post-condition failed"
+    assert f"STORM ASUS RT-87U | {STORM_VER}" in txt and "&middot;" not in txt and 'id="storm-early-theme"' in txt, "Main_Login.asp early-theme/version post-condition failed"
     if txt != orig_login:
         write_text(login_path, txt)
         print(f"OK updated www/Main_Login.asp ({STORM_VER} + early theme)")
@@ -1507,7 +1516,7 @@ def patch_www_sources():
                 'var __stormLastFlowArgs = null;\n'
                 'var __stormLastPieArgs = null;\n'
                 'function stormTaThemeColors(){\n'
-                '\tvar isDay = (document.documentElement.getAttribute("data-storm-theme") === "day");\n'
+                '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "day");\n'
                 '\treturn {\n'
                 '\t\tisDay: isDay,\n'
                 '\t\tpieStroke: isDay ? "#ffffff" : "#161b2e",\n'
@@ -1603,7 +1612,9 @@ def patch_www_sources():
                     '\t\t\tcode += "</tr>";\n'
                     '\t\t}\n'
                     '\t\tif(used_data_array.length > 5){\n'
-                    '\t\t\tcode += "<tr class=\'storm-ta-more-row\'><td colspan=\'3\' onclick=\\"show_all_info(\'" + client_index + "\', \'" + type + "\')\\">' + ru_more + '</td></tr>";\n'
+                    '\t\t\tvar _safeClientIdx = String(client_index || "").replace(/[^A-Za-z0-9_.:-]/g,"");\n'
+                    '\t\t\tvar _safeMoreType = (type === "router") ? "router" : "apps";\n'
+                    '\t\t\tcode += "<tr class=\'storm-ta-more-row\'><td colspan=\'3\' onclick=\\"show_all_info(\'" + _safeClientIdx + "\', \'" + _safeMoreType + "\')\\">' + ru_more + '</td></tr>";\n'
                     '\t\t}'
                 ),
                 ta_new,
@@ -1612,8 +1623,14 @@ def patch_www_sources():
             assert n_rows == 1, "TrafficAnalyzer_Statistic.asp top_client_table row builder anchor not found"
 
             # Fix show_detail_info / show_all_info strings & ASUS semicolon syntax bug
-            ta_new = ta_new.replace("getClientCurrentName(mac); +'</th>'", "getClientCurrentName(mac) +'</th>'")
-            ta_new = ta_new.replace("<th colspan=\"4\">App: '+ mac", "<th colspan=\"4\"><#traffic_analysis_appname#>: '+ mac")
+            ta_new = ta_new.replace(
+                "getClientCurrentName(mac); +'</th>'",
+                'String(getClientCurrentName(mac) || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\\x27/g,"&#39;") +\'</th>\'',
+            )
+            ta_new = ta_new.replace(
+                "<th colspan=\"4\">App: '+ mac",
+                '<th colspan="4"><#traffic_analysis_appname#>: \'+ String(mac || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\\x27/g,"&#39;")',
+            )
             ta_new = ta_new.replace("<#traffic_analysis_appname#> : ", "<#traffic_analysis_appname#>: ")
             ta_new = ta_new.replace('value="Cancel"', f'value="{ru_close}"')
 
@@ -1673,9 +1690,10 @@ def patch_www_sources():
             ta_new, n_pie_items = re.subn(
                 r"if\(i == 0\)\s*code \+= '<div onclick=\\\'change_top5_clients[\s\S]*?else if\(i != 5\)\s*code \+= '<div onclick=\\\'change_top5_clients[^\n]+;",
                 lambda _m: (
-                    'if(i != 5)\n'
+                    'if(i != 5){\n'
                     '\t\t\t\tvar _pieSafeName = String((top5_info[top5_info[i]] && top5_info[top5_info[i]].name) || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;");\n'
-                    '\t\t\t\tcode += \'<div class="storm-ta-client-item\' + (i==0 ? \' active\' : \'\') + \'" data-idx="\' + i + \'" onclick=\\\'change_top5_clients("\' + i + \'","\' + (type === "router" ? "router" : "apps") + \'");\\\'><span class="storm-ta-dot" style="background:\' + color[i] + \';"></span><span class="storm-ta-cname">\' + _pieSafeName + \'</span><span class="storm-ta-cpct">\' + percent + \'%</span></div>\';'
+                    '\t\t\t\tcode += \'<div class="storm-ta-client-item\' + (i==0 ? \' active\' : \'\') + \'" data-idx="\' + i + \'" onclick=\\\'change_top5_clients("\' + i + \'","\' + (type === "router" ? "router" : "apps") + \'");\\\'><span class="storm-ta-dot" style="background:\' + color[i] + \';"></span><span class="storm-ta-cname">\' + _pieSafeName + \'</span><span class="storm-ta-cpct">\' + percent + \'%</span></div>\';\n'
+                    '\t\t\t}'
                 ),
                 ta_new,
                 count=1,
@@ -1732,7 +1750,7 @@ def patch_www_sources():
                 lambda _m: (
                     '<div id="demo_background" class="storm-ta-demo-overlay" style="display:none;">\n'
                     '\t\t\t\t<button type="button" class="storm-ta-demo-close" onclick="cancel_demo();" title="' + to_html_entities("Закрыть") + '">'
-                    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>\n'
+                    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" stroke="var(--ico-rose, #fb7185)"/><line x1="6" y1="6" x2="18" y2="18" stroke="var(--ico-amber, #fbbf24)"/></svg></button>\n'
                     '\t\t\t\t<div id="demo_image" class="storm-ta-demo-img"></div>\n'
                     '\t\t\t</div>'
                 ),
@@ -1751,12 +1769,12 @@ def patch_www_sources():
             e_empty_chart = to_html_entities("Нет данных о трафике за выбранный период")
             e_empty_apps = to_html_entities("Нет данных по приложениям")
             ta_body_html = (
-                '<td bgcolor="#4D595D" colspan="3" valign="top" class="storm-ta-root">\n'
+                '<td colspan="3" valign="top" class="storm-ta-root">\n'
                 '\t\t\t\t\t\t\t\t\t<div class="storm-ta-header">\n'
                 '\t\t\t\t\t\t\t\t\t\t<div class="formfonttitle"><#Traffic_Analyzer#> - <#Statistic#></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-header-actions">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<button type="button" class="storm-ta-intro-btn" id="introduce_demo" onclick="introduce_demo();">'
-                '<span id="play_icon" class="storm-ta-play-svg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg></span>'
+                '<span id="play_icon" class="storm-ta-play-svg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke="var(--ico-cyan, #22d3ee)"/><polygon points="10 8 16 12 10 16 10 8" fill="var(--ico-violet, #c084fc)" stroke="none"/></svg></span>'
                 '<span><#Introduce_demo#></span></button>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-switch-wrap">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<div align="center" class="left" style="width:94px; cursor:pointer;" id="traffic_analysis_enable"></div>\n'
@@ -1780,7 +1798,7 @@ def patch_www_sources():
                 '\t\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-row-right">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<div id="statistic_hint" class="storm-ta-hint">* <#Traffic_Analyzer_note#></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<button type="button" class="clean_log storm-ta-clean-btn" title="' + e_clean_tip + '" onClick="httpApi.cleanLog(\'traffic_analyzer\', updateTrafficAnalyzer);">'
-                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>'
+                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" stroke="var(--ico-rose, #fb7185)"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="var(--ico-amber, #fbbf24)"/><path d="M10 11v6" stroke="var(--ico-rose, #fb7185)"/><path d="M14 11v6" stroke="var(--ico-rose, #fb7185)"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="var(--ico-orange, #fb923c)"/></svg>'
                 '<span>' + e_clean + '</span></button>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t</div>\n'
                 '\t\t\t\t\t\t\t\t\t\t</div>\n'
@@ -1829,7 +1847,7 @@ def patch_www_sources():
                 '\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-canvas-wrap">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<canvas id="traffic_chart" width="700" height="220"></canvas>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<div id="storm_ta_chart_empty" class="storm-ta-chart-empty">'
-                '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>'
+                '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" stroke="var(--ico-sky, #38bdf8)"/><path d="M7 15l4-4 4 3 5-6" stroke="var(--ico-violet, #c084fc)"/></svg>'
                 '<span>' + e_empty_chart + '</span></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t</div>\n'
                 '\t\t\t\t\t\t\t\t\t</div>\n'
@@ -2052,7 +2070,7 @@ def patch_www_sources():
     tm_chart_helper = (
         "/* STORM_TM_CHART_V1 */\n"
         "function stormTmChartTheme(){\n"
-        '\tvar isDay = (document.documentElement.getAttribute("data-storm-theme") === "day");\n'
+        '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "day");\n'
         "\treturn {\n"
         '\t\tfontColor: isDay ? "#334155" : "#cbd5e1",\n'
         '\t\tgridColor: isDay ? "rgba(15, 23, 42, 0.10)" : "rgba(255, 255, 255, 0.10)"\n'
@@ -2316,7 +2334,7 @@ static void storm_apply_wifi_region_2g(void)
 \t\t\tstorm_nvset_if("0:ccode", oc);
 \t\t\tstorm_nvset_if("0:regrev", orv[0] ? orv : "0");
 \t\t}
-\t\tstorm_nvset_if("acs_ch13", "0");
+\t\tstorm_nvset_if("acs_ch13", (!strcmp(oc, "EU") || !strcmp(oc, "RU")) ? "1" : "0");
 \t\tif (ch0 > 13 || ((ch0 > 11 || has_upper_sb) && (!oc[0] || !strcmp(oc, "US") || !strcmp(oc, "Q2") || !strcmp(oc, "q2"))))
 \t\t\tstorm_nvset_if("wl0_chanspec", "0");
 \t}

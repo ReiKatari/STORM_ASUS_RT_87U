@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.35)
+# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.36)
 # Safe for 256 MB RAM (capped domain budgets + checksum-guarded gzipped JFFS cache).
 
 LOG_TAG="STORM-ADBLOCK"
@@ -33,6 +33,7 @@ fi
 cleanup_ab() {
     rm -f "$TMP_JSON" "$OUT_TMP" "$CACHE_TMP" "$INIT_TMP" "$RAW_TMP" "$NORM_TMP" "$WL_TMP" \
         "${HOSTS_JFFS_GZ}.tmp.$$" "${DNS_LOG_DEFAULT}.rot.$$" "${STORM_DNS_LOG_PATH:-$DNS_LOG_DEFAULT}.rot.$$" 2>/dev/null
+    release_lock adblock_log
     release_lock adblock
 }
 trap cleanup_ab INT TERM EXIT
@@ -215,11 +216,14 @@ apply_whitelist() {
     OUT_FILE="$2"
     WL="$(sanitize_domain_list "$(nvram get storm_adblock_wl 2>/dev/null)")"
     BL="$(sanitize_domain_list "$(nvram get storm_adblock_bl 2>/dev/null)")"
-    if [ -z "$(strip_spaces "$WL")" ] && [ -z "$(strip_spaces "$BL")" ]; then
+    _V6_SVC="$(nvram get ipv6_service 2>/dev/null)"
+    _V6_EN=0
+    [ -n "$_V6_SVC" ] && [ "$_V6_SVC" != "disabled" ] && _V6_EN=1
+    if [ -z "$(strip_spaces "$WL")" ] && [ -z "$(strip_spaces "$BL")" ] && [ "$_V6_EN" = "0" ]; then
         cp -f "$IN_FILE" "$OUT_FILE"
         return
     fi
-    awk -v wl="$WL" -v bl="$BL" '
+    awk -v wl="$WL" -v bl="$BL" -v v6="$_V6_EN" '
     function is_reserved(d) {
         return (d == "localhost" || d == "localhost.localdomain" || d == "broadcasthost" || d == "router.asus.com" || d == "0.0.0.0");
     }
@@ -265,7 +269,8 @@ apply_whitelist() {
         sub(/\r$/, "", dom);
         if (dom != "" && !is_whitelisted(dom) && !(dom in seen)) {
             seen[dom] = 1;
-            print $0;
+            print "0.0.0.0 " dom;
+            if (v6 == "1") print ":: " dom;
         }
     }
     END {
@@ -274,9 +279,16 @@ apply_whitelist() {
             if (!is_whitelisted(d) && !(d in seen)) {
                 seen[d] = 1;
                 print "0.0.0.0 " d;
+                if (v6 == "1") print ":: " d;
             }
         }
     }' "$IN_FILE" > "$OUT_FILE"
+}
+
+secure_dns_log_perms() {
+    _LP="$1"
+    chown nobody "$_LP" 2>/dev/null || true
+    chmod 640 "$_LP" 2>/dev/null || true
 }
 
 rotate_dns_log() {
@@ -284,12 +296,13 @@ rotate_dns_log() {
     _MAX="$DNS_LOG_MAX_BYTES"
     case "$_MAX" in ''|*[!0-9]*) _MAX=262144 ;; esac
     [ -r "$_LOG" ] || return 0
+    acquire_lock adblock_log 10 nowait || return 0
     _SZ="$(wc -c < "$_LOG" 2>/dev/null | tr -d ' ')"
     case "$_SZ" in ''|*[!0-9]*) _SZ=0 ;; esac
     if [ "$_SZ" -gt "$_MAX" ]; then
         _ROT_TMP="${_LOG}.rot.$$"
-        if tail -n "$DNS_LOG_KEEP_LINES" "$_LOG" > "$_ROT_TMP" 2>/dev/null; then
-            chmod 666 "$_ROT_TMP" 2>/dev/null
+        if ( umask 027; tail -n "$DNS_LOG_KEEP_LINES" "$_LOG" > "$_ROT_TMP" 2>/dev/null ); then
+            secure_dns_log_perms "$_ROT_TMP"
             mv -f "$_ROT_TMP" "$_LOG" 2>/dev/null
             if [ "${STORM_TEST_NO_SIGNAL:-0}" != "1" ] && [ -r /var/run/dnsmasq.pid ]; then
                 _DPID=""
@@ -303,6 +316,7 @@ rotate_dns_log() {
             rm -f "$_ROT_TMP" 2>/dev/null
         fi
     fi
+    release_lock adblock_log
 }
 
 collect_top_blocked() {
@@ -697,7 +711,7 @@ case "$CMD" in
             cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
             if [ "$CUR_STATS" = "1" ]; then
                 [ -e "$DNS_LOG_DEFAULT" ] || : > "$DNS_LOG_DEFAULT" 2>/dev/null
-                chmod 666 "$DNS_LOG_DEFAULT" 2>/dev/null
+                secure_dns_log_perms "$DNS_LOG_DEFAULT"
                 cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
             else
                 cru d storm_adblock_log 2>/dev/null
@@ -765,7 +779,7 @@ case "$CMD" in
             cru a storm_adblock "30 4 * * 0 /usr/sbin/storm-adblock update" 2>/dev/null
             if [ "$CUR_STATS" = "1" ]; then
                 [ -e "$DNS_LOG_DEFAULT" ] || : > "$DNS_LOG_DEFAULT" 2>/dev/null
-                chmod 666 "$DNS_LOG_DEFAULT" 2>/dev/null
+                secure_dns_log_perms "$DNS_LOG_DEFAULT"
                 cru a storm_adblock_log "*/15 * * * * /usr/sbin/storm-adblock log-rotate" 2>/dev/null
             else
                 cru d storm_adblock_log 2>/dev/null

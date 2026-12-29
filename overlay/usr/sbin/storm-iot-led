@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.35)
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.36)
 # Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
 
 LOG_TAG="STORM-IOT-LED"
@@ -127,11 +127,10 @@ apply_iot_isolation() {
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 53 -j RETURN 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dport 53 -j RETURN 2>/dev/null
             ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dport 67:68 -j RETURN 2>/dev/null
-            # Block direct access to router LAN IP and WAN0/WAN1 IPs (prevents WAN-IP WebUI/SSH/SMB bypass)
+            # Block direct access (all IPv4 protocols incl. TCP/UDP/ICMP/GRE) to router LAN and WAN0/WAN1 IPs
             for _RIP in "$LAN_IP" "$WAN0_IP" "$WAN1_IP"; do
                 if [ -n "$_RIP" ] && [ "$_RIP" != "0.0.0.0" ]; then
-                    ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto udp --ip-dst "$_RIP" -j DROP 2>/dev/null
-                    ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-proto tcp --ip-dst "$_RIP" -j DROP 2>/dev/null
+                    ebtables -t broute -A STORM_IOT_BROUTE -i "$IOT_IF" -p ipv4 --ip-dst "$_RIP" -j DROP 2>/dev/null
                 fi
             done
             # Block L2/L3 lateral RFC1918 & mDNS/SSDP discovery from IoT interface
@@ -302,7 +301,7 @@ apply_iot_wizard() {
                 service restart_wireless >/dev/null 2>&1
                 sleep 2
                 service restart_firewall >/dev/null 2>&1
-                acquire_lock iot_led 50
+                acquire_lock iot_led 50 || return 1
                 ;;
         esac
     fi

@@ -111,9 +111,7 @@ def bump_version(new_ver: str, require_bump: bool = False) -> None:
     # 4. overlay/www/STORM_Center.asp (header version badge/text + export metadata)
     sc_p = ROOT / "overlay" / "www" / "STORM_Center.asp"
     sc = sc_p.read_text(encoding="utf-8")
-    sc2 = re.sub(r"(STORM ASUS RT-87U\s+)[0-9]+\.[0-9]+\.[0-9]+", rf"\g<1>{new_ver}", sc)
-    sc2 = re.sub(r"(Версия\s+)[0-9]+\.[0-9]+\.[0-9]+", rf"\g<1>{new_ver}", sc2)
-    sc2 = sub_required(r"(Прошивка\s+)[0-9]+\.[0-9]+\.[0-9]+", rf"\g<1>{new_ver}", sc2, "STORM_Center.asp Прошивка")
+    sc2 = sub_required(r"(Прошивка\s+)[0-9]+\.[0-9]+\.[0-9]+", rf"\g<1>{new_ver}", sc, "STORM_Center.asp Прошивка")
     sc2 = sub_required(r'(firmware:\s*")[0-9]+\.[0-9]+\.[0-9]+(")', rf"\g<1>{new_ver}\g<2>", sc2, "STORM_Center.asp firmware export")
     sc_p.write_text(sc2, encoding="utf-8", newline="\n")
 

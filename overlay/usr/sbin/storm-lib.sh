@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.35)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.36)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='
@@ -8,6 +8,17 @@ STORM_NL='
 
 HAS_USLEEP=0
 command -v usleep >/dev/null 2>&1 && HAS_USLEEP=1
+
+# Resolve actual process PID without subshell forks (safe inside BusyBox ash subshells where $$ stays parent PID)
+resolve_current_pid() {
+    _CURRENT_PID=""
+    if [ -r /proc/self/stat ]; then
+        read _CURRENT_PID _CP_REST < /proc/self/stat 2>/dev/null || _CURRENT_PID=""
+    fi
+    case "$_CURRENT_PID" in
+        ''|*[!0-9]*) _CURRENT_PID="$$" ;;
+    esac
+}
 
 log_msg() {
     logger -t "${LOG_TAG:-STORM}" "$1" 2>/dev/null
@@ -117,9 +128,10 @@ nvram_safe_commit() {
     if [ "$_NV_FORCE" != "1" ]; then
         _NV_RES="$(nvram_usage_stats)"
         _NV_RC=$?
-        set -- $_NV_RES
-        _NV_USED="${1:--1}"
-        _NV_LEFT="${2:-0}"
+        _NV_USED="${_NV_RES%% *}"
+        _NV_LEFT="${_NV_RES##* }"
+        [ -z "$_NV_USED" ] && _NV_USED="-1"
+        [ -z "$_NV_LEFT" ] && _NV_LEFT="0"
         if [ "$_NV_RC" -ne 0 ] || [ "$_NV_USED" -lt 0 ]; then
             log_msg "NVRAM GUARD: commit blocked (unable to read 64 KB NVRAM usage - fail-closed)"
             return 1
@@ -214,7 +226,9 @@ acquire_lock() {
             sleep 1
         fi
     done
-    printf '%s\n' "$$" > "${_LDIR}/pid.tmp" 2>/dev/null && mv -f "${_LDIR}/pid.tmp" "${_LDIR}/pid" 2>/dev/null
+    resolve_current_pid
+    _MY_PID="$_CURRENT_PID"
+    printf '%s\n' "$_MY_PID" > "${_LDIR}/pid.tmp" 2>/dev/null && mv -f "${_LDIR}/pid.tmp" "${_LDIR}/pid" 2>/dev/null
     _STORM_LOCK_DIR="$_LDIR"
     return 0
 }
@@ -225,7 +239,12 @@ release_lock() {
     else
         _RLDIR="${_STORM_LOCK_DIR:-}"
     fi
-    if [ -n "$_RLDIR" ] && [ -d "$_RLDIR" ] && [ "$(cat "$_RLDIR/pid" 2>/dev/null)" = "$$" ]; then
-        rm -rf "$_RLDIR" 2>/dev/null
+    resolve_current_pid
+    _MY_PID="$_CURRENT_PID"
+    if [ -n "$_RLDIR" ] && [ -d "$_RLDIR" ]; then
+        _HPID="$(cat "$_RLDIR/pid" 2>/dev/null)"
+        if [ "$_HPID" = "$_MY_PID" ] || [ "$_HPID" = "$$" ]; then
+            rm -rf "$_RLDIR" 2>/dev/null
+        fi
     fi
 }

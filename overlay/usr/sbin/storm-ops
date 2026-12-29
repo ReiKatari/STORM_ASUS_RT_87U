@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.35)
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.36)
 
 LOG_TAG="STORM-OPS"
 OUT_JSON="/tmp/storm_ops.json"
@@ -313,9 +313,21 @@ build_rma_bundle() {
         free 2>/dev/null
     } > "$RMA_STAGE/summary.txt" 2>/dev/null
 
-    # Copy RAM JSON telemetry snapshots (none hold secrets)
+    _WAN0_RED="$(nvram get wan0_ipaddr 2>/dev/null | tr -dc '0-9.' | sed 's/\./\\./g')"
+    _WAN1_RED="$(nvram get wan1_ipaddr 2>/dev/null | tr -dc '0-9.' | sed 's/\./\\./g')"
+
+    # Copy RAM JSON telemetry snapshots with PII/MAC/WAN-IP/credential sanitization
     for _JF in /tmp/storm_*.json /tmp/storm_qtn_rpc.log; do
-        [ -r "$_JF" ] && cp -f "$_JF" "$RMA_STAGE/" 2>/dev/null
+        [ -r "$_JF" ] || continue
+        _BN="${_JF##*/}"
+        awk -v w0="$_WAN0_RED" -v w1="$_WAN1_RED" '{
+            gsub(/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/, "XX:XX:XX:XX:XX:XX");
+            gsub(/bot[0-9]{6,15}:[A-Za-z0-9_-]{20,64}/, "bot[REDACTED]");
+            gsub(/(passwd|password|token|secret|chat_id|pppoe_passwd|pppoe_username|ddns_passwd|ddns_username|ddns_hostname|ddns_hostname_x)=[^ \t,;"]+/, "[SECRET_REDACTED]");
+            if (w0 != "" && w0 != "0\\.0\\.0\\.0") gsub(w0, "[WAN0_IP]");
+            if (w1 != "" && w1 != "0\\.0\\.0\\.0") gsub(w1, "[WAN1_IP]");
+            print;
+        }' "$_JF" > "$RMA_STAGE/$_BN" 2>/dev/null
     done
 
     # BusyBox-safe case-insensitive multiline stateful NVRAM redactor (no GNU IGNORECASE)
@@ -346,7 +358,7 @@ build_rma_bundle() {
             eq = index($0, "=");
             k = substr($0, 1, eq - 1);
             lk = tolower(k);
-            if (lk ~ /(pass|pwd|psk|secret|token|priv|key|cert|crt|auth|acc_list|userlist|clientlist|username|tg_chat|custom_clientlist|dhcp_staticlist|pppoe_|ddns_|radius_|https_crt|sshd_auth|vpn_crt_|vpn_client[0-9]+_custom|storm_tg_|storm_iot_key)/) {
+            if (lk ~ /(pass|pwd|psk|secret|token|priv|key|cert|crt|auth|acc_list|userlist|clientlist|username|tg_chat|custom_clientlist|dhcp_staticlist|pppoe_|ddns_|radius_|https_crt|sshd_auth|vpn_crt_|vpn_client[0-9]*_custom|vpn_server[0-9]*_custom|fb_email|nc_setting_conf|email|smtp|mail_|oauth|cookie|session|storm_tg_|storm_iot_key|storm_wol_hosts|storm_blocked_macs)/) {
                 print k "=[REDACTED]";
                 in_secret = 1;
                 next;
@@ -364,9 +376,23 @@ build_rma_bundle() {
     ip route show > "$RMA_STAGE/ip_route.txt" 2>/dev/null
     iptables -S > "$RMA_STAGE/iptables_filter.txt" 2>/dev/null
     iptables -t nat -S > "$RMA_STAGE/iptables_nat.txt" 2>/dev/null
-    dmesg | tail -n 150 | sed -E 's/bot[0-9]{6,15}:[A-Za-z0-9_-]{20,64}/bot[REDACTED]/g' > "$RMA_STAGE/dmesg_tail.txt" 2>/dev/null
+    dmesg | tail -n 150 | awk -v w0="$_WAN0_RED" -v w1="$_WAN1_RED" '{
+        gsub(/bot[0-9]+:[A-Za-z0-9_-]+/, "bot[REDACTED]");
+        gsub(/(passwd|password|token|secret|chat_id|pppoe_passwd|pppoe_username|ddns_passwd|ddns_username|ddns_hostname|ddns_hostname_x|vpn_client[0-9]*_user|vpn_server[0-9]*_user)=[^ \t,;]+/, "[SECRET_REDACTED]");
+        gsub(/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/, "XX:XX:XX:XX:XX:XX");
+        if (w0 != "" && w0 != "0\\.0\\.0\\.0") gsub(w0, "[WAN0_IP]");
+        if (w1 != "" && w1 != "0\\.0\\.0\\.0") gsub(w1, "[WAN1_IP]");
+        print;
+    }' > "$RMA_STAGE/dmesg_tail.txt" 2>/dev/null
     if [ -r /tmp/syslog.log ]; then
-        tail -n 200 /tmp/syslog.log | sed -E 's/bot[0-9]{6,15}:[A-Za-z0-9_-]{20,64}/bot[REDACTED]/g' > "$RMA_STAGE/syslog_tail.txt" 2>/dev/null
+        tail -n 200 /tmp/syslog.log | awk -v w0="$_WAN0_RED" -v w1="$_WAN1_RED" '{
+            gsub(/bot[0-9]+:[A-Za-z0-9_-]+/, "bot[REDACTED]");
+            gsub(/(passwd|password|token|secret|chat_id|pppoe_passwd|pppoe_username|ddns_passwd|ddns_username|ddns_hostname|ddns_hostname_x|vpn_client[0-9]*_user|vpn_server[0-9]*_user)=[^ \t,;]+/, "[SECRET_REDACTED]");
+            gsub(/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/, "XX:XX:XX:XX:XX:XX");
+            if (w0 != "" && w0 != "0\\.0\\.0\\.0") gsub(w0, "[WAN0_IP]");
+            if (w1 != "" && w1 != "0\\.0\\.0\\.0") gsub(w1, "[WAN1_IP]");
+            print;
+        }' > "$RMA_STAGE/syslog_tail.txt" 2>/dev/null
     fi
 
     if command -v sha256sum >/dev/null 2>&1; then
