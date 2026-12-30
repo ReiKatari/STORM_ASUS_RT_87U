@@ -1,4 +1,4 @@
-"""Build canonical STORM HYPERION 2026 neon squircle icons, bold favicons, multi-size ICOs, and token-safe SVG brand mark."""
+"""Build canonical STORM MONOLITH neon squircle icons, bold favicons, multi-size ICOs, and token-safe SVG brand mark."""
 import argparse
 import os
 import numpy as np
@@ -200,7 +200,7 @@ def save_multi_ico(icon_large, icon_small, out_path, sizes):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Build canonical STORM HYPERION 2026 neon squircle icons, bold favicons, and token-safe SVG mark."
+        description="Build canonical STORM MONOLITH neon squircle icons, crisp matching favicons, and token-safe SVG mark."
     )
     parser.add_argument(
         "--source",
@@ -210,7 +210,7 @@ def main():
     parser.add_argument(
         "--favicon-source",
         default=DEFAULT_FAVICON_SRC_IMG,
-        help="Path to the dedicated bold favicon emblem master (defaults to assets/storm_rt87u_favicon_master.jpg).",
+        help="Path to favicon source image (defaults to assets/storm_rt87u_favicon_master.jpg).",
     )
     args = parser.parse_args()
     src_img_path = os.path.abspath(args.source)
@@ -228,26 +228,26 @@ def main():
 
     fav_src_path = os.path.abspath(args.favicon_source)
     fav_master_dst = os.path.abspath(DEFAULT_FAVICON_SRC_IMG)
-    if os.path.isfile(fav_src_path):
+    if os.path.isfile(fav_src_path) and fav_src_path != src_img_path:
         if fav_src_path != fav_master_dst:
             with Image.open(fav_src_path) as raw_fav_copy:
                 raw_fav_copy.convert("RGB").save(fav_master_dst, format="JPEG", quality=95, subsampling=0)
         with Image.open(fav_src_path) as raw_fav:
             fav_img = raw_fav.convert("RGBA")
-        fav_zoom = 1.24
+        fav_zoom = 1.06
         fav_center = True
     else:
         fav_img = img
-        fav_zoom = 1.16
+        fav_zoom = 1.12
         fav_center = False
 
     # Master 1024x1024 squircle (5.1% safe margin, zero drop-shadow halo, crisp 6px neon rim)
     icon_1024 = make_canonical_squircle_icon(img, pad=SQUIRCLE_PAD, rim_width=RIM_WIDTH, zoom=1.0)
     icon_1024.save(os.path.join(ASSETS_DIR, "icon.png"), optimize=True)
 
-    # Bold high-contrast favicon master from dedicated Nano Banana emblem (7.0% safe margin -> >=2px at 32px)
+    # Matching high-contrast favicon master derived from canonical router silhouette (7.0% margin -> >=2px at 32px)
     favicon_master = make_canonical_squircle_icon(
-        fav_img, pad=72, rim_width=32, zoom=fav_zoom, boost_contrast=True, center_on_emblem=fav_center
+        fav_img, pad=72, rim_width=24, zoom=fav_zoom, boost_contrast=True, center_on_emblem=fav_center
     )
 
     for fname, sz in [
@@ -256,7 +256,7 @@ def main():
         ("storm_rt87u_icon_128.png", 128),
         ("storm_rt87u_icon_64.png", 64),
     ]:
-        out = resize_crisp(icon_1024, sz, sharpen_small=False)
+        out = resize_crisp(icon_1024, sz, sharpen_small=(sz == 64))
         out.save(os.path.join(ASSETS_DIR, fname), optimize=True)
 
     for fname, sz in [
@@ -280,15 +280,15 @@ def main():
         [16, 32, 48],
     )
 
-    # Canonical STORM HYPERION 2026 vector brand mark (ZERO inline linearGradient/filter, rx=8, dark+light contrast)
-    svg_logo = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 44" width="360" height="44" role="img" aria-label="STORM ASUS RT-87U">
+    # Canonical STORM MONOLITH vector brand mark (ZERO inline linearGradient/filter, rx=8, >=2px bolt-arc gap, no stroke overlap, tight viewBox, WCAG AAA contrast)
+    svg_logo = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 44" width="256" height="44" role="img" aria-label="STORM ASUS RT-87U">
   <g transform="translate(2,4)">
     <rect x="0" y="0" width="36" height="36" rx="8" fill="#09121E" stroke="var(--ico-cyan, #00E5FF)" stroke-width="2"/>
-    <path d="M8 35 H28 A7 7 0 0 0 35 28 V24" fill="none" stroke="var(--ico-pink, #D946EF)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M12 12 A9 9 0 0 1 24 12" fill="none" stroke="var(--ico-violet, #C084FC)" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M21 7 L11 20 H18 L15 29 L26 16 H19 Z" fill="var(--ico-cyan, #00E5FF)" stroke="var(--ico-sky, #38BDF8)" stroke-width="0.6" stroke-linejoin="round"/>
+    <path d="M11 32 H26 A6 6 0 0 0 32 26 V22" fill="none" stroke="var(--ico-pink, #D946EF)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M10 10.5 A10 10 0 0 1 26 10.5" fill="none" stroke="var(--ico-violet, #C084FC)" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M20.5 13.5 L12.5 22.5 H18 L15.5 29.5 L24 20 H18.5 Z" fill="var(--ico-cyan, #00E5FF)" stroke="var(--ico-sky, #38BDF8)" stroke-width="0.6" stroke-linejoin="round"/>
   </g>
-  <text x="48" y="29" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="1.0"><tspan fill="var(--ico-cyan, #0E7490)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="var(--t-fg, currentColor)">ASUS RT-87U</tspan></text>
+  <text x="48" y="29" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="1.0"><tspan fill="var(--t-fg, #0F172A)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="var(--t-fg, #0F172A)">ASUS RT-87U</tspan></text>
 </svg>
 """
     with open(os.path.join(ASSETS_DIR, "storm_logo.svg"), "w", encoding="utf-8", newline="\n") as f:

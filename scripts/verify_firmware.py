@@ -513,7 +513,7 @@ def verify_trx(trx_path, manifest_path=None):
           and "rps_sock_flow_entries 0" in ntune_sh
           and 'wl -i "$IF24" pwr_percent "$WL0_TXP"' in tg
           and "-p udp --dport 853 -j DROP" in vd_sh,
-          "verified HYPERION design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
+          "verified STORM MONOLITH design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
 
     hyperion_themes = [
         "theme-day", "theme-night", "theme-midnight", "theme-dream",
@@ -522,13 +522,20 @@ def verify_trx(trx_path, manifest_path=None):
         "theme-warhammer-40k", "theme-city",
     ]
     missing_h_themes = [t for t in hyperion_themes if t not in aurora_css]
-    check("STORM HYPERION 2026 (3.0.0), Deduplication & Daemon Hardening",
+    check("STORM MONOLITH (4.0.0), Deduplication & Daemon Hardening",
           not missing_h_themes
           and "::-webkit-scrollbar-corner" in aurora_css
           and ".sidebar-resizer" in aurora_css
           and ".hyp-switch-card" in aurora_css
           and "<linearGradient" not in aurora_css
-          and "STORM HYPERION 2026" in ui_js
+          and "STORM MONOLITH" in ui_js
+          and "StormContextMenu" in ui_js
+          and ".storm-ctx-menu" in aurora_css
+          and ".st-meter" in aurora_css
+          and "backdrop-filter: blur(22px)" in aurora_css
+          and "width: 90%" in aurora_css
+          and "translate3d(20px, -50%, 0)" in aurora_css
+          and "text-transform: none" in aurora_css
           and "toggleStormFullscreen" in ui_js
           and "toggleSidebarRoundtrip" in ui_js
           and "storm-cmd-palette" in ui_js

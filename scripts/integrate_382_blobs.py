@@ -26,7 +26,7 @@ def parse_module_symvers(path):
                 try:
                     syms[parts[1]] = int(parts[0], 16)
                 except ValueError:
-                    pass
+                    continue
     return syms
 
 

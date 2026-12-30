@@ -1,4 +1,4 @@
-/* STORM ASUS RT-87U - STORM HYPERION 2026 (3.0.0) Auth, Password & Standalone Screen Skin */
+/* STORM ASUS RT-87U - STORM MONOLITH (4.0.0) Auth, Password & Standalone Screen Skin */
 /* Harmonized jewel button gradients (>= 4.5:1 WCAG AA contrast with #ffffff across all 13 canonical accents) */
 :root, html[data-storm-accent="violet"] { --storm-btn-bg: linear-gradient(145deg, #7c3aed, #6d28d9); }
 html[data-storm-accent="cyan"]          { --storm-btn-bg: linear-gradient(145deg, #0e7490, #155e75); }
@@ -377,4 +377,27 @@ body.wrapper input[name="btn_modify"] {
   .div_table, #loginTable, .form_input, .button {
     border: 1px solid ButtonText !important;
   }
+}
+
+/* STORM MONOLITH (4.0.0) Frosted Obsidian & Crystal Porcelain Login Glass + 22x22 Dot-Field */
+body, body.wrapper {
+  background-image:
+    radial-gradient(ellipse 58% 42% at 24% 38%, rgba(var(--storm-accent-rgb, 139, 92, 246), 0.14), transparent 68%),
+    radial-gradient(ellipse 52% 40% at 80% 18%, rgba(56, 189, 248, 0.10), transparent 66%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 22px 22px !important;
+}
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) body.wrapper {
+  background-image:
+    radial-gradient(ellipse 68% 58% at 18% 24%, rgba(186, 224, 255, 0.72), transparent 68%),
+    radial-gradient(ellipse 56% 52% at 86% 78%, rgba(165, 214, 255, 0.56), transparent 68%),
+    radial-gradient(rgba(30, 64, 175, 0.08) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 22px 22px !important;
+}
+.button, input[type="button"], input[type="submit"], #button {
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 1px rgba(var(--storm-accent-rgb, 139, 92, 246), 0.65), 0 8px 22px -8px rgba(var(--storm-accent-rgb, 139, 92, 246), 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+input[type="text"], input[type="password"] {
+  border-radius: 6px !important;
 }

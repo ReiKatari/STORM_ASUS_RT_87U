@@ -1968,7 +1968,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         agents_dir = p_json.parent / "agents"
         self.assertGreaterEqual(len(list(agents_dir.glob("asus-rt87u-*.md"))), 53)
         parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
-        self.assertEqual(parity["design_system_version"], "3.0.0")
+        self.assertEqual(parity["design_system_version"], "4.0.0")
 
         # 2. STORM HYPER VELVET 2.0.0 CSS/JS/ASP invariants (zero inline linearGradient, 11 --ico-*, uniform icon grid, 11 fonts, collapsible sidebar)
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
@@ -2089,12 +2089,15 @@ class TestStormAssetsAndLogic(unittest.TestCase):
     def test_v36_hyperion_2026_dedup_and_hardening(self):
         import json, pathlib
 
-        # 1. Design Parity 3.0.0 & STORM HYPERION 2026 CSS/JS/ASP invariants
+        # 1. Design Parity 4.0.0 & STORM MONOLITH CSS/JS/ASP invariants
         parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
-        self.assertEqual(parity["design_system_version"], "3.0.0")
-        self.assertEqual(parity["approved_preset"], "STORM HYPERION 2026")
+        self.assertEqual(parity["design_system_version"], "4.0.0")
+        self.assertEqual(parity["approved_preset"], "STORM MONOLITH")
         self.assertEqual(parity["themes_count"], 13)
         self.assertTrue(parity["hotkeys_law77"])
+        self.assertTrue(parity["proportional_modals_law80"])
+        self.assertTrue(parity["table_parity_law81"])
+        self.assertTrue(parity["context_menus_law82"])
 
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
         lcss = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-login.css"))
@@ -2202,7 +2205,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         vf = read_utf8(os.path.join(PROJECT_ROOT, "scripts/verify_firmware.py"))
         self.assertIn("EXPECTED_TRX_SHA256", vf)
         self.assertIn("ctf.ko ELF32-ARM & vermagic ABI", vf)
-        self.assertIn("STORM HYPERION 2026 (3.0.0), Deduplication & Daemon Hardening", vf)
+        self.assertIn("STORM MONOLITH (4.0.0), Deduplication & Daemon Hardening", vf)
 
         gi = read_utf8(os.path.join(PROJECT_ROOT, ".gitignore"))
         for pat in ("*.pfx", "*.jks", "id_rsa*", "storm-rt87u-profile*.json"):
@@ -2211,8 +2214,60 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("uClibc", tpn)
         self.assertIn("Century Gothic", tpn)
         rm = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
-        self.assertIn("STORM HYPERION 2026", rm)
+        self.assertIn("STORM MONOLITH", rm)
+        self.assertNotIn("HYPERION 2026", rm)
         self.assertIn("13 динамических тем", rm)
+
+    def test_v37_storm_monolith_and_torrent_parity(self):
+        import re as _re
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        lcss = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-login.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        sec = read_utf8(os.path.join(PROJECT_ROOT, "SECURITY.md"))
+        priv = read_utf8(os.path.join(PROJECT_ROOT, "PRIVACY.md"))
+        bsh = read_utf8(os.path.join(PROJECT_ROOT, "scripts/build_in_docker.sh"))
+        blobs = read_utf8(os.path.join(PROJECT_ROOT, "scripts/integrate_382_blobs.py"))
+
+        # Law 79 / DEF-029 + STORM TORRENT 1-to-1 controls
+        for tok in (
+            "--st-glass-blur: 18px", "22px 22px", "--st-shadow-cta",
+            "input[type=\"range\"]::-webkit-slider-runnable-track",
+            "input[type=\"range\"]::-webkit-slider-thumb",
+            "border-radius: 5px !important",
+            "transform: translate3d(20px, -50%, 0) !important",
+            ".st-meter-seg", ".storm-ctx-menu", ".storm-ctx-item",
+            "backdrop-filter: blur(22px)", "width: 90% !important", "height: 90% !important",
+            "text-transform: none !important",
+            "#fcee0a", "#d4af37",
+        ):
+            self.assertIn(tok, css, f"Missing STORM MONOLITH CSS token: {tok}")
+        self.assertIn("22px 22px", lcss)
+
+        # Law 82 StormContextMenu + Law 80 90%x90% modal + zero empty catches (DEF-028)
+        for tok in ("StormContextMenu", "window.StormMonolith", "storm-theme-backdrop", "storm-scale-range", "updateLevelMeter"):
+            self.assertIn(tok, ui_js, f"Missing STORM MONOLITH JS symbol: {tok}")
+        self.assertIsNone(_re.search(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}", ui_js), "Empty catch left in storm-ui.js")
+        self.assertIsNone(_re.search(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}", asp), "Empty catch left in STORM_Center.asp")
+        self.assertNotIn("except ValueError:\n                    pass", blobs)
+
+        # Law 81 tables in STORM_Center.asp (no inline text-align:right on th/td)
+        self.assertNotIn('<th style="text-align:right;">', asp)
+        self.assertNotIn('<td style="text-align:right;">', asp)
+        self.assertIn('id="kv_cpu_load_meter"', asp)
+        self.assertNotIn("HYPERION 2026", asp)
+        self.assertNotIn("HYPERION 2026", ui_js)
+        self.assertIn('"design_system": "STORM MONOLITH"', bsh)
+        self.assertIn('"design_system_version": "4.0.0"', bsh)
+
+        # Router-accurate SECURITY.md / PRIVACY.md & no duplicate THIRD_PARTY_NOTICES.md
+        self.assertFalse(os.path.exists(os.path.join(PROJECT_ROOT, "THIRD_PARTY_NOTICES.md")))
+        self.assertIn(".trx", sec)
+        self.assertNotIn("*_Setup.exe", sec)
+        self.assertNotIn("*.apk", sec)
+        self.assertIn("NVRAM", priv)
+        self.assertNotIn("%AppData%", priv)
+        self.assertNotIn("/storage/emulated/0/", priv)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

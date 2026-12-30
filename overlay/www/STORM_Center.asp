@@ -11,7 +11,7 @@
 <title>STORM ASUS RT-87U - Центр управления</title>
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#f8fafd">
-<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch(e){}})();</script>
+<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch (e) { stormCenterNoteErr('c1', e); }})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
@@ -21,6 +21,7 @@
 <script type="text/javascript" src="/help.js"></script>
 <script type="text/javascript" src="/js/jquery.js"></script>
 <script type="text/javascript">
+function stormCenterNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ':' + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
 function stormDecodeNv(raw, fb) {
   if (!raw) return fb || "";
   try { return decodeURIComponent(raw); } catch (e) { return raw; }
@@ -247,7 +248,7 @@ function switchStormTab(tabId) {
     panes[j].classList.toggle("active", pActive);
     panes[j].hidden = !pActive;
   }
-  try { localStorage.setItem("storm_center_tab", tabId); } catch (e) {}
+  try { localStorage.setItem("storm_center_tab", tabId); } catch (e) { stormCenterNoteErr('c2', e); }
   if (tabId === "diagnostics") setTimeout(syncStormQuickGrid, 20);
 }
 
@@ -307,13 +308,13 @@ function initial() {
     f0Init.storm_reboot_min.value      = curRebootMin;
     f0Init.storm_reboot_idle.value     = curRebootIdle;
   }
-  try { show_menu(); } catch (e) {}
+  try { show_menu(); } catch (e) { stormCenterNoteErr('c3', e); }
   var lsTheme = "", lsAccent = "", lsAnim = "";
   try {
     lsTheme = localStorage.getItem("storm_ui_theme") || "";
     lsAccent = localStorage.getItem("storm_ui_accent") || "";
     lsAnim = localStorage.getItem("storm_ui_anim") || "";
-  } catch (e) {}
+  } catch (e) { stormCenterNoteErr('c4', e); }
   var effectiveAnim = (lsAnim === "full" || lsAnim === "minimal") ? lsAnim : (curUiAnim || "full");
   if (f0Init) f0Init.storm_ui_anim.value = effectiveAnim;
   if (window.STORM_UI) {
@@ -425,7 +426,7 @@ function initial() {
     try {
       var savedTab = localStorage.getItem("storm_center_tab");
       if (savedTab && document.getElementById("pane_" + savedTab)) initTab = savedTab;
-    } catch (e) {}
+    } catch (e) { stormCenterNoteErr('c5', e); }
   }
   switchStormTab(initTab);
   initDirtyTracking();
@@ -442,7 +443,7 @@ var fastPollUntil = 0;
 function sendStormCmd(cmd, arg, toastMsg) {
   var params = "cmd=" + encodeURIComponent(cmd) + "&arg=" + encodeURIComponent(arg || "");
   if (stormCmdXhr) {
-    try { stormCmdXhr.abort(); } catch (e) {}
+    try { stormCmdXhr.abort(); } catch (e) { stormCenterNoteErr('c6', e); }
     stormCmdXhr = null;
   }
   var xhr = new XMLHttpRequest();
@@ -682,11 +683,11 @@ function renderVpnRules() {
   for (var i = 0; i < vpnRulesList.length; i++) {
     var r = vpnRulesList[i];
     html += '<tr>' +
-      '<td><b>' + escHtml(r.name) + '</b></td>' +
+      '<td class="col-name" data-col="name"><b>' + escHtml(r.name) + '</b></td>' +
       '<td style="font-family:var(--storm-mono);">' + escHtml(r.src) + '</td>' +
       '<td style="font-family:var(--storm-mono);">' + escHtml(r.dst === "0.0.0.0" ? "Любой" : r.dst) + '</td>' +
       '<td><span class="storm-pill-status ' + (r.iface === "BLOCK" ? "crit" : "ok") + '">' + escHtml(r.iface === "BLOCK" ? "БЛОК (BLOCK)" : r.iface) + '</span></td>' +
-      '<td style="text-align:right;"><button type="button" class="storm-btn-sm danger" onclick="delVpnRule(' + i + ')">Удалить</button></td>' +
+      '<td><button type="button" class="storm-btn-sm danger" onclick="delVpnRule(' + i + ')">Удалить</button></td>' +
     '</tr>';
   }
   tb.innerHTML = html;
@@ -819,9 +820,9 @@ function renderOpenNatTable() {
   var html = "";
   for (var i = 0; i < openNatList.length; i++) {
     var item = openNatList[i];
-    html += '<tr><td><b>' + escHtml(item.id) + '</b></td>' +
+    html += '<tr><td class="col-name" data-col="name"><b>' + escHtml(item.id) + '</b></td>' +
             '<td style="font-family:var(--storm-mono);">' + escHtml(item.ip) + '</td>' +
-            '<td style="text-align:right;"><button type="button" class="storm-btn-sm danger" onclick="delOpenNat(' + i + ')">Удалить</button></td></tr>';
+            '<td><button type="button" class="storm-btn-sm danger" onclick="delOpenNat(' + i + ')">Удалить</button></td></tr>';
   }
   tb.innerHTML = html;
 }
@@ -1005,9 +1006,9 @@ function renderAdblockTopTable(ab) {
     var hits = Number(row.hits || 0);
     if (!dom) continue;
     html += '<tr>' +
-      '<td data-label="Домен" style="font-family:var(--storm-mono);word-break:break-all;">' + escHtml(dom) + '</td>' +
-      '<td data-label="Блокировок" style="font-family:var(--storm-mono);text-align:right;white-space:nowrap;">' + hits.toLocaleString("ru-RU") + '</td>' +
-      '<td data-label="Действие" style="text-align:right;white-space:nowrap;"><button type="button" class="storm-btn-sm" data-kind="wl" data-dom="' + escHtml(dom) + '" onclick="addAdblockFromBtn(this)">В белый список</button></td>' +
+      '<td class="col-name" data-col="name" data-label="Домен" style="font-family:var(--storm-mono);word-break:break-all;">' + escHtml(dom) + '</td>' +
+      '<td data-label="Блокировок" style="font-family:var(--storm-mono);white-space:nowrap;">' + hits.toLocaleString("ru-RU") + '</td>' +
+      '<td data-label="Действие" style="white-space:nowrap;"><button type="button" class="storm-btn-sm" data-kind="wl" data-dom="' + escHtml(dom) + '" onclick="addAdblockFromBtn(this)">В белый список</button></td>' +
       '</tr>';
   }
   tb.innerHTML = html || '<tr><td colspan="3" style="text-align:center;color:var(--storm-text-muted);padding:8px;">Нет данных</td></tr>';
@@ -1057,9 +1058,9 @@ function renderWolTable() {
   for (var i = 0; i < wolHostsList.length; i++) {
     var h = wolHostsList[i];
     html += '<tr>' +
-      '<td data-label="Устройство"><b>' + escHtml(h.name) + '</b></td>' +
+      '<td class="col-name" data-col="name" data-label="Устройство"><b>' + escHtml(h.name) + '</b></td>' +
       '<td data-label="MAC-адрес" style="font-family:var(--storm-mono);">' + escHtml(h.mac) + '</td>' +
-      '<td data-label="Действие" style="text-align:right;white-space:nowrap;">' +
+      '<td data-label="Действие" style="white-space:nowrap;">' +
         '<div class="storm-clients-actions">' +
           '<button type="button" class="storm-btn-sm" data-cmd="wol" data-arg="' + escHtml(h.mac) + '" data-msg="Отправлен сигнал Wake-on-LAN на ' + escHtml(h.name) + '" onclick="sendStormBtnCmd(this)">Разбудить</button>' +
           '<button type="button" class="storm-btn-sm danger" onclick="delWolHost(' + i + ')">Удалить</button>' +
@@ -1218,9 +1219,9 @@ function buildStormProfileObject() {
       theme: document.documentElement.getAttribute("data-storm-theme") || "day",
       accent: document.documentElement.getAttribute("data-storm-accent") || "violet",
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
-      design_system: "STORM HYPERION 2026 (3.0.0)"
+      design_system: "STORM MONOLITH (4.0.0)"
     },
-    firmware: "1.0.36",
+    firmware: "1.0.37",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1536,6 +1537,7 @@ function updateDashboard(data) {
   setTxt("kv_bogo", actMhz ? ("~" + actMhz + " МГц" + (t.oc_pending_reboot ? " (требуется перезагрузка)" : "")) : "--");
   setTxt("kv_bmips", t.bogomips ? (String(t.bogomips) + " единиц") : "--");
   setTxt("kv_load", t.cpu_load !== undefined ? (t.cpu_load + "%") : "--");
+  if (window.StormMonolith && window.StormMonolith.updateLevelMeter) window.StormMonolith.updateLevelMeter(document.getElementById("kv_cpu_load_meter"), t.cpu_load || 0);
 
   var memT = Math.round((t.mem_total_kb || 262144) / 1024);
   var memU = Math.round((t.mem_used_kb || 0) / 1024);
@@ -1730,11 +1732,11 @@ function updateDashboard(data) {
             '<button type="button" class="storm-btn-sm danger" onclick="sendStormBtnPause(this, \'' + escHtml(String(c.mac || "").replace(/[^0-9A-Fa-f:]/g, "")) + '\')">Пауза</button>';
         }
         chtml += '<tr>' +
-          '<td data-label="Устройство"><b>' + escHtml(c.name) + '</b><div style="font-size:10px;color:var(--storm-text-muted);font-family:var(--storm-mono);">' + escHtml(c.mac) + '</div></td>' +
+          '<td class="col-name" data-col="name" data-label="Устройство"><b>' + escHtml(c.name) + '</b><div style="font-size:10px;color:var(--storm-text-muted);font-family:var(--storm-mono);">' + escHtml(c.mac) + '</div></td>' +
           '<td data-label="IP-адрес" style="font-family:var(--storm-mono);">' + escHtml(c.ip) + '</td>' +
           '<td data-label="Диапазон"><span class="storm-pill-status off">' + escHtml(c.band || "LAN") + '</span></td>' +
           '<td data-label="Статус"><span class="storm-pill-status ' + stCls + '">' + escHtml(stLbl) + '</span></td>' +
-          '<td data-label="Управление" style="text-align:right;white-space:nowrap;">' +
+          '<td data-label="Управление" style="white-space:nowrap;">' +
             '<div class="storm-clients-actions">' +
               '<button type="button" class="storm-btn-sm" data-cmd="wol" data-arg="' + escHtml(c.mac) + '" data-msg="Отправлен сигнал Wake-on-LAN на ' + escHtml(c.name) + '" onclick="sendStormBtnCmd(this)">Разбудить</button>' +
               '<button type="button" class="storm-btn-sm" data-name="' + escHtml(c.name) + '" data-mac="' + escHtml(c.mac) + '" onclick="addWolFromBtn(this)">+ WoL</button>' +
@@ -1908,7 +1910,7 @@ function applyStormCenterI18n() {
     "Разгон процессора и термозащита STORM": "CPU Overclock & STORM Thermal Guard",
     "Сетевая оптимизация и Dual WAN Guard": "Network Optimization & Dual WAN Guard",
     "Wi-Fi Unlocker (Каналы 2.4 и 5 ГГц)": "Wi-Fi Unlocker (2.4 & 5 GHz Channels)",
-    "Оформление STORM HYPERION 2026": "STORM HYPERION 2026 Appearance",
+    "Оформление STORM MONOLITH": "STORM MONOLITH Appearance",
     "Маршрутизация VPN и защита от утечек (VPN Director / Kill Switch)": "VPN Routing & Leak Protection (VPN Director / Kill Switch)",
     "VPN Watchdog (Автовосстановление OpenVPN)": "VPN Watchdog (OpenVPN Auto-Recovery)",
     "Блокировщик рекламы и DNS-over-TLS (STORM AdBlock)": "Ad Blocker & DNS-over-TLS (STORM AdBlock)",
@@ -1981,7 +1983,7 @@ function observeThemeSummary() {
       attributes: true,
       attributeFilter: ["data-storm-theme", "data-storm-accent", "data-storm-anim", "data-storm-struct", "data-storm-iconpack", "data-storm-view", "data-storm-font"]
     });
-  } catch (e) {}
+  } catch (e) { stormCenterNoteErr('c7', e); }
 }
 
 function buildDirtySnapshot() {
@@ -2683,7 +2685,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 <input type="hidden" name="wl0_chanspec" id="wl0_chanspec" value="0" disabled>
 <input type="hidden" name="wl1_chanspec" id="wl1_chanspec" value="0" disabled>
 
-<table class="content" align="center" cellpadding="0" cellspacing="0">
+<table class="content" role="presentation" align="center" cellpadding="0" cellspacing="0">
   <tr>
     <td width="17">&nbsp;</td>
     <td valign="top" width="202" class="storm-sidebar-col">
@@ -2692,13 +2694,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
     </td>
     <td valign="top">
       <div id="tabMenu" class="submenuBlock"></div>
-      <table width="98%" border="0" align="left" cellpadding="0" cellspacing="0">
+      <table width="98%" role="presentation" border="0" align="left" cellpadding="0" cellspacing="0">
         <tr>
           <td valign="top" class="FormTitle" id="storm_main_content" role="main">
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.36 | STORM HYPERION 2026 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.37 | STORM MONOLITH | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2768,7 +2770,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   <div class="storm-kv-row"><span class="storm-kv-k">Профиль частот</span><span class="storm-kv-v" id="kv_clk">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Частота процессора</span><span class="storm-kv-v" id="kv_bogo">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Производительность <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: BogoMIPS (единиц)" title="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой." data-storm-tip="Условный индекс BogoMIPS из ядра Linux (не прямое измерение производительности). Помогает сравнить текущий профиль разгона 1000/1200/1400 МГц между собой.">?</span></span><span class="storm-kv-v" id="kv_bmips">--</span></div>
-                  <div class="storm-kv-row"><span class="storm-kv-k">Нагрузка процессора</span><span class="storm-kv-v" id="kv_load">--</span></div>
+                  <div class="storm-kv-row"><span class="storm-kv-k">Нагрузка процессора</span><span style="display:inline-flex;align-items:center;gap:8px;"><span class="st-meter" id="kv_cpu_load_meter" aria-hidden="true"><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg"></span><span class="st-meter-seg is-mid"></span><span class="st-meter-seg is-mid"></span><span class="st-meter-seg is-mid"></span><span class="st-meter-seg is-peak"></span><span class="st-meter-seg is-peak"></span></span><span class="storm-kv-v" id="kv_load">--</span></span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Оперативная память</span><span class="storm-kv-v" id="kv_ram">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Память NVRAM (64 КБ)</span><span class="storm-kv-v" id="kv_nvram">--</span></div>
                   <div class="storm-kv-row"><span class="storm-kv-k">Аппаратный NAT <span class="storm-tip-btn" tabindex="0" role="button" aria-expanded="false" aria-label="Справка: CTF+FA и fq_codel" title="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на процессоре)." data-storm-tip="Broadcom CTF+FA ускоряет маршрутизацию до 900+ Мбит/с в обход ядра. Включение fq_codel во вкладке Игры отключает CTF+FA (снижает задержки, но потолок скорости ~350-450 Мбит/с на процессоре).">?</span></span><span class="storm-kv-v" id="kv_ctf">--</span></div>
@@ -2892,7 +2894,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-6 storm-studio-compact">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Оформление STORM HYPERION 2026</div>
+                    <div class="storm-card-title">Оформление STORM MONOLITH</div>
                     <span class="storm-badge ok">13 тем | 5 структур | 5 иконок</span>
                   </div>
                   <div id="studio_cur_summary" style="font-size:11.5px;color:var(--t-fg);margin-bottom:8px;">Тема: <b>STORM DAY</b></div>
@@ -2900,10 +2902,10 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <button type="button" class="hv-btn hv-btn-primary" onclick="openStormThemeDrawer()">Настроить оформление (Ctrl+,)</button>
                     <button type="button" class="hv-btn" onclick="window.STORM_UI && window.STORM_UI.openHotkeysMap()">Горячие клавиши (F1)</button>
                   </div>
-                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM HYPERION 2026">
+                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM MONOLITH">
                     <div class="storm-preview-row">
                       <span class="hv-field-label" style="font-size:11px;">Предпросмотр оформления</span>
-                      <span class="storm-badge ok">HYPERION 2026</span>
+                      <span class="storm-badge ok">STORM MONOLITH</span>
                     </div>
                     <div class="storm-preview-btns">
                       <span class="hv-btn hv-btn-primary" style="pointer-events:none;height:26px;font-size:11px;">Основная</span>
@@ -2956,7 +2958,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   </div>
                   <table class="storm-mini-table">
                     <thead>
-                      <tr><th>Устройство / Правило</th><th>Источник (IP / CIDR)</th><th>Назначение</th><th>Канал</th><th style="text-align:right;">Действие</th></tr>
+                      <tr><th>Устройство / Правило</th><th>Источник (IP / CIDR)</th><th>Назначение</th><th>Канал</th><th>Действие</th></tr>
                     </thead>
                     <tbody id="vpndir_tbody"></tbody>
                   </table>
@@ -3056,7 +3058,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                     <div class="storm-table-scroll">
                       <table class="storm-mini-table">
                         <thead>
-                          <tr><th>Домен</th><th style="text-align:right;">Блокировок</th><th style="text-align:right;">Действие</th></tr>
+                          <tr><th>Домен</th><th>Блокировок</th><th>Действие</th></tr>
                         </thead>
                         <tbody id="adblock_top_tbody"></tbody>
                       </table>
@@ -3142,7 +3144,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   </div>
                   <div id="opennat_grid" class="storm-nat-grid"></div>
                   <table class="storm-mini-table">
-                    <thead><tr><th>Профиль Open NAT</th><th>Локальный IP</th><th style="text-align:right;">Действие</th></tr></thead>
+                    <thead><tr><th>Профиль Open NAT</th><th>Локальный IP</th><th>Действие</th></tr></thead>
                     <tbody id="opennat_tbody"></tbody>
                   </table>
                 </div>
@@ -3194,7 +3196,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   <div class="storm-table-scroll">
                     <table class="storm-mini-table">
                       <thead>
-                        <tr><th>Устройство / MAC</th><th>IP-адрес</th><th>Диапазон</th><th>Статус</th><th style="text-align:right;">Управление</th></tr>
+                        <tr><th>Устройство / MAC</th><th>IP-адрес</th><th>Диапазон</th><th>Статус</th><th>Управление</th></tr>
                       </thead>
                       <tbody id="clients_tbody"></tbody>
                     </table>
@@ -3214,7 +3216,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   <div class="storm-table-scroll">
                     <table class="storm-mini-table">
                       <thead>
-                        <tr><th>Название ПК</th><th>MAC-адрес</th><th style="text-align:right;">Действие</th></tr>
+                        <tr><th>Название ПК</th><th>MAC-адрес</th><th>Действие</th></tr>
                       </thead>
                       <tbody id="wol_tbody"></tbody>
                     </table>
@@ -3391,16 +3393,16 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                 <div class="storm-card storm-col-6">
                   <div class="storm-card-hdr">
                     <div class="storm-card-title">О программе STORM ASUS RT-87U</div>
-                    <span class="storm-badge ok">HYPERION 2026 (3.0.0)</span>
+                    <span class="storm-badge ok">STORM MONOLITH (4.0.0)</span>
                   </div>
                   <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
-                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM HYPERION 2026 (3.0.0)).
+                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM MONOLITH (4.0.0)).
                   </div>
                   <div class="storm-about-kpi-grid">
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Процессор</span><span class="storm-about-kpi-v">BCM4709 ARMv7</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Память DDR3</span><span class="storm-about-kpi-v">256 МБ / 800 МГц</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Радио 5 ГГц</span><span class="storm-about-kpi-v">Quantenna QSR1000</span></div>
-                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">HYPERION 2026 (3.0.0)</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">STORM MONOLITH (4.0.0)</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Темы и акценты</span><span class="storm-about-kpi-v">13 тем / 13 акцентов</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Экосистема</span><span class="storm-about-kpi-v">STORM TEAM</span></div>
                   </div>

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.36)
+# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.37)
 # Firewall-hook invariant: 'restore-blocks' makes 0 service calls, 0 nvram commit calls, and 0 JFFS writes.
 
 LOG_TAG="STORM-NETTOOLS"

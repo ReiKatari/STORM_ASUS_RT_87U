@@ -144,8 +144,8 @@ if os.path.exists("/out/verify_report.json"):
         vr_sha = hashlib.sha256(vf.read()).hexdigest()
 manifest = {
     "version": ver,
-    "design_system": "STORM HYPERION 2026",
-    "design_system_version": "3.0.0",
+    "design_system": "STORM MONOLITH",
+    "design_system_version": "4.0.0",
     "storm_git_commit": storm_sha,
     "upstream_merlin_commit": up_sha,
     "source_date_epoch": int(sde) if sde.isdigit() else 0,

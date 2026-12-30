@@ -9,7 +9,8 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.36";
+  var STORM_VERSION = "1.0.37";
+  function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
   var switchObservers = [];
@@ -184,7 +185,7 @@
 
   function withDomObsPaused(fn) {
     if (domObs) {
-      try { domObs.disconnect(); } catch (e) {}
+      try { domObs.disconnect(); } catch (e) { stormNoteErr('c1', e); }
     }
     try {
       fn();
@@ -192,7 +193,7 @@
       if (domObs && domObsTargets.length) {
         for (var i = 0; i < domObsTargets.length; i++) {
           if (domObsTargets[i]) {
-            try { domObs.observe(domObsTargets[i], { childList: true, subtree: true }); } catch (e) {}
+            try { domObs.observe(domObsTargets[i], { childList: true, subtree: true }); } catch (e) { stormNoteErr('c2', e); }
           }
         }
       }
@@ -253,7 +254,7 @@
   ];
 
   var LAYOUT_VIEWS = [
-    { id: "flagship",  label: "Флагман 2026", labelEn: "Flagship 2026" },
+    { id: "flagship",  label: "Флагман Монолит", labelEn: "Monolith Flagship" },
     { id: "compact",   label: "Компакт Pro",  labelEn: "Compact Pro" },
     { id: "minimal",   label: "Гиперминимал", labelEn: "Hyperminimal" },
     { id: "cybergrid", label: "Киберсетка",   labelEn: "Cybergrid" }
@@ -767,7 +768,7 @@
   }
 
   function setSaved(key, val) {
-    try { localStorage.setItem(key, val); } catch (e) {}
+    try { localStorage.setItem(key, val); } catch (e) { stormNoteErr('c3', e); }
   }
 
   function syncMetaThemeTags(doc, themeId) {
@@ -820,9 +821,9 @@
           if (iconPackId) doc.documentElement.setAttribute("data-storm-iconpack", iconPackId);
           if (viewId) doc.documentElement.setAttribute("data-storm-view", viewId);
           if (doc.body) doc.body.classList.add("storm-in-iframe");
-        } catch (ie) {}
+        } catch (ie) { stormNoteErr('c4', ie); }
       }
-    } catch (e) {}
+    } catch (e) { stormNoteErr('c5', e); }
   }
 
   function applyHyperionPrefs(opts) {
@@ -906,14 +907,14 @@
       html.getAttribute("data-storm-view")
     );
     if (typeof window.__STORM_REDRAW_TA_CHARTS === "function") {
-      try { window.__STORM_REDRAW_TA_CHARTS(); } catch (e) {}
+      try { window.__STORM_REDRAW_TA_CHARTS(); } catch (e) { stormNoteErr('c6', e); }
     }
     if (typeof window.__STORM_REDRAW_TM_CHARTS === "function") {
-      try { window.__STORM_REDRAW_TM_CHARTS(); } catch (e) {}
+      try { window.__STORM_REDRAW_TM_CHARTS(); } catch (e) { stormNoteErr('c7', e); }
     }
   }
 
-  // Apply saved HYPERION 2026 preferences immediately before first paint (STORM DAY default)
+  // Apply saved STORM MONOLITH preferences immediately before first paint (STORM DAY default)
   applyTheme(
     getSaved("storm_ui_theme", "day"),
     getSaved("storm_ui_accent", "violet"),
@@ -938,7 +939,7 @@
   try {
     var _docLang = isEnglishUi() ? "en" : "ru";
     document.documentElement.setAttribute("lang", _docLang);
-  } catch (e) {}
+  } catch (e) { stormNoteErr('c8', e); }
 
   function showToast(msg) {
     var el = document.getElementById("storm-toast");
@@ -1013,26 +1014,38 @@
   }
 
   function setDrawerOpen(open) {
+    var bd = document.getElementById("storm-theme-backdrop");
     var d = document.getElementById("storm-theme-drawer");
-    if (!d) return;
-    setClass(d, "open", !!open);
+    if (bd) setClass(bd, "open", !!open);
+    if (d) setClass(d, "open", !!open);
     var btn = document.getElementById("sp-theme-btn");
     if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var rng = document.getElementById("storm-scale-range");
+      if (rng) { rng.value = String(Math.round(clampUiScale(getSaved("storm_ui_scale", "1")) * 100)); rng.dispatchEvent(new Event("input")); }
+    }
   }
 
   function buildThemeDrawer() {
     if (IN_IFRAME || document.getElementById("storm-theme-drawer")) return;
     var en = isEnglishUi();
+    var backdrop = document.createElement("div");
+    backdrop.id = "storm-theme-backdrop";
+    backdrop.className = "storm-modal-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", en ? "STORM MONOLITH Appearance" : "Оформление STORM MONOLITH");
     var box = document.createElement("div");
     box.id = "storm-theme-drawer";
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", en ? "STORM HYPERION 2026 Appearance" : "Оформление STORM HYPERION 2026");
+    box.className = "storm-modal-card";
 
     var html =
-      '<div class="storm-drawer-title">' +
-        '<span>' + (en ? 'STORM HYPERION 2026 Appearance' : 'Оформление STORM HYPERION 2026') + '</span>' +
-        '<button type="button" id="storm-drawer-close" aria-label="' + (en ? 'Close appearance panel' : 'Закрыть панель оформления') + '" style="background:none;border:none;color:var(--t-fg);font-size:18px;cursor:pointer;">&times;</button>' +
+      '<div class="storm-modal-hdr">' +
+        '<span class="storm-modal-title">' + (en ? 'STORM MONOLITH Appearance' : 'Оформление STORM MONOLITH') + '</span>' +
+        '<button type="button" class="hv-btn" id="storm-drawer-close" aria-label="' + (en ? 'Close appearance panel' : 'Закрыть панель оформления') + '">Esc</button>' +
       '</div>' +
+      '<div class="storm-modal-body">' +
+      '<div class="storm-appearance-grid"><div>' +
       '<div class="storm-drawer-sec">' + (en ? '13 STORM Themes' : '13 тем оформления STORM') + '</div>' +
       '<div class="storm-theme-grid">';
     THEMES.forEach(function (t) {
@@ -1042,7 +1055,7 @@
     ACCENTS.forEach(function (a) {
       html += '<button type="button" class="storm-gem" data-accent="' + a.id + '" title="' + escHtml(a.label) + '" aria-label="' + escHtml(a.label) + '" aria-pressed="false" style="background:' + a.hex + ';"></button>';
     });
-    html += '</div><div class="storm-drawer-sec">' + (en ? '5 Navigation Structures (Alt+1..5)' : '5 структур навигации (Alt+1..5)') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+    html += '</div></div><div><div class="storm-drawer-sec">' + (en ? '5 Navigation Structures (Alt+1..5)' : '5 структур навигации (Alt+1..5)') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     STRUCTURES.forEach(function (st) {
       html += '<button type="button" class="hv-btn hyp-opt-btn storm-struct-chip" data-struct="' + st.id + '" aria-pressed="false">' + escHtml(en ? st.labelEn : st.label) + '</button>';
     });
@@ -1072,18 +1085,46 @@
         '<span id="storm-drawer-scale-val" style="font-size:11.5px;font-weight:700;min-width:38px;text-align:center;">100%</span>' +
         '<button type="button" class="hv-btn" id="storm-scale-inc" title="Увеличить масштаб (Ctrl++)">+</button>' +
       '</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' +
+        '<label for="storm-scale-range" class="hv-field-label" style="font-size:11px;white-space:nowrap;">' + (en ? 'Scale' : 'Масштаб') + '</label>' +
+        '<input type="range" id="storm-scale-range" class="st-range" min="85" max="125" step="5" value="100">' +
+      '</div>' +
       '<div class="storm-drawer-sec">' + (en ? 'Animations' : 'Анимации') + '</div>' +
       '<div class="hyp-option-grid hyp-option-grid-2">' +
         '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="full" aria-pressed="false">' + (en ? 'Full' : 'Полные') + '</button>' +
         '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="minimal" aria-pressed="false">' + (en ? 'Minimal' : 'Минимум') + '</button>' +
       '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--t-border);">' +
+      '<label class="hyp-switch-card" style="margin-top:8px;">' +
+        '<span class="hyp-switch-copy"><span class="hyp-switch-title">' + (en ? 'Optical dot-field backdrop' : 'Оптическая сетка фона (22x22 px)') + '</span>' +
+        '<span class="hyp-switch-desc">' + (en ? 'Toggle subtle MONOLITH dot grid.' : 'Тонкая матрица точек STORM MONOLITH.') + '</span></span>' +
+        '<input type="checkbox" class="hv-switch-input" id="storm-drawer-dots" checked>' +
+      '</label>' +
+      '</div></div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--t-border);">' +
         '<a href="/STORM_Center.asp" class="storm-pill">' + (en ? 'STORM Center' : 'Центр STORM') + '</a>' +
-        '<span style="font-size:11px;font-weight:700;color:var(--t-fg);">HYPERION 2026 | ' + STORM_VERSION + '</span>' +
+        '<span style="font-size:11px;font-weight:700;color:var(--t-fg);">STORM MONOLITH | ' + STORM_VERSION + '</span>' +
       '</div>';
 
     box.innerHTML = html;
-    document.body.appendChild(box);
+    backdrop.appendChild(box);
+    document.body.appendChild(backdrop);
+    backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) setDrawerOpen(false); });
+    var sr = document.getElementById("storm-scale-range");
+    if (sr) {
+      bindStylizedRange(sr);
+      sr.addEventListener("change", function () {
+        applyHyperionPrefs({ uiScale: parseInt(this.value, 10) / 100, userExplicit: true });
+      });
+    }
+    var dd = document.getElementById("storm-drawer-dots");
+    if (dd) {
+      dd.checked = (getSaved("storm_dots", "1") !== "0");
+      setClass(document.documentElement, "st-no-dots", !dd.checked);
+      dd.addEventListener("change", function () {
+        setSaved("storm_dots", this.checked ? "1" : "0");
+        setClass(document.documentElement, "st-no-dots", !this.checked);
+      });
+    }
 
     document.getElementById("storm-drawer-close").addEventListener("click", function () {
       setDrawerOpen(false);
@@ -1171,9 +1212,9 @@
       try {
         if (html.requestFullscreen && !document.fullscreenElement) {
           var p = html.requestFullscreen();
-          if (p && typeof p.catch === "function") p.catch(function () {});
+          if (p && typeof p.catch === "function") p.catch(function (err) { stormNoteErr('c9', err); });
         }
-      } catch (e) {}
+      } catch (e) { stormNoteErr('c10', e); }
       showToast(isEnglishUi() ? "Fullscreen mode enabled (F11 to restore)" : "Полноэкранный режим включен (F11 для возврата)");
       return true;
     } else {
@@ -1182,11 +1223,11 @@
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           var pe = document.exitFullscreen();
-          if (pe && typeof pe.catch === "function") pe.catch(function () {});
+          if (pe && typeof pe.catch === "function") pe.catch(function (err) { stormNoteErr('c11', err); });
         }
-      } catch (e) {}
+      } catch (e) { stormNoteErr('c12', e); }
       if (fsPrevState) {
-        try { window.scrollTo(0, fsPrevState.scrollY || 0); } catch (e) {}
+        try { window.scrollTo(0, fsPrevState.scrollY || 0); } catch (e) { stormNoteErr('c13', e); }
       }
       showToast(isEnglishUi() ? "Restored window layout" : "Исходный вид окна восстановлен");
       return false;
@@ -1227,7 +1268,7 @@
       { label: en ? "Tab: Gaming & Speedtest" : "Вкладка: Игры и Скорость", kbd: "Ctrl+3", run: function () { if (window.switchStormTab) window.switchStormTab("game_speed"); else window.location.href = "/STORM_Center.asp#game_speed"; } },
       { label: en ? "Tab: Network, IoT & LED" : "Вкладка: Сеть, IoT и LED", kbd: "Ctrl+4", run: function () { if (window.switchStormTab) window.switchStormTab("iot_led"); else window.location.href = "/STORM_Center.asp#iot_led"; } },
       { label: en ? "Tab: Diagnostics & System" : "Вкладка: Диагностика и Система", kbd: "Ctrl+5", run: function () { if (window.switchStormTab) window.switchStormTab("diagnostics"); else window.location.href = "/STORM_Center.asp#diagnostics"; } },
-      { label: en ? "Appearance & Themes (13 themes)" : "Оформление и 13 тем HYPERION 2026", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } },
+      { label: en ? "Appearance & Themes (13 themes)" : "Оформление и 13 тем STORM MONOLITH", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } },
       { label: en ? "Toggle Sidebar" : "Свернуть или развернуть сайдбар", kbd: "Ctrl+B", run: function () { toggleSidebarRoundtrip(); } },
       { label: en ? "Toggle Fullscreen" : "Полный экран / возврат", kbd: "F11", run: function () { toggleStormFullscreen(false); } },
       { label: en ? "Keyboard Shortcuts Map" : "Карта горячих клавиш", kbd: "F1", run: function () { setHotkeysModalOpen(true); } },
@@ -1319,7 +1360,7 @@
           '<span class="storm-modal-title">' + (en ? 'Keyboard Shortcuts (Law 77)' : 'Горячие клавиши STORM (Закон 77)') + '</span>' +
           '<button type="button" class="hv-btn" id="storm-hk-close">Esc</button>' +
         '</div>' +
-        rHtml +
+        '<div class="storm-modal-body">' + rHtml + '</div>' +
       '</div>';
     document.body.appendChild(wrap);
     document.getElementById("storm-hk-close").addEventListener("click", function () { setHotkeysModalOpen(false); });
@@ -1406,9 +1447,188 @@
     });
   }
 
+
+  /* STORM MONOLITH (4.0.0, Law 82 / DEF-034): Universal 13-Theme Context Menu (1-to-1 STORM TORRENT) */
+  var StormContextMenu = (function () {
+    var ICONS = {
+      copy: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" stroke="var(--ico-sky, #38bdf8)" fill="var(--ico-sky, #38bdf8)" fill-opacity="0.22"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
+      selectAll: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke="var(--ico-violet, #c084fc)" fill="var(--ico-violet, #c084fc)" fill-opacity="0.22"/><path d="M8 12h8M12 8v8" stroke="var(--ico-indigo, #818cf8)"/></svg>',
+      refresh: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" stroke="var(--ico-sky, #38bdf8)"/><path d="M21 3v5h-5" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
+      theme: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2v-.5c0-.6.4-1 1-1h2a5 5 0 0 0 0-10H12" stroke="var(--ico-violet, #c084fc)" fill="var(--ico-violet, #c084fc)" fill-opacity="0.22"/><circle cx="13.5" cy="6.5" r="1" fill="var(--ico-pink, #f472b6)" stroke="none"/><circle cx="8.5" cy="7.5" r="1" fill="var(--ico-amber, #fbbf24)" stroke="none"/></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" stroke="var(--ico-cyan, #22d3ee)" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.18"/><path d="m20 20-3.5-3.5" stroke="var(--ico-violet, #c084fc)"/></svg>',
+      hotkeys: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" stroke="var(--ico-indigo, #818cf8)" fill="var(--ico-indigo, #818cf8)" fill-opacity="0.22"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10" stroke="var(--ico-sky, #38bdf8)"/></svg>',
+      sidebar: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2" stroke="var(--ico-cyan, #22d3ee)"/><path d="M9 4v16" stroke="var(--ico-violet, #c084fc)"/></svg>',
+      fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="var(--ico-emerald, #34d399)"/></svg>',
+      save: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="var(--ico-emerald, #34d399)" fill="var(--ico-emerald, #34d399)" fill-opacity="0.18"/><path d="M17 21v-8H7v8M7 3v5h8" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" stroke="var(--ico-rose, #fb7185)"/></svg>'
+    };
+    var activeMenuEl = null;
+
+    function copyText(txt) {
+      var s = String(txt || "");
+      if (!s) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(s).catch(function (err) { stormNoteErr("ctx_clip", err); });
+      }
+      showToast(isEnglishUi() ? "Copied" : "Скопировано");
+    }
+
+    function close() {
+      if (activeMenuEl) activeMenuEl.hidden = true;
+    }
+
+    function isOpen() {
+      return !!(activeMenuEl && !activeMenuEl.hidden);
+    }
+
+    function ensureEl() {
+      if (activeMenuEl && activeMenuEl.parentNode) return activeMenuEl;
+      var el = document.createElement("div");
+      el.className = "storm-ctx-menu";
+      el.setAttribute("role", "menu");
+      el.setAttribute("aria-label", isEnglishUi() ? "STORM MONOLITH Context Menu" : "Контекстное меню STORM MONOLITH");
+      el.hidden = true;
+      document.body.appendChild(el);
+      activeMenuEl = el;
+      return el;
+    }
+
+    function buildItems(target) {
+      var en = isEnglishUi();
+      var items = [];
+      var inp = closestEl(target, "input, textarea");
+      var td = closestEl(target, "table.storm-mini-table td, table.storm-mini-table th, table.hv-table td, table.hv-table th, table.storm-table td, table.storm-table th");
+      if (inp && (inp.tagName === "TEXTAREA" || /^(text|password|number|search|url|email)$/i.test(inp.type || "text"))) {
+        items.push({ header: en ? "Field Actions" : "Действия с полем" });
+        if (inp.type !== "password") {
+          items.push({ label: en ? "Copy value" : "Копировать значение", icon: "copy", kbd: "Ctrl+C", run: function () { copyText(inp.value); } });
+        }
+        items.push({ label: en ? "Select all" : "Выделить всё", icon: "selectAll", kbd: "Ctrl+A", run: function () { if (inp.select) inp.select(); } });
+        items.push({ label: en ? "Clear field" : "Очистить поле", icon: "trash", danger: true, run: function () { inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); } });
+        items.push({ sep: true });
+      } else if (td) {
+        var cellTxt = (td.textContent || "").trim();
+        items.push({ header: en ? "Table Cell" : "Ячейка таблицы" });
+        if (cellTxt) {
+          items.push({ label: en ? "Copy cell text" : "Копировать ячейку", icon: "copy", run: function () { copyText(cellTxt); } });
+        }
+        items.push({ sep: true });
+      } else {
+        items.push({ header: "STORM MONOLITH" });
+      }
+      items.push({ label: en ? "Command Palette" : "Палитра команд", icon: "search", kbd: "Ctrl+K", run: function () { setCmdPaletteOpen(true); } });
+      items.push({ label: en ? "Appearance Studio" : "Оформление и 13 тем", icon: "theme", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } });
+      items.push({ label: en ? "Keyboard Shortcuts" : "Горячие клавиши", icon: "hotkeys", kbd: "F1", run: function () { setHotkeysModalOpen(true); } });
+      items.push({ sep: true });
+      items.push({ label: en ? "Toggle Sidebar" : "Свернуть / развернуть меню", icon: "sidebar", kbd: "Ctrl+B", run: function () { toggleSidebarRoundtrip(); } });
+      items.push({ label: en ? "Toggle Fullscreen" : "Полный экран / возврат", icon: "fullscreen", kbd: "F11", run: function () { toggleStormFullscreen(false); } });
+      items.push({ label: en ? "Refresh Telemetry" : "Обновить телеметрию", icon: "refresh", kbd: "F5", run: function () { pollTopTelemetry(true); } });
+      if (typeof window.saveStormSettings === "function") {
+        items.push({ label: en ? "Apply Settings" : "Сохранить настройки", icon: "save", kbd: "Ctrl+S", run: function () { window.saveStormSettings(false, false); } });
+      }
+      return items;
+    }
+
+    function openAt(x, y, target) {
+      var el = ensureEl();
+      var items = buildItems(target);
+      el.innerHTML = "";
+      items.forEach(function (it) {
+        if (it.header) {
+          var hd = document.createElement("div");
+          hd.className = "storm-ctx-header";
+          hd.textContent = it.header;
+          el.appendChild(hd);
+        } else if (it.sep) {
+          var sp = document.createElement("div");
+          sp.className = "storm-ctx-sep";
+          el.appendChild(sp);
+        } else {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "storm-ctx-item" + (it.danger ? " is-danger" : "");
+          btn.setAttribute("role", "menuitem");
+          btn.innerHTML =
+            '<span class="storm-ctx-ico">' + (ICONS[it.icon] || ICONS.refresh) + '</span>' +
+            '<span class="storm-ctx-lbl">' + escHtml(it.label) + '</span>' +
+            (it.kbd ? '<span class="storm-ctx-kbd">' + escHtml(it.kbd) + '</span>' : '');
+          btn.addEventListener("click", function () {
+            close();
+            if (it.run) it.run();
+          });
+          el.appendChild(btn);
+        }
+      });
+      el.hidden = false;
+      var rect = el.getBoundingClientRect();
+      var vw = window.innerWidth || 1280;
+      var vh = window.innerHeight || 720;
+      var lx = Math.max(8, Math.min(x, vw - rect.width - 8));
+      var ly = Math.max(8, Math.min(y, vh - rect.height - 8));
+      el.style.left = lx + "px";
+      el.style.top = ly + "px";
+    }
+
+    function bind() {
+      if (window.__STORM_CTX_BOUND) return;
+      window.__STORM_CTX_BOUND = true;
+      document.addEventListener("contextmenu", function (ev) {
+        if (ev.shiftKey) return;
+        ev.preventDefault();
+        openAt(ev.clientX || 12, ev.clientY || 12, ev.target);
+      });
+      document.addEventListener("mousedown", function (ev) {
+        if (isOpen() && !activeMenuEl.contains(ev.target)) close();
+      }, true);
+      document.addEventListener("keydown", function (ev) {
+        if (!isOpen()) return;
+        var btns = Array.prototype.slice.call(activeMenuEl.querySelectorAll(".storm-ctx-item:not(:disabled)"));
+        if (!btns.length) return;
+        var idx = btns.indexOf(document.activeElement);
+        if (ev.key === "ArrowDown") { ev.preventDefault(); btns[(idx + 1) % btns.length].focus(); }
+        else if (ev.key === "ArrowUp") { ev.preventDefault(); btns[(idx - 1 + btns.length) % btns.length].focus(); }
+        else if (ev.key === "Home") { ev.preventDefault(); btns[0].focus(); }
+        else if (ev.key === "End") { ev.preventDefault(); btns[btns.length - 1].focus(); }
+        else if (ev.key === "Escape") { ev.preventDefault(); close(); }
+      }, true);
+      window.addEventListener("resize", close);
+      window.addEventListener("blur", close);
+      window.addEventListener("scroll", close, true);
+    }
+
+    return { ICONS: ICONS, openAt: openAt, close: close, isOpen: isOpen, bind: bind };
+  })();
+
+  function bindStylizedRange(el) {
+    if (!el || el.__stBound) return;
+    el.__stBound = true;
+    function sync() {
+      var min = parseFloat(el.min || "0");
+      var max = parseFloat(el.max || "100");
+      var val = parseFloat(el.value || "0");
+      var pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 50;
+      el.style.setProperty("--st-pct", pct.toFixed(1) + "%");
+    }
+    el.addEventListener("input", sync);
+    el.addEventListener("change", sync);
+    sync();
+  }
+
+  function updateLevelMeter(container, pct) {
+    if (!container) return;
+    var segs = container.querySelectorAll(".st-meter-seg");
+    if (!segs.length) return;
+    var clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    var lit = Math.round((clamped / 100) * segs.length);
+    for (var i = 0; i < segs.length; i++) {
+      setClass(segs[i], "is-on", i < lit);
+    }
+  }
+
   function initGlobalHotkeys() {
     if (IN_IFRAME || window.__STORM_HOTKEYS_BOUND) return;
     window.__STORM_HOTKEYS_BOUND = true;
+    StormContextMenu.bind();
     document.addEventListener("keydown", function (ev) {
       var code = ev.code || "";
       var key = ev.key || "";
@@ -1420,6 +1640,7 @@
         return;
       }
       if (key === "Escape" || code === "Escape") {
+        if (StormContextMenu.isOpen()) { StormContextMenu.close(); return; }
         var hk = document.getElementById("storm-hotkeys-modal");
         if (hk && hk.classList.contains("open")) { setHotkeysModalOpen(false); return; }
         var cp = document.getElementById("storm-cmd-palette");
@@ -1522,7 +1743,7 @@
           '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
           '<div class="storm-brand-text">' +
             '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
-            '<span class="storm-brand-sub">HYPERION 2026 | ' + STORM_VERSION + '</span>' +
+            '<span class="storm-brand-sub">STORM MONOLITH | ' + STORM_VERSION + '</span>' +
           '</div>' +
         '</a>' +
       '</div>' +
@@ -1646,7 +1867,7 @@
       if (typeof window.curPrefLang === "string" && window.curPrefLang.toUpperCase() === "EN") return true;
       if (typeof window.preferred_lang === "string" && window.preferred_lang.toUpperCase() === "EN") return true;
       if (parent && parent.window && typeof parent.window.curPrefLang === "string" && parent.window.curPrefLang.toUpperCase() === "EN") return true;
-    } catch (e) {}
+    } catch (e) { stormNoteErr('c14', e); }
     return false;
   }
 
@@ -2376,7 +2597,7 @@
           applyMonitorData(pData);
           return;
         }
-      } catch (e) {}
+      } catch (e) { stormNoteErr('c15', e); }
       var xhr = new XMLHttpRequest();
       xhr.open("GET", "/storm_api.asp?_t=" + Date.now(), true);
       xhr.timeout = 5000;
@@ -2384,7 +2605,7 @@
         if (xhr.readyState !== 4 || xhr.status !== 200) return;
         try {
           applyMonitorData(JSON.parse(xhr.responseText));
-        } catch (e) {}
+        } catch (e) { stormNoteErr('c16', e); }
       };
       xhr.send();
     }
@@ -2419,7 +2640,7 @@
           frames[i].contentWindow.postMessage({ type: "STORM_TELEM", payload: data }, window.location.origin);
         }
       }
-    } catch (e) {}
+    } catch (e) { stormNoteErr('c17', e); }
   }
 
   function pollTopTelemetry(force) {
@@ -2427,7 +2648,7 @@
     if (!document.getElementById("sp-cpu") && typeof window.__STORM_ON_TELEMETRY !== "function" && !document.getElementById("NM_table")) return;
     if (topPollXhr) {
       if (!force) return;
-      try { topPollXhr.abort(); } catch (e) {}
+      try { topPollXhr.abort(); } catch (e) { stormNoteErr('c18', e); }
       topPollXhr = null;
     }
     var xhr = new XMLHttpRequest();
@@ -2483,7 +2704,7 @@
         if (typeof window.__STORM_ON_TELEMETRY === "function") {
           window.__STORM_ON_TELEMETRY(data);
         }
-      } catch (e) {}
+      } catch (e) { stormNoteErr('c19', e); }
     };
     xhr.send();
   }
@@ -2625,7 +2846,7 @@
       sb.setAttribute("data-storm-obs", "1");
       syncStrengthPill();
       if (typeof MutationObserver !== "undefined") {
-        if (scorebarObs) { try { scorebarObs.disconnect(); } catch (e) {} }
+        if (scorebarObs) { try { scorebarObs.disconnect(); } catch (e) { stormNoteErr('c20', e); } }
         scorebarObs = new MutationObserver(syncStrengthPill);
         scorebarObs.observe(sb, { childList: true, characterData: true, subtree: true });
       }
@@ -2705,7 +2926,7 @@
           dpEl.value = dpVal.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$2.$1.$3");
         }
       }
-    } catch (e) {}
+    } catch (e) { stormNoteErr('c21', e); }
     upgradeSwitches();
     localizeDynamicSysinfo();
   }
@@ -2768,6 +2989,9 @@
       }
     }
 
+    StormContextMenu.bind();
+    var allRanges = document.querySelectorAll('input[type="range"]');
+    for (var ri = 0; ri < allRanges.length; ri++) bindStylizedRange(allRanges[ri]);
     setTimeout(function () { enhanceSidebarIcons(); enhanceNetworkMap(); }, 180);
     window.addEventListener("load", function () { enhanceSidebarIcons(); enhanceNetworkMap(); enhanceQisUi(); enhancePasswordPage(); enhanceTrafficAnalyzer(); upgradeSwitches(); });
     pollTopTelemetry(true);
@@ -2777,9 +3001,19 @@
     });
   }
 
+  window.StormContextMenu = StormContextMenu;
+  window.StormMonolith = {
+    DESIGN_SYSTEM_NAME: "STORM MONOLITH",
+    DESIGN_SYSTEM_VERSION: "4.0.0",
+    preset: "STORM MONOLITH",
+    bindStylizedRange: bindStylizedRange,
+    updateLevelMeter: updateLevelMeter,
+    ContextMenu: StormContextMenu
+  };
   window.STORM_UI = {
     version: STORM_VERSION,
-    designSystem: "STORM HYPERION 2026",
+    designSystem: "STORM MONOLITH",
+    designSystemVersion: "4.0.0",
     themes: THEMES,
     structures: STRUCTURES,
     iconPacks: ICON_PACKS,

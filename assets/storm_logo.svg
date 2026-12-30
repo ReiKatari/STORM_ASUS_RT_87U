@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 44" width="360" height="44" role="img" aria-label="STORM ASUS RT-87U">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 44" width="256" height="44" role="img" aria-label="STORM ASUS RT-87U">
   <g transform="translate(2,4)">
     <rect x="0" y="0" width="36" height="36" rx="8" fill="#09121E" stroke="var(--ico-cyan, #00E5FF)" stroke-width="2"/>
-    <path d="M8 35 H28 A7 7 0 0 0 35 28 V24" fill="none" stroke="var(--ico-pink, #D946EF)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M12 12 A9 9 0 0 1 24 12" fill="none" stroke="var(--ico-violet, #C084FC)" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M21 7 L11 20 H18 L15 29 L26 16 H19 Z" fill="var(--ico-cyan, #00E5FF)" stroke="var(--ico-sky, #38BDF8)" stroke-width="0.6" stroke-linejoin="round"/>
+    <path d="M11 32 H26 A6 6 0 0 0 32 26 V22" fill="none" stroke="var(--ico-pink, #D946EF)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M10 10.5 A10 10 0 0 1 26 10.5" fill="none" stroke="var(--ico-violet, #C084FC)" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M20.5 13.5 L12.5 22.5 H18 L15.5 29.5 L24 20 H18.5 Z" fill="var(--ico-cyan, #00E5FF)" stroke="var(--ico-sky, #38BDF8)" stroke-width="0.6" stroke-linejoin="round"/>
   </g>
-  <text x="48" y="29" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="1.0"><tspan fill="var(--ico-cyan, #0E7490)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="var(--t-fg, currentColor)">ASUS RT-87U</tspan></text>
+  <text x="48" y="29" font-family="'Century Gothic', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="1.0"><tspan fill="var(--t-fg, #0F172A)">STORM</tspan><tspan dx="8" font-size="18" font-weight="700" letter-spacing="0.8" fill="var(--t-fg, #0F172A)">ASUS RT-87U</tspan></text>
 </svg>
