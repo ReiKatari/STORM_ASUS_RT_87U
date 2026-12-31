@@ -1,13 +1,13 @@
 {
-  "version": "1.0.37",
-  "design_system": "STORM MONOLITH",
-  "design_system_version": "4.0.0",
-  "storm_git_commit": "60d45e0",
+  "version": "1.0.38",
+  "design_system": "STORM PRISM",
+  "design_system_version": "5.0.0",
+  "storm_git_commit": "84ab8bb5e3383d92b945441cca9383b47eceb62f",
   "upstream_merlin_commit": "26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7",
   "source_date_epoch": 1593366319,
-  "trx_filename": "STORM_ASUS_RT-87U_1.0.37.trx",
-  "trx_size_bytes": 39497728,
-  "trx_sha256": "9d2f8693d070bcca76aa78e355b217617bd6d63f83bf7dd8bb228bd89c93328c",
+  "trx_filename": "STORM_ASUS_RT-87U_1.0.38.trx",
+  "trx_size_bytes": 39510016,
+  "trx_sha256": "7a961b7affa94295228247d0ee843c101027be6ad195832b06a74d96c00704ab",
   "stock_blob_manifest_sha256": "da7e91e62f12e0be7331a6d6315e6c9c12dfb312253ec98e9b9d450c0bccf754",
-  "verify_report_sha256": "7df577663a12a37a549f36256ecf1ef79bd58899459151dbe16ea17324413c8f"
+  "verify_report_sha256": "93f3a2e4242c03fe30386d5527f20178002d85354424197036babb86c3d8b4c6"
 }
