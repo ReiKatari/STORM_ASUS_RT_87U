@@ -1,13 +1,13 @@
 {
-  "version": "1.0.36",
-  "design_system": "STORM HYPERION 2026",
-  "design_system_version": "3.0.0",
-  "storm_git_commit": "698cdce",
+  "version": "1.0.37",
+  "design_system": "STORM MONOLITH",
+  "design_system_version": "4.0.0",
+  "storm_git_commit": "60d45e0",
   "upstream_merlin_commit": "26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7",
   "source_date_epoch": 1593366319,
-  "trx_filename": "STORM_ASUS_RT-87U_1.0.36.trx",
-  "trx_size_bytes": 39489536,
-  "trx_sha256": "e02e6a64b779b006da31b0c08e0e258f38b821c51721735ae57766ba1f0b2c48",
+  "trx_filename": "STORM_ASUS_RT-87U_1.0.37.trx",
+  "trx_size_bytes": 39497728,
+  "trx_sha256": "9d2f8693d070bcca76aa78e355b217617bd6d63f83bf7dd8bb228bd89c93328c",
   "stock_blob_manifest_sha256": "da7e91e62f12e0be7331a6d6315e6c9c12dfb312253ec98e9b9d450c0bccf754",
-  "verify_report_sha256": "53a69918567fb8241092f3df32b42f4e7e4dafc1471d91daa257bfcbdea1e416"
+  "verify_report_sha256": "7df577663a12a37a549f36256ecf1ef79bd58899459151dbe16ea17324413c8f"
 }
