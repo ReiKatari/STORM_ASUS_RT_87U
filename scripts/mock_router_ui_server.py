@@ -76,7 +76,7 @@ NVRAM_DEFAULTS = {
 }
 
 MOCK_API_DATA = {
-    "version": "1.0.38",
+    "version": "1.0.39",
     "qtn_temp": 63,
     "telemetry": {
         "cpu_temp": 68, "wifi24_temp": 56, "wifi5_temp": 63,
@@ -171,7 +171,7 @@ function logout() {}
     var s = document.createElement("script");
     s.id = "storm-ui-script";
     s.type = "text/javascript";
-    s.src = "/storm/storm-ui.js?v=1.0.38";
+    s.src = "/storm/storm-ui.js?v=1.0.39";
     (document.head || document.documentElement).appendChild(s);
   }
 })();

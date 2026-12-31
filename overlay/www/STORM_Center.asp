@@ -1237,7 +1237,7 @@ function buildStormProfileObject() {
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
       design_system: "STORM PRISM"
     },
-    firmware: "1.0.38",
+    firmware: "1.0.39",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -2709,17 +2709,17 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.38 | STORM PRISM | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.39 | STORM PRISM | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
 
             <div class="storm-tabs-bar" role="tablist" aria-label="Разделы центра управления STORM">
-              <button type="button" role="tab" id="tab_overview" aria-controls="pane_overview" aria-selected="true" class="storm-tab-btn active" data-tab="overview" onclick="switchStormTab('overview')">Обзор и Разгон</button>
-              <button type="button" role="tab" id="tab_vpn_adblock" aria-controls="pane_vpn_adblock" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="vpn_adblock" onclick="switchStormTab('vpn_adblock')">VPN и AdBlock</button>
-              <button type="button" role="tab" id="tab_game_speed" aria-controls="pane_game_speed" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="game_speed" onclick="switchStormTab('game_speed')">Игры и Скорость</button>
-              <button type="button" role="tab" id="tab_iot_led" aria-controls="pane_iot_led" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="iot_led" onclick="switchStormTab('iot_led')">Сеть, IoT и LED</button>
-              <button type="button" role="tab" id="tab_diagnostics" aria-controls="pane_diagnostics" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="diagnostics" onclick="switchStormTab('diagnostics')">Диагностика и Система</button>
+              <button type="button" role="tab" id="tab_overview" aria-controls="pane_overview" aria-selected="true" class="storm-tab-btn active" data-tab="overview" onclick="switchStormTab('overview')"><span class="storm-tab-ico" data-storm-ico-slot="cpu" data-storm-ico-sz="16"></span><span>Обзор и Разгон</span></button>
+              <button type="button" role="tab" id="tab_vpn_adblock" aria-controls="pane_vpn_adblock" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="vpn_adblock" onclick="switchStormTab('vpn_adblock')"><span class="storm-tab-ico" data-storm-ico-slot="shield" data-storm-ico-sz="16"></span><span>VPN и AdBlock</span></button>
+              <button type="button" role="tab" id="tab_game_speed" aria-controls="pane_game_speed" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="game_speed" onclick="switchStormTab('game_speed')"><span class="storm-tab-ico" data-storm-ico-slot="speed" data-storm-ico-sz="16"></span><span>Игры и Скорость</span></button>
+              <button type="button" role="tab" id="tab_iot_led" aria-controls="pane_iot_led" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="iot_led" onclick="switchStormTab('iot_led')"><span class="storm-tab-ico" data-storm-ico-slot="wifi" data-storm-ico-sz="16"></span><span>Сеть, IoT и LED</span></button>
+              <button type="button" role="tab" id="tab_diagnostics" aria-controls="pane_diagnostics" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="diagnostics" onclick="switchStormTab('diagnostics')"><span class="storm-tab-ico" data-storm-ico-slot="terminal" data-storm-ico-sz="16"></span><span>Диагностика и Система</span></button>
             </div>
 
             <div id="rollback_alert" class="storm-rollback-alert" style="display:none;" role="alert"></div>

@@ -588,8 +588,14 @@ def verify_trx(trx_path, manifest_path=None):
           and "Кабinet" not in ui_js
           and b"diag_bundle" in httpd_bin
           and b"storm_rma_bundle.tar.gz" in httpd_bin
-          and b"storm_schema_ver" in libshared_bin,
-          "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle & EN UI guard")
+          and b"storm_schema_ver" in libshared_bin
+          and "StormModalStack" in ui_js
+          and "StormLivePreview" in ui_js
+          and "MENU_PRISM_KEYS" in ui_js
+          and "storm-tab-ico" in sc_asp
+          and "local _KP_ROOT" in lib_sh
+          and 'rx="4"' in logo_svg.decode("utf-8", errors="replace"),
+          "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle, DEF-047 LivePreview/ModalStack, volumetric nav/tab icons, _kill_child_tree local & PBR SVG mark")
 
     # Record top-20 largest files for flash budget visibility
     top_files = sorted(((p, info.get("size", 0)) for p, info in sq.files.items()), key=lambda x: x[1], reverse=True)[:20]

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.38)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.39)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='
@@ -155,6 +155,7 @@ nvram_safe_commit() {
 }
 
 _kill_child_tree() {
+    local _KP_ROOT _KP_STAT _KP_LINE _KP_P _KP_TAIL _KP_PP
     _KP_ROOT="$1"
     [ -n "$_KP_ROOT" ] || return 0
     for _KP_STAT in /proc/[0-9]*/stat; do

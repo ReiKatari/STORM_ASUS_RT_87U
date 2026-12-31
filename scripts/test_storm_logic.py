@@ -114,8 +114,11 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             svg_raw = fh.read()
         self.assertNotIn(b"\r", svg_raw, "CR byte in storm_logo.svg")
         svg_txt = svg_raw.decode("utf-8")
-        self.assertIn("#00E5FF", svg_txt)
-        self.assertIn("#D946EF", svg_txt)
+        self.assertIn("var(--ico-cyan", svg_txt)
+        self.assertIn("var(--ico-violet", svg_txt)
+        self.assertIn("var(--ico-pink", svg_txt)
+        self.assertIn('rx="4"', svg_txt)
+        self.assertNotIn("<linearGradient", svg_txt)
         self.assertNotIn("#F59E0B", svg_txt)
         import struct as _st
         with open(os.path.join(PROJECT_ROOT, "assets", "icon.png"), "rb") as _pf:
@@ -2118,7 +2121,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn('font-family: "Century Gothic", "CenturyGothic", "Inter", sans-serif !important;', css)
         self.assertNotIn("<linearGradient", css)
         self.assertNotIn("<linearGradient", svg)
-        self.assertIn('rx="8"', svg)
+        self.assertIn('rx="4"', svg)
 
         # Law 77 full hotkeys + F11 + DEF-022 roundtrip + Deduplication + zero middots
         for tok in (
@@ -2365,6 +2368,62 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn('html[data-storm-iconpack="neon_prism"]', css)
         self.assertIn("13種類のテーマ", rm)
         self.assertIn("STORM PRISM", rm)
+
+    def test_v39_pbr_icon_prism_inapp_icons_and_def047(self):
+        import numpy as np
+        from PIL import Image
+        sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
+        lib = read_utf8(os.path.join(sbin, "storm-lib.sh"))
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        with open(os.path.join(PROJECT_ROOT, "assets/storm_logo.svg"), "rb") as _sf:
+            svg_raw = _sf.read()
+        svg = svg_raw.decode("utf-8")
+
+        # P0-401 & P2-401: pbr_miniature_3d (Var. 3) brand assets K59 hygiene & exact 2D centering
+        for fn in ("icon.png", "storm_rt87u_icon_512.png", "storm_rt87u_icon_180.png",
+                   "storm_rt87u_icon_128.png", "storm_rt87u_icon_64.png", "favicon.png", "favicon_32.png"):
+            im = Image.open(os.path.join(PROJECT_ROOT, "assets", fn)).convert("RGBA")
+            arr = np.asarray(im)
+            h, w, _ = arr.shape
+            a0 = arr[:, :, 3] == 0
+            bad_rgb = int(np.sum(((arr[:, :, 0] > 20) | (arr[:, :, 1] > 20) | (arr[:, :, 2] > 20)) & a0))
+            self.assertEqual(bad_rgb, 0, f"K59 alpha RGB leak in {fn}: {bad_rgb}")
+            ys, xs = np.where(arr[:, :, 3] > 0)
+            L, R = int(xs.min()), w - 1 - int(xs.max())
+            T, B = int(ys.min()), h - 1 - int(ys.max())
+            self.assertLessEqual(abs(L - R), 1, f"{fn} off-center X: L={L} R={R}")
+            self.assertLessEqual(abs(T - B), 1, f"{fn} off-center Y: T={T} B={B}")
+        self.assertNotIn(b"\r", svg_raw)
+        self.assertNotIn("<linearGradient", svg)
+        self.assertIn('rx="4"', svg)
+
+        # P0-402: Volumetric animated StormPrismIcons across >=38 icons, all sidebar nav items & 5 tabs
+        for k in ("wifi", "router", "speed", "usb", "globe", "sliders"):
+            self.assertIn(f'key: "{k}"', ui_js, f"Missing router glyph in PRISM_ICON_CATALOG: {k}")
+            self.assertIn(f'case "{k}":', ui_js, f"Missing SVG glyph renderer for: {k}")
+        self.assertIn("MENU_PRISM_KEYS", ui_js)
+        self.assertIn("hydratePrismIconSlots", ui_js)
+        self.assertEqual(asp.count('class="storm-tab-ico"'), 5)
+
+        # P1-401 & P1-402: DEF-047 (epoch=48) StormModalStack LIFO Escape & StormLivePreview
+        for sym in (
+            "var StormModalStack", "window.StormModalStack = StormModalStack",
+            "ModalStack: StormModalStack", "StormModalStack.popTop()",
+            "var StormLivePreview", "window.StormLivePreview = StormLivePreview",
+            "LivePreview: StormLivePreview", "storm-drawer-live-preview",
+            "renderFocusedPreview", "bindPreviewTrigger",
+        ):
+            self.assertIn(sym, ui_js, f"Missing DEF-047 symbol: {sym}")
+        # Ensure bindPreviewTrigger was NOT duplicated into other functions
+        self.assertEqual(ui_js.count("function bindPreviewTrigger"), 1)
+        self.assertIn("storm-drawer-live-preview", ui_js)
+        self.assertIn(".storm-live-preview-stage", css)
+
+        # P1-403 & P2-401: BusyBox ash recursion frame safety + #btnToggleSidebar radius 6px
+        self.assertIn("local _KP_ROOT _KP_STAT _KP_LINE _KP_P _KP_TAIL _KP_PP", lib)
+        self.assertRegex(css, r"#btnToggleSidebar\s*\{[^}]*border-radius:\s*6px;")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

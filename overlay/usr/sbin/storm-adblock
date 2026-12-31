@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.38)
+# STORM ASUS RT-87U - Network-Wide AdBlock + DNS-over-TLS Preset Manager (1.0.39)
 # Safe for 256 MB RAM (capped domain budgets + checksum-guarded gzipped JFFS cache).
 
 LOG_TAG="STORM-ADBLOCK"
