@@ -1237,7 +1237,7 @@ function buildStormProfileObject() {
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
       design_system: "STORM PRISM"
     },
-    firmware: "1.0.39",
+    firmware: "1.0.40",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -2709,17 +2709,17 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.39 | STORM PRISM | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.40 | STORM PRISM | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
 
             <div class="storm-tabs-bar" role="tablist" aria-label="Разделы центра управления STORM">
-              <button type="button" role="tab" id="tab_overview" aria-controls="pane_overview" aria-selected="true" class="storm-tab-btn active" data-tab="overview" onclick="switchStormTab('overview')"><span class="storm-tab-ico" data-storm-ico-slot="cpu" data-storm-ico-sz="16"></span><span>Обзор и Разгон</span></button>
-              <button type="button" role="tab" id="tab_vpn_adblock" aria-controls="pane_vpn_adblock" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="vpn_adblock" onclick="switchStormTab('vpn_adblock')"><span class="storm-tab-ico" data-storm-ico-slot="shield" data-storm-ico-sz="16"></span><span>VPN и AdBlock</span></button>
-              <button type="button" role="tab" id="tab_game_speed" aria-controls="pane_game_speed" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="game_speed" onclick="switchStormTab('game_speed')"><span class="storm-tab-ico" data-storm-ico-slot="speed" data-storm-ico-sz="16"></span><span>Игры и Скорость</span></button>
-              <button type="button" role="tab" id="tab_iot_led" aria-controls="pane_iot_led" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="iot_led" onclick="switchStormTab('iot_led')"><span class="storm-tab-ico" data-storm-ico-slot="wifi" data-storm-ico-sz="16"></span><span>Сеть, IoT и LED</span></button>
-              <button type="button" role="tab" id="tab_diagnostics" aria-controls="pane_diagnostics" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="diagnostics" onclick="switchStormTab('diagnostics')"><span class="storm-tab-ico" data-storm-ico-slot="terminal" data-storm-ico-sz="16"></span><span>Диагностика и Система</span></button>
+              <button type="button" role="tab" id="tab_overview" aria-controls="pane_overview" aria-selected="true" class="storm-tab-btn active" data-tab="overview" onclick="switchStormTab('overview')"><span class="storm-tab-ico" data-storm-ico-slot="cpu" data-storm-ico-sz="18"></span><span>Обзор и Разгон</span></button>
+              <button type="button" role="tab" id="tab_vpn_adblock" aria-controls="pane_vpn_adblock" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="vpn_adblock" onclick="switchStormTab('vpn_adblock')"><span class="storm-tab-ico" data-storm-ico-slot="shield" data-storm-ico-sz="18"></span><span>VPN и AdBlock</span></button>
+              <button type="button" role="tab" id="tab_game_speed" aria-controls="pane_game_speed" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="game_speed" onclick="switchStormTab('game_speed')"><span class="storm-tab-ico" data-storm-ico-slot="speed" data-storm-ico-sz="18"></span><span>Игры и Скорость</span></button>
+              <button type="button" role="tab" id="tab_iot_led" aria-controls="pane_iot_led" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="iot_led" onclick="switchStormTab('iot_led')"><span class="storm-tab-ico" data-storm-ico-slot="wifi" data-storm-ico-sz="18"></span><span>Сеть, IoT и LED</span></button>
+              <button type="button" role="tab" id="tab_diagnostics" aria-controls="pane_diagnostics" aria-selected="false" tabindex="-1" class="storm-tab-btn" data-tab="diagnostics" onclick="switchStormTab('diagnostics')"><span class="storm-tab-ico" data-storm-ico-slot="terminal" data-storm-ico-sz="18"></span><span>Диагностика и Система</span></button>
             </div>
 
             <div id="rollback_alert" class="storm-rollback-alert" style="display:none;" role="alert"></div>
@@ -3351,27 +3351,27 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                   </div>
                   <div id="storm_quick_grid" class="hv-icon-grid" role="navigation" aria-label="Быстрые переходы по разделам маршрутизатора">
                     <a class="hv-facet-field hv-icon-tile" href="/index.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="var(--ico-sky, #38bdf8)"/><path d="M3.5 9h17M3.5 15h17" stroke="var(--ico-cyan, #22d3ee)"/><ellipse cx="12" cy="12" rx="4" ry="9" stroke="var(--ico-indigo, #818cf8)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="globe" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Карта сети маршрутизатора</span></span>
                     </a>
                     <a class="hv-facet-field hv-icon-tile" href="/TrafficAnalyzer_Statistic.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16" stroke="var(--ico-violet, #c084fc)"/><rect x="5" y="11" width="3" height="8" rx="1" fill="var(--ico-cyan, #22d3ee)" stroke="var(--ico-cyan, #22d3ee)"/><rect x="10.5" y="7" width="3" height="12" rx="1" fill="var(--ico-violet, #c084fc)" stroke="var(--ico-violet, #c084fc)"/><rect x="16" y="4" width="3" height="15" rx="1" fill="var(--ico-pink, #f472b6)" stroke="var(--ico-pink, #f472b6)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="chart" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Анализатор сетевого трафика</span></span>
                     </a>
                     <a class="hv-facet-field hv-icon-tile" href="/Advanced_Wireless_Content.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0" stroke="var(--ico-emerald, #34d399)"/><path d="M6.5 13a8.5 8.5 0 0 1 11 0" stroke="var(--ico-cyan, #22d3ee)"/><path d="M10 16.5a4 4 0 0 1 4 0" stroke="var(--ico-sky, #38bdf8)"/><circle cx="12" cy="19.5" r="1.4" fill="var(--ico-amber, #fbbf24)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="wifi" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Настройки Wi-Fi 2.4 и 5 ГГц</span></span>
                     </a>
                     <a class="hv-facet-field hv-icon-tile" href="/Main_LogStatus_Content.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="var(--ico-amber, #fbbf24)"/><line x1="8" y1="8" x2="16" y2="8" stroke="var(--ico-orange, #fb923c)"/><line x1="8" y1="12" x2="16" y2="12" stroke="var(--ico-cyan, #22d3ee)"/><line x1="8" y1="16" x2="13" y2="16" stroke="var(--ico-emerald, #34d399)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="terminal" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Журнал событий системы</span></span>
                     </a>
                     <a class="hv-facet-field hv-icon-tile" href="/Advanced_WANPort_Content.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7" stroke="var(--ico-teal, #2dd4bf)"/><polyline points="11 7 17 7 17 13" stroke="var(--ico-emerald, #34d399)"/><path d="M17 17H7V7" stroke="var(--ico-sky, #38bdf8)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="vpn" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Параметры Dual WAN</span></span>
                     </a>
                     <a class="hv-facet-field hv-icon-tile" href="/Advanced_OpenVPNClient_Content.asp" style="text-decoration:none;">
-                      <span class="hv-icon-well"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="var(--ico-teal, #2dd4bf)" fill-opacity="0.18" stroke="var(--ico-teal, #2dd4bf)"/><rect x="9.5" y="11" width="5" height="4.5" rx="1" stroke="var(--ico-amber, #fbbf24)"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11" stroke="var(--ico-cyan, #22d3ee)"/></svg></span>
+                      <span class="hv-icon-well" data-storm-ico-slot="shield" data-storm-ico-sz="24"></span>
                       <span class="hv-icon-label-slot"><span class="hv-icon-label">Клиенты OpenVPN</span></span>
                     </a>
                   </div>

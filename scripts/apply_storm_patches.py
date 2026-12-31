@@ -1,11 +1,11 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.39 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.40 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.39"
+STORM_VER = "1.0.40"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (

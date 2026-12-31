@@ -2425,5 +2425,36 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("local _KP_ROOT _KP_STAT _KP_LINE _KP_P _KP_TAIL _KP_PP", lib)
         self.assertRegex(css, r"#btnToggleSidebar\s*\{[^}]*border-radius:\s*6px;")
 
+    def test_v40_crisp_prism_icons_zero_clipping_all_38_glyphs(self):
+        import re as _re
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+
+        # All 38/38 catalog entries must have explicit glyph() case renderers (zero hexagon fallbacks)
+        m_cat = _re.search(r"var PRISM_ICON_CATALOG = \[(.*?)\];", ui_js, _re.S)
+        self.assertIsNotNone(m_cat)
+        cat_keys = _re.findall(r'key:\s*"([^"]+)"', m_cat.group(1))
+        self.assertEqual(len(cat_keys), 38)
+        m_gl = _re.search(r"function glyph\(key, c1, c2, c3\) \{(.*?)function render\(", ui_js, _re.S)
+        self.assertIsNotNone(m_gl)
+        gl_cases = set(_re.findall(r'case\s+"([^"]+)":', m_gl.group(1)))
+        missing = [k for k in cat_keys if k not in gl_cases]
+        self.assertEqual(missing, [], f"Missing glyph() cases: {missing}")
+
+        # Strict <clipPath> containment + zero literal <linearGradient + sync arrowheads
+        self.assertIn("clipPath id=", ui_js)
+        self.assertIn("14.2 7.9h2.8V5.1", ui_js)
+        self.assertIn("9.8 16.1H7v2.8", ui_js)
+        for txt in (css, ui_js, asp):
+            self.assertNotIn("<linearGradient", txt)
+
+        # Zero double-box on .storm-nav-ico, zero clipped border-radius on .storm-brand-icon, 6 quick tiles live
+        self.assertRegex(css, r"\.storm-brand-icon\s*\{\s*border-radius:\s*0\s*!important;")
+        self.assertIn("background: transparent !important;", css)
+        self.assertEqual(asp.count('class="hv-icon-well" data-storm-ico-slot='), 6)
+        self.assertEqual(asp.count('data-storm-ico-sz="18"'), 5)
+        self.assertIn('data-storm-ico-sz="22"', ui_js)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

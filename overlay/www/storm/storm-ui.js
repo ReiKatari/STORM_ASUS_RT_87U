@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.39";
+  var STORM_VERSION = "1.0.40";
   function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
@@ -1130,7 +1130,7 @@
       var fg = (th.scheme === "light") ? "#0f172a" : "#f8fafc";
       var subFg = (th.scheme === "light") ? "#334155" : "#cbd5e1";
       var icoSvg = (typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render)
-        ? StormPrismIcons.render("router", 24, pk)
+        ? StormPrismIcons.render("router", 26, pk)
         : "";
       var badgeLabel = note ? String(note) : (isEnglishUi() ? "Active state" : "Активный профиль");
       return '<div class="storm-live-preview-stage" data-preview-theme="' + escHtml(th.id) + '" data-preview-accent="' + escHtml(ac.id) + '" data-preview-pack="' + escHtml(pk) + '" style="background:' + th.bg + ';color:' + fg + ';border-color:' + ac.hex + ';font-family:\'' + escHtml(st.font) + '\', \'Century Gothic\', sans-serif;">' +
@@ -1252,7 +1252,7 @@
       '</label>' +
       '<div class="storm-drawer-sec">' + (en ? '8 Volumetric Icon Packs' : '8 объёмных наборов иконок') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     ICON_PACKS.forEach(function (ip) {
-      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false" style="display:flex;align-items:center;gap:6px;justify-content:flex-start;">' + StormPrismIcons.render("sparkles", 16, ip.id) + '<span>' + escHtml(en ? ip.labelEn : ip.label) + '</span></button>';
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false" style="display:flex;align-items:center;gap:6px;justify-content:flex-start;">' + StormPrismIcons.render("sparkles", 18, ip.id) + '<span>' + escHtml(en ? ip.labelEn : ip.label) + '</span></button>';
     });
     html += '</div><div class="storm-drawer-sec">' + (en ? '4 Layout Views' : '4 вида интерфейса') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     LAYOUT_VIEWS.forEach(function (vw) {
@@ -1962,11 +1962,11 @@
       '</div>' +
       '<div class="storm-pills">' +
         stockTelemetryHtml +
-        '<button type="button" class="storm-pill" id="sp-cmd-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Quick Command Palette (Ctrl+K)' : 'Быстрый поиск команд (Ctrl+K)') + '"><span data-storm-ico-slot="search" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("search", 15, curPackTop) + '</span><span>' + (en ? 'Search' : 'Поиск') + '</span></button>' +
-        '<button type="button" class="storm-pill" id="sp-hk-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Keyboard Shortcuts (F1)' : 'Горячие клавиши (F1)') + '"><span data-storm-ico-slot="terminal" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("terminal", 15, curPackTop) + '</span><span>' + (en ? 'Hotkeys' : 'Клавиши') + '</span></button>' +
-        '<button type="button" class="storm-pill" id="sp-theme-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Appearance & 13 Themes (Ctrl+,)' : 'Оформление и 13 тем (Ctrl+,)') + '"><span data-storm-ico-slot="palette" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("palette", 15, curPackTop) + '</span><span>' + (en ? 'Appearance' : 'Оформление') + '</span></button>' +
-        '<button type="button" class="storm-pill" id="sp-reboot-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Reboot router' : 'Перезагрузить роутер') + '"><span data-storm-ico-slot="sync" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("sync", 15, curPackTop) + '</span><span>' + (en ? 'Reboot' : 'Перезагрузка') + '</span></button>' +
-        '<button type="button" class="storm-pill" id="sp-logout-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Sign out' : 'Выйти из панели управления') + '"><span data-storm-ico-slot="lock" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("lock", 15, curPackTop) + '</span><span>' + (en ? 'Logout' : 'Выход') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-cmd-btn" style="display:inline-flex;align-items:center;gap:6px;" title="' + (en ? 'Quick Command Palette (Ctrl+K)' : 'Быстрый поиск команд (Ctrl+K)') + '"><span data-storm-ico-slot="search" data-storm-ico-sz="18" style="display:inline-flex;">' + StormPrismIcons.render("search", 18, curPackTop) + '</span><span>' + (en ? 'Search' : 'Поиск') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-hk-btn" style="display:inline-flex;align-items:center;gap:6px;" title="' + (en ? 'Keyboard Shortcuts (F1)' : 'Горячие клавиши (F1)') + '"><span data-storm-ico-slot="terminal" data-storm-ico-sz="18" style="display:inline-flex;">' + StormPrismIcons.render("terminal", 18, curPackTop) + '</span><span>' + (en ? 'Hotkeys' : 'Клавиши') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-theme-btn" style="display:inline-flex;align-items:center;gap:6px;" title="' + (en ? 'Appearance & 13 Themes (Ctrl+,)' : 'Оформление и 13 тем (Ctrl+,)') + '"><span data-storm-ico-slot="palette" data-storm-ico-sz="18" style="display:inline-flex;">' + StormPrismIcons.render("palette", 18, curPackTop) + '</span><span>' + (en ? 'Appearance' : 'Оформление') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-reboot-btn" style="display:inline-flex;align-items:center;gap:6px;" title="' + (en ? 'Reboot router' : 'Перезагрузить роутер') + '"><span data-storm-ico-slot="sync" data-storm-ico-sz="18" style="display:inline-flex;">' + StormPrismIcons.render("sync", 18, curPackTop) + '</span><span>' + (en ? 'Reboot' : 'Перезагрузка') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-logout-btn" style="display:inline-flex;align-items:center;gap:6px;" title="' + (en ? 'Sign out' : 'Выйти из панели управления') + '"><span data-storm-ico-slot="lock" data-storm-ico-sz="18" style="display:inline-flex;">' + StormPrismIcons.render("lock", 18, curPackTop) + '</span><span>' + (en ? 'Logout' : 'Выход') + '</span></button>' +
       '</div>';
 
     document.body.insertBefore(bar, document.body.firstChild);
@@ -2482,9 +2482,9 @@
     var pk = MENU_PRISM_KEYS[key] || "router";
     var curPack = getActivePrismPack();
     var svg = (typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render)
-      ? StormPrismIcons.render(pk, 18, curPack)
+      ? StormPrismIcons.render(pk, 22, curPack)
       : "";
-    return '<span class="storm-nav-ico" data-storm-ico-slot="' + pk + '" data-storm-ico-sz="18">' + svg + '</span>';
+    return '<span class="storm-nav-ico" data-storm-ico-slot="' + pk + '" data-storm-ico-sz="22">' + svg + '</span>';
   }
 
   /* ==========================================================================
@@ -2513,7 +2513,7 @@
       '</div>',
     router:
       '<div class="storm-nm-medallion storm-nm-router">' +
-        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:54px;height:54px;border-radius:12px;display:block;box-shadow:0 6px 20px rgba(139,92,246,0.45);">' +
+        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:54px;height:54px;border-radius:0;display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(139,92,246,0.45));">' +
       '</div>',
     clients:
       '<div class="storm-nm-medallion storm-nm-clients">' +
@@ -3049,7 +3049,7 @@
       brand.className = "storm-qis-brand";
       brand.innerHTML = hasTopbar
         ? '<span class="storm-qis-pill">Мастер быстрой настройки</span>'
-        : ('<img src="/storm/icon_64.png" alt="STORM" style="width:28px;height:28px;border-radius:8px;box-shadow:0 4px 12px rgba(var(--storm-accent-rgb),0.40);">' +
+        : ('<img src="/storm/icon_64.png" alt="STORM" style="width:28px;height:28px;border-radius:0;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(var(--storm-accent-rgb),0.40));">' +
            '<span>STORM ASUS RT-87U</span>' +
            '<span class="storm-qis-pill">Мастер настройки</span>');
       tb.insertBefore(brand, tb.firstChild);
@@ -3285,99 +3285,148 @@
   };
 
   var StormPrismIcons = (function () {
+    var _icoUid = 0;
+    function nextIcoUid() {
+      _icoUid += 1;
+      return "sp" + _icoUid;
+    }
     function normPack(pid) {
       var k = String(pid || "prism_crystal_3d");
       return PRISM_PACK_IDS.indexOf(k) >= 0 ? k : "prism_crystal_3d";
     }
-    function shell(pk, c1, c2, c3, inner) {
+    function shell(pk, uid, c1, c2, c3, inner) {
+      var cpId = uid + "c";
       if (pk === "isometric_diorama_3d") {
-        return '<polygon points="12,17 22,20 12,23 2,20" fill="#020617" fill-opacity="0.5"/>' +
-               '<polygon points="12,11 22,15.5 12,20 2,15.5" fill="' + c2 + '" stroke="' + c1 + '" stroke-width="0.6"/>' +
-               '<polygon points="2,15.5 12,20 12,22.5 2,18" fill="' + c1 + '"/>' +
-               '<polygon points="22,15.5 12,20 12,22.5 22,18" fill="#0f172a"/>' +
-               '<g transform="translate(12,9.2) scale(0.76) translate(-12,-12)">' + inner + '</g>';
+        return '<polygon points="12,17.2 21.8,20 12,22.8 2.2,20" fill="#020617" fill-opacity="0.48"/>' +
+               '<polygon points="12,11.6 21.8,15.8 12,20 2.2,15.8" fill="#1e293b" stroke="' + c1 + '" stroke-opacity="0.65" stroke-width="0.6"/>' +
+               '<polygon points="2.2,15.8 12,20 12,22.2 2.2,18" fill="' + c2 + '"/>' +
+               '<polygon points="21.8,15.8 12,20 12,22.2 21.8,18" fill="#0f172a"/>' +
+               '<polyline points="2.6,16.1 12,20.2 21.4,16.1" fill="none" stroke="' + c1 + '" stroke-opacity="0.7" stroke-width="0.6"/>' +
+               '<g transform="translate(12,9.8) scale(0.70) translate(-12,-12)">' + inner + '</g>';
       }
       if (pk === "candy_lacquer_studio") {
-        return '<rect x="1.5" y="3.5" width="21" height="19" rx="5" fill="' + c2 + '"/>' +
-               '<rect x="1.5" y="1.2" width="21" height="19.4" rx="5" fill="' + c1 + '"/>' +
-               '<rect x="1.5" y="1.2" width="21" height="19.4" rx="5" fill="#020617" fill-opacity="0.22"/>' +
-               '<ellipse cx="12" cy="3" rx="10" ry="4" fill="#ffffff" fill-opacity="0.30" class="si-sheen"/>' +
-               '<g transform="translate(12,10.8) scale(0.86) translate(-12,-12)">' + inner + '</g>' +
-               '<rect x="1.9" y="1.6" width="20.2" height="18.6" rx="4.6" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="0.7"/>';
+        return '<defs><clipPath id="' + cpId + '"><rect x="1.5" y="1.5" width="21" height="19.5" rx="5.2"/></clipPath></defs>' +
+               '<rect x="1.5" y="3.2" width="21" height="19" rx="5.2" fill="' + c2 + '"/>' +
+               '<g clip-path="url(#' + cpId + ')">' +
+                 '<rect x="1.5" y="1.5" width="21" height="19.5" fill="' + c1 + '"/>' +
+                 '<rect x="1.5" y="1.5" width="21" height="19.5" fill="#020617" fill-opacity="0.22"/>' +
+                 '<ellipse cx="12" cy="3.4" rx="10" ry="3.8" fill="#ffffff" fill-opacity="0.28" class="si-sheen"/>' +
+                 '<circle cx="12" cy="11.2" r="7" fill="#020617" fill-opacity="0.36"/>' +
+                 '<g transform="translate(12,11.2) scale(0.80) translate(-12,-12)">' + inner + '</g>' +
+               '</g>' +
+               '<rect x="1.5" y="1.5" width="21" height="19.5" rx="5.2" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.75"/>';
       }
       if (pk === "stained_glass_facets") {
-        return '<rect x="1.2" y="1.2" width="21.6" height="21.6" rx="4" fill="#0b101e" stroke="#64748b" stroke-width="0.8"/>' +
-               '<polygon points="2,2 12,2 7,9 2,10" fill="' + c1 + '"/>' +
-               '<polygon points="12,2 22,2 22,9 16,8" fill="' + c2 + '"/>' +
-               '<polygon points="12,2 16,8 12,12 7,9" fill="' + c3 + '" fill-opacity="0.9"/>' +
-               '<polygon points="2,10 7,9 9,17 2,22" fill="' + c2 + '" fill-opacity="0.8"/>' +
-               '<polygon points="16,8 22,9 22,22 12,22" fill="' + c1 + '" fill-opacity="0.8"/>' +
-               '<circle cx="12" cy="12" r="7" fill="#050814" fill-opacity="0.48"/>' +
-               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+        return '<defs><clipPath id="' + cpId + '"><rect x="2.2" y="2.2" width="19.6" height="19.6" rx="3.4"/></clipPath></defs>' +
+               '<rect x="1.3" y="1.3" width="21.4" height="21.4" rx="4.2" fill="#0b101e" stroke="#94a3b8" stroke-opacity="0.65" stroke-width="0.75"/>' +
+               '<g clip-path="url(#' + cpId + ')">' +
+                 '<polygon points="2,2 12,2 7,8.5 2,9.5" fill="' + c1 + '"/>' +
+                 '<polygon points="12,2 22,2 22,9.5 17,8.5" fill="' + c2 + '"/>' +
+                 '<polygon points="12,2 17,8.5 12,11.5 7,8.5" fill="' + c3 + '" fill-opacity="0.82"/>' +
+                 '<polygon points="2,9.5 7,8.5 8.5,16 2,22" fill="' + c2 + '" fill-opacity="0.85"/>' +
+                 '<polygon points="22,9.5 22,22 15.5,16 17,8.5" fill="' + c1 + '" fill-opacity="0.82"/>' +
+                 '<polygon points="8.5,16 12,11.5 15.5,16 12,22" fill="' + c2 + '"/>' +
+                 '<polygon points="2,22 8.5,16 12,22" fill="#1e293b"/>' +
+                 '<polygon points="22,22 15.5,16 12,22" fill="' + c3 + '" fill-opacity="0.65"/>' +
+                 '<path d="M12 2 7 8.5 2 9.5M12 2l5 6.5 5 1M7 8.5l5 3 5-3M7 8.5 8.5 16 2 22M17 8.5 15.5 16 22 22M8.5 16 12 22l3.5-6" fill="none" stroke="#090d16" stroke-width="0.85"/>' +
+                 '<circle cx="12" cy="12" r="7" fill="#050814" fill-opacity="0.52"/>' +
+                 '<g transform="translate(12,12) scale(0.80) translate(-12,-12)">' + inner + '</g>' +
+               '</g>' +
+               '<rect x="2.2" y="2.2" width="19.6" height="19.6" rx="3.4" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="0.55"/>';
       }
       if (pk === "cyber_hologram_tube") {
-        return '<rect x="1.4" y="1.4" width="21.2" height="21.2" rx="3.4" fill="#070d1c" stroke="' + c1 + '" stroke-width="0.9"/>' +
-               '<path d="M3 6V3h3M18 3h3v3M21 18v3h-3M6 21H3v-3" fill="none" stroke="' + c3 + '" stroke-width="1.1"/>' +
-               '<circle cx="12" cy="12" r="7.2" fill="' + c1 + '" fill-opacity="0.24"/>' +
-               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+        return '<rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="#070d1c" stroke="' + c1 + '" stroke-opacity="0.68" stroke-width="0.85"/>' +
+               '<path d="M4 6.5V4h2.5M17.5 4H20v2.5M20 17.5V20h-2.5M6.5 20H4v-2.5" fill="none" stroke="' + c3 + '" stroke-width="1.05" stroke-linecap="round"/>' +
+               '<circle cx="12" cy="12" r="6.8" fill="' + c1 + '" fill-opacity="0.22"/>' +
+               '<g transform="translate(12,12) scale(0.80) translate(-12,-12)">' + inner + '</g>';
       }
       if (pk === "tactile_clay_soft3d") {
-        return '<rect x="1.6" y="2.8" width="20.8" height="20" rx="5.6" fill="#020617" fill-opacity="0.38"/>' +
-               '<rect x="1.3" y="1.3" width="21.4" height="20.6" rx="5.6" fill="' + c2 + '"/>' +
-               '<rect x="2.2" y="2.2" width="19.6" height="18.6" rx="4.8" fill="' + c1 + '" fill-opacity="0.85"/>' +
-               '<circle cx="12" cy="12" r="7.4" fill="#020617" fill-opacity="0.30"/>' +
-               '<g transform="translate(12,11.8) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+        return '<defs><clipPath id="' + cpId + '"><rect x="1.5" y="1.5" width="21" height="20.5" rx="6"/></clipPath></defs>' +
+               '<rect x="1.5" y="2.4" width="21" height="20.1" rx="6" fill="#020617" fill-opacity="0.38"/>' +
+               '<g clip-path="url(#' + cpId + ')">' +
+                 '<rect x="1.5" y="1.5" width="21" height="20.5" fill="' + c2 + '"/>' +
+                 '<rect x="2.3" y="2.1" width="19.4" height="18.3" rx="5" fill="' + c1 + '" fill-opacity="0.82"/>' +
+                 '<ellipse cx="10" cy="4.2" rx="6.5" ry="2.2" fill="#ffffff" fill-opacity="0.24"/>' +
+                 '<circle cx="12" cy="11.7" r="7" fill="#020617" fill-opacity="0.30"/>' +
+                 '<g transform="translate(12,11.7) scale(0.82) translate(-12,-12)">' + inner + '</g>' +
+               '</g>' +
+               '<rect x="1.5" y="1.5" width="21" height="20.5" rx="6" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="0.65"/>';
       }
       if (pk === "horology_microgear") {
-        return '<circle cx="12" cy="12.6" r="10.4" fill="#020617" fill-opacity="0.55"/>' +
-               '<circle cx="12" cy="12" r="10.4" fill="#c08457" stroke="#fde6c4" stroke-width="0.7"/>' +
-               '<circle cx="12" cy="12" r="8.8" fill="' + c2 + '" stroke="#fef08a" stroke-width="0.4"/>' +
-               '<circle cx="12" cy="5.5" r="0.7" fill="#fb7185"/><circle cx="12" cy="18.5" r="0.7" fill="#fb7185"/>' +
-               '<g transform="translate(12,12) scale(0.72) translate(-12,-12)">' + inner + '</g>';
+        var ticks = "";
+        for (var ti = 0; ti < 12; ti++) {
+          var isCard = (ti % 3 === 0);
+          ticks += '<line x1="12" y1="3.4" x2="12" y2="' + (isCard ? '5.1' : '4.4') + '" stroke="' + (isCard ? '#fde68a' : '#94a3b8') + '" stroke-width="' + (isCard ? '0.9' : '0.5') + '" stroke-linecap="round" transform="rotate(' + (ti * 30) + ' 12 12)"/>';
+        }
+        return '<circle cx="12" cy="12" r="10.2" fill="#c08457" stroke="#fde6c4" stroke-width="0.7"/>' +
+               '<circle cx="12" cy="12" r="8.8" fill="#0c1324" stroke="#fef08a" stroke-opacity="0.55" stroke-width="0.45"/>' +
+               ticks +
+               '<circle cx="12" cy="12" r="6.8" fill="' + c2 + '" fill-opacity="0.24"/>' +
+               '<g transform="translate(12,12) scale(0.68) translate(-12,-12)">' + inner + '</g>' +
+               '<path d="M5.4 9.1A7.4 7.4 0 0 1 18.6 9.1Q12 6.6 5.4 9.1Z" fill="#ffffff" fill-opacity="0.14" class="si-sheen"/>';
       }
       if (pk === "obsidian_plasma_core") {
-        return '<polygon points="5.6,1.4 18.4,1.4 22.6,5.6 22.6,18.4 18.4,22.6 5.6,22.6 1.4,18.4 1.4,5.6" fill="#0d111b" stroke="' + c1 + '" stroke-width="0.95"/>' +
-               '<circle cx="12" cy="12" r="7.6" fill="' + c3 + '" fill-opacity="0.28"/>' +
-               '<circle cx="12" cy="12" r="5.4" fill="' + c1 + '" fill-opacity="0.40"/>' +
-               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+        return '<polygon points="6,1.5 18,1.5 22.5,6 22.5,18 18,22.5 6,22.5 1.5,18 1.5,6" fill="#0d111b" stroke="' + c1 + '" stroke-opacity="0.82" stroke-width="0.9"/>' +
+               '<polygon points="7.2,3.4 16.8,3.4 20.6,7.2 20.6,16.8 16.8,20.6 7.2,20.6 3.4,16.8 3.4,7.2" fill="#070a12" stroke="#475569" stroke-width="0.5"/>' +
+               '<path d="M4.2 4.2 7.5 7.5M19.8 4.2 16.5 7.5M4.2 19.8 7.5 16.5M19.8 19.8 16.5 16.5" stroke="' + c1 + '" stroke-opacity="0.55" stroke-width="0.7"/>' +
+               '<circle cx="12" cy="12" r="7.4" fill="' + c3 + '" fill-opacity="0.22"/>' +
+               '<circle cx="12" cy="12" r="5" fill="' + c1 + '" fill-opacity="0.34"/>' +
+               '<g transform="translate(12,12) scale(0.80) translate(-12,-12)">' + inner + '</g>';
       }
-      // prism_crystal_3d (default)
-      return '<rect x="1.2" y="1.2" width="21.6" height="21.6" rx="4.6" fill="#0c1326" stroke="' + c3 + '" stroke-width="0.9"/>' +
-             '<polygon points="1.4,1.4 14.5,1.4 1.4,14.5" fill="' + c1 + '" fill-opacity="0.34"/>' +
-             '<polygon points="22.6,8 22.6,22.6 7,22.6" fill="' + c3 + '" fill-opacity="0.26"/>' +
-             '<polygon points="6,1.4 15.5,1.4 3.5,22.6 1.4,22.6" fill="#ffffff" fill-opacity="0.14"/>' +
-             '<g transform="translate(12,12) scale(0.90) translate(-12,-12)">' + inner + '</g>' +
-             '<path d="M2.2 2.2h19.6l-8.8 7L2.2 6.8V2.2Z" fill="#ffffff" fill-opacity="0.14" class="si-sheen"/>';
+      // prism_crystal_3d (default) - strict clipPath, symmetric rounded plate, neutral glass rim
+      return '<defs><clipPath id="' + cpId + '"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/></clipPath></defs>' +
+             '<g clip-path="url(#' + cpId + ')">' +
+               '<rect x="1.5" y="1.5" width="21" height="21" fill="#0d1426"/>' +
+               '<polygon points="1.5,1.5 15,1.5 1.5,15" fill="' + c1 + '" fill-opacity="0.28"/>' +
+               '<polygon points="22.5,9 22.5,22.5 9,22.5" fill="' + c2 + '" fill-opacity="0.32"/>' +
+               '<path d="M1.5 1.5h21v6.5L1.5 11Z" fill="#ffffff" fill-opacity="0.11" class="si-sheen"/>' +
+               '<g transform="translate(12,12) scale(0.86) translate(-12,-12)">' + inner + '</g>' +
+             '</g>' +
+             '<rect x="2.2" y="2.2" width="19.6" height="19.6" rx="4.3" fill="none" stroke="' + c1 + '" stroke-opacity="0.52" stroke-width="0.65"/>' +
+             '<rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="none" stroke="#ffffff" stroke-opacity="0.34" stroke-width="0.7"/>' +
+             '<path d="M5.5 2.4h13" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.7" stroke-linecap="round"/>';
     }
     function glyph(key, c1, c2, c3) {
       switch (key) {
-        case "home": return '<g class="si-flap"><path d="M5 11.4 12 5.6l7 5.8V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7.6Z" fill="' + c1 + '"/><path d="M3.4 11.4 12 4.2l8.6 7.2-1.4 1.5L12 7 4.8 12.9Z" fill="' + c3 + '"/><rect x="9.8" y="13.6" width="4.4" height="6.4" rx="1" fill="#fde68a"/></g>';
-        case "folder": return '<path d="M4 7.2A1.6 1.6 0 0 1 5.6 5.6h3.8l1.6 1.8h7.4A1.6 1.6 0 0 1 20 9v8.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.8Z" fill="' + c2 + '"/><g class="si-flap"><rect x="4" y="10.4" width="16" height="8.8" rx="1.4" fill="' + c1 + '"/><rect x="8.8" y="13.6" width="6.4" height="2" rx="1" fill="#ffffff"/></g>';
-        case "layers": return '<path d="m12 19.6 7.8-3.8-7.8-3.4-7.8 3.4Z" fill="' + c3 + '"/><g class="si-flap"><path d="m12 15.6 7.8-3.8-7.8-3.4-7.8 3.4Z" fill="' + c2 + '"/></g><path d="m12 11.4 7.8-3.8L12 4.2 4.2 7.6Z" fill="' + c1 + '"/>';
-        case "chart": return '<rect class="si-bar-1" x="5.4" y="12.4" width="3.2" height="6.6" rx="0.8" fill="' + c1 + '"/><rect class="si-bar-2" x="10.4" y="8.6" width="3.2" height="10.4" rx="0.8" fill="' + c3 + '"/><rect class="si-bar-3" x="15.4" y="5.8" width="3.2" height="13.2" rx="0.8" fill="#34d399"/>';
-        case "shield": return '<path d="M12 3.8 5.4 6.5v5c0 4.3 2.8 7.8 6.6 9 3.8-1.2 6.6-4.7 6.6-9v-5L12 3.8Z" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1"/><path d="m8.8 12.1 2.2 2.2 4.6-4.8" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none" class="si-sheen"/>';
-        case "settings": return '<g class="si-spin"><circle cx="12" cy="12" r="6.4" stroke="' + c1 + '" stroke-width="2.4" stroke-dasharray="3.1 2.1" fill="none"/><circle cx="12" cy="12" r="4.2" fill="' + c2 + '"/><circle cx="12" cy="12" r="2" fill="' + c3 + '"/></g>';
-        case "search": return '<g class="si-zoom"><path d="m14.4 14.4 5 5-1.8 1.8-5-5Z" fill="' + c3 + '"/><circle cx="10.4" cy="10.4" r="5.6" fill="' + c1 + '" fill-opacity="0.72" stroke="#ffffff" stroke-width="1.2"/></g>';
-        case "play": return '<g class="si-nudge"><path d="M8.4 6.4 18.2 12l-9.8 5.6V6.4Z" fill="' + c3 + '" stroke="#ffffff" stroke-width="0.9"/></g>';
-        case "cloud": return '<path d="M7 15.2H6a3.4 3.4 0 0 1-.2-6.8 4.8 4.8 0 0 1 9.5-.8 3.2 3.2 0 0 1 1.6 6.2H16" fill="' + c1 + '"/><g class="si-dip"><circle cx="12" cy="16" r="4" fill="' + c3 + '"/><path d="M12 13.8v4.2m-1.7-1.7L12 18l1.7-1.7" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>';
-        case "cpu": return '<path d="M8.5 3.4v2M12 3.4v2M15.5 3.4v2M8.5 18.6v2M12 18.6v2M15.5 18.6v2M3.4 8.5h2M3.4 12h2M3.4 15.5h2M18.6 8.5h2M18.6 12h2M18.6 15.5h2" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/><rect x="5.8" y="5.8" width="12.4" height="12.4" rx="2" fill="#0f172a" stroke="' + c3 + '" stroke-width="1"/><g class="si-pulse"><rect x="8.3" y="8.3" width="7.4" height="7.4" rx="1.2" fill="' + c1 + '"/><rect x="10.4" y="10.4" width="3.2" height="3.2" rx="0.6" fill="#ffffff"/></g>';
-        case "lock": return '<path class="si-shackle" d="M8.2 11V8.4a3.8 3.8 0 1 1 7.6 0V11" stroke="' + c1 + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="5.4" y="10.8" width="13.2" height="9.2" rx="2.2" fill="' + c2 + '" stroke="' + c3 + '" stroke-width="0.8"/><circle cx="12" cy="14.8" r="1.5" fill="' + c3 + '"/>';
-        case "palette": return '<path d="M12 4.2a7.8 7.8 0 1 0 0 15.6h1.3a1.9 1.9 0 0 0 0-3.8h-.6a1.4 1.4 0 0 1 0-2.8h2.1a5 5 0 0 0 5-5A4.1 4.1 0 0 0 12 4.2Z" fill="#fde68a"/><circle cx="8.2" cy="11.2" r="1.5" fill="#ef4444"/><circle cx="10.8" cy="7.9" r="1.5" fill="#2563eb"/><circle cx="14.8" cy="8.4" r="1.5" fill="#10b981"/>';
-        case "vpn": return '<circle cx="12" cy="12" r="5.5" fill="' + c1 + '"/><path d="M7 12h10M12 6.5c1.8 1.6 1.8 9.4 0 11M12 6.5c-1.8 1.6-1.8 9.4 0 11" stroke="#e0f2fe" stroke-width="0.9" fill="none"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="8.4" ry="3.2" transform="rotate(-24 12 12)" stroke="' + c3 + '" stroke-width="1.4" fill="none"/></g>';
-        case "bell": return '<g class="si-swing"><path d="M12 4.6a4.8 4.8 0 0 0-4.8 4.8v3.4L5.6 15.6h12.8l-1.6-2.8V9.4A4.8 4.8 0 0 0 12 4.6Z" fill="' + c1 + '"/><circle cx="12" cy="17.8" r="1.7" fill="' + c3 + '"/><circle cx="16.8" cy="6.6" r="2.1" fill="#ef4444"/></g>';
-        case "download": return '<g class="si-dip"><path d="M12 5.2v9m-3.2-3.2L12 14.2l3.2-3.2" stroke="' + c1 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><path d="M5.6 16.4v1.8a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-1.8" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" fill="none"/>';
-        case "sync": return '<g class="si-orbit"><path d="M6.4 11A5.8 5.8 0 0 1 16.8 7.8" stroke="' + c1 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M17.6 13A5.8 5.8 0 0 1 7.2 16.2" stroke="' + c3 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>';
-        case "sparkles": return '<g class="si-twinkle"><path d="M12 4.2l1.6 4.8L18.4 10.6l-4.8 1.6L12 17l-1.6-4.8-4.8-1.6 4.8-1.6Z" fill="' + c3 + '"/><circle cx="17.6" cy="15.8" r="1.8" fill="' + c1 + '"/></g>';
-        case "trash": return '<g class="si-lid"><path d="M5.8 7.2h12.4M9.4 7.2V5.4h5.2v1.8" stroke="' + c3 + '" stroke-width="1.8" stroke-linecap="round" fill="none"/></g><path d="M7.2 8.4h9.6l-.8 10.6a1.4 1.4 0 0 1-1.4 1.3H9.4A1.4 1.4 0 0 1 8 19Z" fill="' + c2 + '"/>';
-        case "terminal": return '<rect x="3.8" y="5.4" width="16.4" height="13.2" rx="1.8" fill="#020617" stroke="#64748b" stroke-width="1"/><path d="m7.2 9.4 3 2.6-3 2.6" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><rect class="si-cursor" x="11.8" y="13.8" width="5" height="1.8" rx="0.6" fill="' + c3 + '"/>';
-        case "database": return '<path d="M5.4 7.4v9.2c0 1.6 3 2.8 6.6 2.8s6.6-1.2 6.6-2.8V7.4" fill="' + c2 + '"/><ellipse cx="12" cy="7.4" rx="6.6" ry="2.6" fill="' + c1 + '"/><g class="si-pulse"><circle cx="15.6" cy="11" r="1" fill="' + c3 + '"/></g>';
-        case "wifi": return '<g class="si-pulse"><path d="M4.8 9.8a11 11 0 0 1 14.4 0" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.8 13a6.8 6.8 0 0 1 8.4 0" stroke="' + c3 + '" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="12" cy="17.2" r="2.1" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.6"/></g>';
-        case "router": return '<path d="M6.4 11.4V6M10.1 11.4V4.8M13.9 11.4V4.8M17.6 11.4V6" stroke="' + c1 + '" stroke-width="1.8" stroke-linecap="round"/><rect x="3.4" y="11.2" width="17.2" height="7.6" rx="1.8" fill="' + c2 + '" stroke="' + c3 + '" stroke-width="0.9"/><path d="M6 15.2h12" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" stroke-linecap="round"/><g class="si-sheen"><circle cx="7.4" cy="15.2" r="1" fill="#22d3ee"/><circle cx="12" cy="15.2" r="1" fill="#34d399"/><circle cx="16.6" cy="15.2" r="1" fill="' + c3 + '"/></g>';
-        case "speed": return '<path d="M4.6 16.4a8.2 8.2 0 1 1 14.8 0" stroke="' + c1 + '" stroke-width="2.1" stroke-linecap="round" fill="none"/><g class="si-nudge"><path d="M12 14.8 15.8 8.4" stroke="' + c3 + '" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14.8" r="2.1" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.6"/></g>';
-        case "usb": return '<g class="si-dip"><path d="M12 4.6v13.2" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round"/><path d="m9.4 7.2 2.6-2.6 2.6 2.6" stroke="' + c3 + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.6 8.2 10.4V8.8M12 14.2 15.8 12V10" stroke="' + c2 + '" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="8.2" cy="8.2" r="1.4" fill="' + c3 + '"/><rect x="14.5" y="8.4" width="2.6" height="2.6" rx="0.4" fill="' + c1 + '"/><circle cx="12" cy="18.2" r="2" fill="' + c1 + '"/></g>';
-        case "globe": return '<circle cx="12" cy="12" r="7.4" fill="' + c2 + '" fill-opacity="0.72" stroke="' + c1 + '" stroke-width="1.4"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="3.3" ry="7.2" stroke="' + c3 + '" stroke-width="1.1" fill="none"/><path d="M5 12h14" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.1"/></g>';
-        case "sliders": return '<path d="M5 7.4h14M5 12h14M5 16.6h14" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><g class="si-spin"><circle cx="9.2" cy="7.4" r="2.2" fill="' + c1 + '" stroke="#ffffff" stroke-width="0.6"/><circle cx="15.2" cy="12" r="2.2" fill="' + c3 + '" stroke="#ffffff" stroke-width="0.6"/><circle cx="10.4" cy="16.6" r="2.2" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.6"/></g>';
-        default: return '<g class="si-sheen"><polygon points="12,4 19,8.5 19,15.5 12,20 5,15.5 5,8.5" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1.1"/><circle cx="12" cy="12" r="3.2" fill="#ffffff" fill-opacity="0.9"/></g>';
+        case "home": return '<g class="si-flap"><path d="M5.2 11.4 12 5.6l6.8 5.8V18.8A1.2 1.2 0 0 1 17.6 20H6.4a1.2 1.2 0 0 1-1.2-1.2v-7.4Z" fill="' + c1 + '"/><path d="M3.8 11.4 12 4.4l8.2 7-1.2 1.4L12 6.8l-7 6-1.2-1.4Z" fill="' + c3 + '"/><rect x="9.8" y="13.6" width="4.4" height="6.4" rx="1" fill="#fde68a"/></g>';
+        case "folder": return '<path d="M4.2 7.2A1.6 1.6 0 0 1 5.8 5.6h3.8l1.6 1.8h7a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1-1.6 1.6H5.8a1.6 1.6 0 0 1-1.6-1.6V7.2Z" fill="' + c2 + '"/><g class="si-flap"><rect x="4.2" y="10.2" width="15.6" height="9" rx="1.4" fill="' + c1 + '"/><rect x="8.8" y="13.6" width="6.4" height="2" rx="1" fill="#ffffff"/></g>';
+        case "layers": return '<path d="m12 19.4 7.6-3.6-7.6-3.2-7.6 3.2Z" fill="' + c3 + '"/><g class="si-flap"><path d="m12 15.6 7.6-3.6-7.6-3.2-7.6 3.2Z" fill="' + c2 + '"/></g><path d="m12 11.6 7.6-3.6L12 4.6 4.4 8Z" fill="' + c1 + '"/>';
+        case "chart": return '<rect class="si-bar-1" x="5.4" y="12.4" width="3.2" height="6.6" rx="0.9" fill="' + c1 + '"/><rect class="si-bar-2" x="10.4" y="8.6" width="3.2" height="10.4" rx="0.9" fill="' + c3 + '"/><rect class="si-bar-3" x="15.4" y="5.8" width="3.2" height="13.2" rx="0.9" fill="#34d399"/>';
+        case "shield": return '<path d="M12 4.2 5.6 6.8v4.9c0 4.2 2.7 7.6 6.4 8.7 3.7-1.1 6.4-4.5 6.4-8.7V6.8L12 4.2Z" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="0.95" stroke-linejoin="round"/><path d="m9 12.2 2 2 4.2-4.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" class="si-sheen"/>';
+        case "settings": return '<g class="si-spin"><path d="M10.5 4.4h3l.45 1.8a5.4 5.4 0 0 1 1.4.58l1.6-.98 2.1 2.1-.98 1.6c.28.44.47.91.58 1.4l1.8.45v3l-1.8.45a5.4 5.4 0 0 1-.58 1.4l.98 1.6-2.1 2.1-1.6-.98a5.4 5.4 0 0 1-1.4.58l-.45 1.8h-3l-.45-1.8a5.4 5.4 0 0 1-1.4-.58l-1.6.98-2.1-2.1.98-1.6a5.4 5.4 0 0 1-.58-1.4L4.4 13.5v-3l1.8-.45a5.4 5.4 0 0 1 .58-1.4l-.98-1.6 2.1-2.1 1.6.98a5.4 5.4 0 0 1 1.4-.58l.45-1.8Z" fill="' + c2 + '" stroke="' + c1 + '" stroke-width="0.65" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4" fill="#0d1426" stroke="' + c3 + '" stroke-width="1.1"/><circle cx="12" cy="12" r="1.3" fill="#ffffff"/></g>';
+        case "search": return '<g class="si-zoom"><path d="m14.2 14.2 5 5" stroke="' + c3 + '" stroke-width="2.4" stroke-linecap="round"/><circle cx="10.4" cy="10.4" r="5.2" fill="' + c1 + '" fill-opacity="0.72" stroke="#ffffff" stroke-width="1.25"/></g>';
+        case "play": return '<g class="si-nudge"><path d="M8.6 6.4 18 12l-9.4 5.6V6.4Z" fill="' + c3 + '" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/></g>';
+        case "cloud": return '<path d="M7.2 15.2H6.4a3.3 3.3 0 0 1-.2-6.6 4.7 4.7 0 0 1 9.2-.9 3.1 3.1 0 0 1 1.6 6H16" fill="' + c1 + '"/><g class="si-dip"><circle cx="12" cy="15.8" r="3.9" fill="' + c3 + '"/><path d="M12 13.8v4m-1.7-1.6L12 17.9l1.7-1.7" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
+        case "cpu": return '<path d="M8.6 3.8v2M12 3.8v2M15.4 3.8v2M8.6 18.2v2M12 18.2v2M15.4 18.2v2M3.8 8.6h2M3.8 12h2M3.8 15.4h2M18.2 8.6h2M18.2 12h2M18.2 15.4h2" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/><rect x="5.8" y="5.8" width="12.4" height="12.4" rx="2" fill="#0f172a" stroke="' + c3 + '" stroke-width="1"/><g class="si-pulse"><rect x="8.3" y="8.3" width="7.4" height="7.4" rx="1.2" fill="' + c1 + '"/><rect x="10.4" y="10.4" width="3.2" height="3.2" rx="0.6" fill="#ffffff"/></g>';
+        case "lock": return '<path class="si-shackle" d="M8.4 10.8V8.4a3.6 3.6 0 1 1 7.2 0v2.4" stroke="' + c3 + '" stroke-width="2.1" fill="none" stroke-linecap="round"/><rect x="5.4" y="10.6" width="13.2" height="9.2" rx="2.2" fill="' + c2 + '" stroke="' + c1 + '" stroke-width="0.9"/><circle cx="12" cy="14.6" r="1.4" fill="#fde047"/><path d="M12 15.8v1.8" stroke="#fde047" stroke-width="1.4" stroke-linecap="round"/>';
+        case "palette": return '<path d="M12 4.6a7.4 7.4 0 1 0 0 14.8h1.2a1.8 1.8 0 0 0 0-3.6h-.5a1.3 1.3 0 0 1 0-2.6h2a4.6 4.6 0 0 0 4.6-4.6A3.9 3.9 0 0 0 12 4.6Z" fill="#fde68a"/><circle cx="8.4" cy="11.2" r="1.4" fill="#ef4444"/><circle cx="10.8" cy="8.1" r="1.4" fill="#2563eb"/><circle cx="14.6" cy="8.6" r="1.4" fill="#10b981"/>';
+        case "torrent": return '<g class="si-orbit"><path d="M12 4.6a7.4 7.4 0 1 1-6.4 3.8" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M5.4 5.2v3.4h3.4" stroke="' + c1 + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="si-dip"><path d="M12 7.6v7m0 0-2.7-2.7M12 14.6l2.7-2.7" stroke="' + c3 + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
+        case "reader": return '<g class="si-pages"><path d="M4.6 7.4C7 6.5 9.6 6.9 12 8.2v10.2C9.6 17.1 7 16.7 4.6 17.6V7.4Z" fill="#f8fafc" stroke="' + c1 + '" stroke-width="0.95" stroke-linejoin="round"/><path d="M19.4 7.4c-2.4-.9-5-.5-7.4.8v10.2c2.4-1.3 5-1.7 7.4-.8V7.4Z" fill="#e2e8f0" stroke="' + c2 + '" stroke-width="0.95" stroke-linejoin="round"/><path d="M12 8.2v10.2" stroke="' + c3 + '" stroke-width="1.3"/></g>';
+        case "launcher": return '<g class="si-rocket"><path d="M14.8 4.8c2.6-.1 4.4.7 4.4 4.4-1.3 2.6-3.5 4.8-6.2 6.2l-4.4-4.4c1.4-2.7 3.6-4.9 6.2-6.2Z" fill="' + c1 + '" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"/><circle cx="14" cy="10" r="1.5" fill="#0f172a" stroke="#ffffff" stroke-width="0.7"/><path d="M8.6 11 5.6 11.6l2.2 2.2ZM13 15.4l-.6 3-2.2-2.2Z" fill="' + c3 + '"/></g>';
+        case "music": return '<path d="M5.6 13.2V11a6.4 6.4 0 0 1 12.8 0v2.2" stroke="' + c1 + '" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="4.6" y="12.4" width="3" height="6" rx="1.2" fill="' + c1 + '"/><rect x="16.4" y="12.4" width="3" height="6" rx="1.2" fill="' + c2 + '"/><rect class="si-bar-1" x="9.3" y="12.8" width="1.5" height="5.2" rx="0.75" fill="' + c3 + '"/><rect class="si-bar-2" x="11.25" y="10.2" width="1.5" height="7.8" rx="0.75" fill="#38bdf8"/><rect class="si-bar-3" x="13.2" y="12" width="1.5" height="6" rx="0.75" fill="#34d399"/>';
+        case "tags": return '<g class="si-swing"><path d="M5 11.4 11.4 5h6.8v6.8L11.8 18.2a1.4 1.4 0 0 1-2 0L5 13.4a1.4 1.4 0 0 1 0-2Z" fill="' + c1 + '" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round"/><circle cx="15" cy="8.6" r="1.5" fill="#0f172a"/></g>';
+        case "remote": return '<rect x="4.4" y="5.8" width="12.2" height="8.8" rx="1.5" fill="#0f172a" stroke="' + c1 + '" stroke-width="1.15"/><rect x="5.8" y="7.2" width="9.4" height="6" rx="0.8" fill="' + c2 + '" fill-opacity="0.45"/><path d="M8.4 17.6h4.2" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><g class="si-pulse"><rect x="14.4" y="10.2" width="5.2" height="8.6" rx="1.1" fill="#0f172a" stroke="' + c3 + '" stroke-width="1.1"/><circle cx="17" cy="17.1" r="0.65" fill="#34d399"/></g>';
+        case "archive": return '<rect x="5" y="8.4" width="14" height="10.8" rx="1.6" fill="' + c1 + '"/><g class="si-flap"><rect x="4" y="5.4" width="16" height="3.8" rx="1.1" fill="#fde68a"/></g><rect x="10.5" y="5.4" width="3" height="13.8" fill="#cbd5e1"/><rect x="11.1" y="11.2" width="1.8" height="3" rx="0.5" fill="#0f172a"/>';
+        case "installer": return '<path d="M12 4.4 18.8 8.2v7.6L12 19.6 5.2 15.8V8.2L12 4.4Z" fill="' + c2 + '" stroke="' + c1 + '" stroke-width="0.9" stroke-linejoin="round"/><g class="si-dip"><path d="M12 8.2v6.6m0 0-2.5-2.5M12 14.8l2.5-2.5" stroke="' + c3 + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
+        case "emulator": return '<g class="si-nudge"><rect x="3.8" y="8" width="16.4" height="8.8" rx="4" fill="#334155" stroke="' + c1 + '" stroke-width="1"/><path d="M8 10.6v3.6M6.2 12.4h3.6" stroke="#f8fafc" stroke-width="1.5" stroke-linecap="round"/><circle cx="15.2" cy="11.1" r="0.95" fill="#ef4444"/><circle cx="17" cy="12.4" r="0.95" fill="#38bdf8"/><circle cx="15.2" cy="13.7" r="0.95" fill="#10b981"/><circle cx="13.4" cy="12.4" r="0.95" fill="#fbbf24"/></g>';
+        case "vpn": return '<circle cx="12" cy="12" r="5.3" fill="' + c1 + '"/><path d="M7.2 12h9.6M12 6.8c1.7 1.6 1.7 8.8 0 10.4M12 6.8c-1.7 1.6-1.7 8.8 0 10.4" stroke="#e0f2fe" stroke-width="0.9" fill="none"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="8.2" ry="3.1" transform="rotate(-24 12 12)" stroke="' + c3 + '" stroke-width="1.35" fill="none"/></g>';
+        case "minerva": return '<path d="M12 4.2 5.4 6.8v4.9c0 4.2 2.8 7.6 6.6 8.8 3.8-1.2 6.6-4.6 6.6-8.8V6.8L12 4.2Z" fill="#0f172a" stroke="' + c1 + '" stroke-width="1.35" stroke-linejoin="round"/><path class="si-sheen" d="M13 7 8.8 12.8h3l-1 4.4L15.2 11h-3l.8-4Z" fill="' + c3 + '"/>';
+        case "keys": return '<g class="si-nudge"><circle cx="8.5" cy="12" r="3.4" stroke="' + c1 + '" stroke-width="1.9" fill="none"/><circle cx="8.5" cy="12" r="1.1" fill="' + c3 + '"/><path d="M12 12h7.2M15.8 12v2.6M18.2 12v1.8" stroke="' + c1 + '" stroke-width="1.9" stroke-linecap="round"/></g>';
+        case "legal": return '<path d="M12 5v13M8.4 18.4h7.2" stroke="' + c1 + '" stroke-width="1.7" stroke-linecap="round"/><g class="si-swing"><path d="M6 7.8h12" stroke="' + c1 + '" stroke-width="1.4" stroke-linecap="round"/><path d="M6.6 7.8 4.6 12.4h4L6.6 7.8Zm10.8 0-2 4.6h4l-2-4.6Z" fill="' + c3 + '" fill-opacity="0.88"/></g>';
+        case "bell": return '<g class="si-swing"><path d="M12 4.8a4.6 4.6 0 0 0-4.6 4.6v3.2L5.8 15.4h12.4l-1.6-2.8V9.4A4.6 4.6 0 0 0 12 4.8Z" fill="' + c1 + '"/><circle cx="12" cy="17.6" r="1.6" fill="' + c3 + '"/><circle cx="16.6" cy="6.8" r="2" fill="#ef4444" stroke="#ffffff" stroke-width="0.6"/></g>';
+        case "download": return '<g class="si-dip"><path d="M12 5.2v8.8m-3.1-3.1L12 14l3.1-3.1" stroke="' + c1 + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M5.8 16.2v1.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4v-1.8" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" fill="none"/>';
+        case "sync": return '<g class="si-orbit"><path d="M6.6 11A5.6 5.6 0 0 1 16.6 7.9" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M14.2 7.9h2.8V5.1" stroke="' + c1 + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M17.4 13A5.6 5.6 0 0 1 7.4 16.1" stroke="' + c3 + '" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M9.8 16.1H7v2.8" stroke="' + c3 + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
+        case "sparkles": return '<g class="si-twinkle"><path d="M12 4.6l1.5 4.5L18 10.6l-4.5 1.5L12 16.6l-1.5-4.5L6 10.6l4.5-1.5Z" fill="' + c3 + '"/><circle cx="17.2" cy="15.8" r="1.6" fill="' + c1 + '"/></g>';
+        case "trash": return '<g class="si-lid"><path d="M6 7.2h12M9.5 7.2V5.4h5v1.8" stroke="' + c3 + '" stroke-width="1.7" stroke-linecap="round" fill="none"/></g><path d="M7.2 8.4h9.6l-.8 10.2a1.4 1.4 0 0 1-1.4 1.2H9.4A1.4 1.4 0 0 1 8 18.6Z" fill="' + c2 + '"/><path d="M10.2 11v5.8M13.8 11v5.8" stroke="#0f172a" stroke-opacity="0.5" stroke-width="1.2" stroke-linecap="round"/>';
+        case "terminal": return '<rect x="4" y="5.6" width="16" height="12.8" rx="1.8" fill="#020617" stroke="#64748b" stroke-width="1"/><path d="m7.2 9.4 3 2.6-3 2.6" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect class="si-cursor" x="11.8" y="13.8" width="4.8" height="1.7" rx="0.6" fill="' + c3 + '"/>';
+        case "database": return '<path d="M5.6 7.4v9.2c0 1.6 2.9 2.8 6.4 2.8s6.4-1.2 6.4-2.8V7.4" fill="' + c2 + '"/><ellipse cx="12" cy="7.4" rx="6.4" ry="2.5" fill="' + c1 + '"/><path d="M5.6 12c0 1.5 2.9 2.6 6.4 2.6s6.4-1.1 6.4-2.6" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="0.85" fill="none"/><g class="si-pulse"><circle cx="15.4" cy="10.8" r="0.9" fill="' + c3 + '"/></g>';
+        case "wifi": return '<g class="si-pulse"><path d="M4.8 9.8a11 11 0 0 1 14.4 0" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.8 13a6.8 6.8 0 0 1 8.4 0" stroke="' + c3 + '" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="12" cy="17.2" r="2.1" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.65"/></g>';
+        case "router": return '<path d="M6.4 11.4V6.2M10.1 11.4V5M13.9 11.4V5M17.6 11.4V6.2" stroke="' + c1 + '" stroke-width="1.7" stroke-linecap="round"/><rect x="3.8" y="11.2" width="16.4" height="7.4" rx="1.8" fill="' + c2 + '" stroke="' + c3 + '" stroke-width="0.9"/><path d="M6.2 15h11.6" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.1" stroke-linecap="round"/><g class="si-sheen"><circle cx="7.6" cy="15" r="1" fill="#22d3ee"/><circle cx="12" cy="15" r="1" fill="#34d399"/><circle cx="16.4" cy="15" r="1" fill="' + c3 + '"/></g>';
+        case "speed": return '<path d="M4.8 16.4a8 8 0 1 1 14.4 0" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><g class="si-nudge"><path d="M12 14.8 15.6 8.6" stroke="' + c3 + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="14.8" r="2" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.65"/></g>';
+        case "usb": return '<g class="si-dip"><path d="M12 4.8v13" stroke="' + c1 + '" stroke-width="1.9" stroke-linecap="round"/><path d="m9.5 7.3 2.5-2.5 2.5 2.5" stroke="' + c3 + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.6 8.4 10.4V8.9M12 14.2 15.6 12v-1.8" stroke="' + c2 + '" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="8.4" cy="8.2" r="1.35" fill="' + c3 + '"/><rect x="14.3" y="8.4" width="2.6" height="2.6" rx="0.45" fill="' + c1 + '"/><circle cx="12" cy="18.2" r="1.9" fill="' + c1 + '"/></g>';
+        case "globe": return '<circle cx="12" cy="12" r="7.2" fill="' + c2 + '" fill-opacity="0.72" stroke="' + c1 + '" stroke-width="1.35"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="' + c3 + '" stroke-width="1.1" fill="none"/><path d="M5.1 12h13.8" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.05"/></g>';
+        case "sliders": return '<path d="M5 7.4h14M5 12h14M5 16.6h14" stroke="#cbd5e1" stroke-width="1.55" stroke-linecap="round"/><g class="si-spin"><circle cx="9.2" cy="7.4" r="2.1" fill="' + c1 + '" stroke="#ffffff" stroke-width="0.6"/><circle cx="15.2" cy="12" r="2.1" fill="' + c3 + '" stroke="#ffffff" stroke-width="0.6"/><circle cx="10.4" cy="16.6" r="2.1" fill="' + c2 + '" stroke="#ffffff" stroke-width="0.6"/></g>';
+        default: return '<g class="si-sheen"><polygon points="12,4.4 18.6,8.5 18.6,15.5 12,19.6 5.4,15.5 5.4,8.5" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1"/><circle cx="12" cy="12" r="3" fill="#ffffff" fill-opacity="0.9"/></g>';
       }
     }
     function render(key, size, packId) {
@@ -3385,7 +3434,8 @@
       var k = PRISM_PAL[key] ? key : "home";
       var pal = PRISM_PAL[k];
       var sz = size || 18;
-      return '<svg class="storm-ico si-pack-' + pk + '" data-storm-icon="' + k + '" data-storm-pack="' + pk + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + shell(pk, pal[0], pal[1], pal[2], glyph(k, pal[0], pal[1], pal[2])) + '</svg>';
+      var uid = nextIcoUid();
+      return '<svg class="storm-ico si-pack-' + pk + '" data-storm-icon="' + k + '" data-storm-pack="' + pk + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + shell(pk, uid, pal[0], pal[1], pal[2], glyph(k, pal[0], pal[1], pal[2])) + '</svg>';
     }
     return {
       CATALOG: PRISM_ICON_CATALOG,

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.39)
+# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.40)
 # Measures real Download, Upload, Ping and Jitter directly from the router (strict TLS).
 
 LOG_TAG="STORM-SPEEDTEST"

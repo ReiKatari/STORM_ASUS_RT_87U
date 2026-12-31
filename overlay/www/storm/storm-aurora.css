@@ -1181,8 +1181,11 @@ body:not(.storm-in-iframe):not(.wrapper):not(.statusbody) {
 .storm-brand-icon {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  box-shadow: 0 4px 14px var(--storm-glow);
+  border-radius: 0;
+  object-fit: contain;
+  display: block;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
   transition: transform 0.2s ease;
 }
 
@@ -1407,14 +1410,16 @@ table.content > tbody > tr > td > div[style*="-172"],
 }
 
 .storm-nav-ico {
-  width: 21px;
-  height: 21px;
-  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: none;
 }
 
 /* Main Content Panels & Form Containers */
@@ -8074,14 +8079,14 @@ html[data-storm-theme="day"] .storm-wan-box {
 }
 
 .hv-icon-well {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-2);
-  border: 1px solid var(--s-border);
+  background: transparent;
+  border: none;
   flex-shrink: 0;
 }
 
@@ -8580,8 +8585,11 @@ input[type="text"], input[type="password"], input[type="number"], textarea,
 .hv-facet-field, .storm-tabs-bar, #tabMenu, #storm-theme-drawer,
 .storm-dirty-bar, .storm-modal-card, .storm-console-box,
 .storm-speed-metric, .storm-dot-card, .storm-nat-card,
-.storm-nm-medallion, .storm-brand-icon, .storm-qis-net-card, .storm-qis-login-preview {
+.storm-nm-medallion, .storm-qis-net-card, .storm-qis-login-preview {
   border-radius: 6px !important;
+}
+.storm-brand-icon {
+  border-radius: 0 !important;
 }
 
 /* Law 76 / DEF-010: Soft Translucent Active Selection (12-14% tint + 1.5px solid var(--accent) + pure #000/#fff) */
@@ -8791,16 +8799,17 @@ html[data-storm-theme="city"] .storm-rollback-alert {
   font-weight: 600 !important;
 }
 .storm-nav-ico {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  border-radius: 6px !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  border-radius: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: var(--t-surf2) !important;
-  border: 1px solid var(--t-border) !important;
-  flex: 0 0 26px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  flex: 0 0 22px !important;
 }
 
 /* Collapsed & Icon-Only Sidebar Containment (Law 76 / DEF-007 / DEF-022) */
