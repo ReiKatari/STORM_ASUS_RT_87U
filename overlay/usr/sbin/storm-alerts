@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.37)
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.38)
 # Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
 
 LOG_TAG="STORM-ALERTS"
@@ -202,25 +202,28 @@ do_send() {
         *EMERGENCY*|*Автооткат*) _CD_SEC=0 ;;
     esac
     if [ "$_CD_SEC" -gt 0 ]; then
-        acquire_lock storm_alerts_cd 10
-        _CD_FILE="/tmp/storm_alert_cd_${_EV}"
-        _NOW_EP="$(date +%s 2>/dev/null)"
-        case "$_NOW_EP" in ''|*[!0-9]*) _NOW_EP=0 ;; esac
-        if [ "$_NOW_EP" -gt 0 ] && [ -r "$_CD_FILE" ]; then
-            _LAST_EP="$(cat "$_CD_FILE" 2>/dev/null | tr -dc '0-9')"
-            if [ -n "$_LAST_EP" ] && [ "$_NOW_EP" -ge "$_LAST_EP" ]; then
-                _ELAPSED=$((_NOW_EP - _LAST_EP))
-                if [ "$_ELAPSED" -lt "$_CD_SEC" ]; then
-                    release_lock storm_alerts_cd
-                    write_status
-                    return 0
+        if acquire_lock storm_alerts_cd 10; then
+            _CD_FILE="/tmp/storm_alert_cd_${_EV}"
+            _NOW_EP="$(date +%s 2>/dev/null)"
+            case "$_NOW_EP" in ''|*[!0-9]*) _NOW_EP=0 ;; esac
+            if [ "$_NOW_EP" -gt 0 ] && [ -r "$_CD_FILE" ]; then
+                _LAST_EP="$(cat "$_CD_FILE" 2>/dev/null | tr -dc '0-9')"
+                if [ -n "$_LAST_EP" ] && [ "$_NOW_EP" -ge "$_LAST_EP" ]; then
+                    _ELAPSED=$((_NOW_EP - _LAST_EP))
+                    if [ "$_ELAPSED" -lt "$_CD_SEC" ]; then
+                        release_lock storm_alerts_cd
+                        write_status
+                        return 0
+                    fi
                 fi
             fi
+            if [ "$_NOW_EP" -gt 0 ]; then
+                printf '%s\n' "$_NOW_EP" > "$_CD_FILE" 2>/dev/null
+            fi
+            release_lock storm_alerts_cd
+        else
+            log_msg "Alert cooldown lock busy (${_EV}); skipping cooldown update"
         fi
-        if [ "$_NOW_EP" -gt 0 ]; then
-            printf '%s\n' "$_NOW_EP" > "$_CD_FILE" 2>/dev/null
-        fi
-        release_lock storm_alerts_cd
     fi
 
     _FULL_MSG="[${_TS_NOW}] ${_CLEAN_MSG}"

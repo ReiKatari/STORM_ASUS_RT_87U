@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.37)
+# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.38)
 # Monitors WAN0 and WAN1 (2 ISPs or WAN + USB 4G/LTE modem) with 2-tick hysteresis,
 # overflow-safe 64-bit speed math, bounded USB modem recovery, and per-WAN conntrack flush.
 
@@ -229,6 +229,7 @@ recover_usb_modem() {
 
 PREV0_RX=0; PREV0_TX=0
 PREV1_RX=0; PREV1_TX=0
+PREV_UP=0
 STABLE_UP0=-1; STABLE_UP1=-1
 FAIL_CNT0=0; OK_CNT0=0
 FAIL_CNT1=0; OK_CNT1=0
@@ -271,13 +272,26 @@ while true; do
     IP1="$(nvram get wan1_ipaddr 2>/dev/null | tr -d '"\\\r\n\t')"
     ST1="$(nvram get wan1_state_t 2>/dev/null | tr -d '"\\\r\n\t')"
 
-    # Read interface byte counters via ash built-in read (0 forks) and compute rates in 1 awk call
+    # Read uptime & interface byte counters via ash built-in read (0 forks) for true elapsed seconds
+    CUR_UP=0
+    if [ -r /proc/uptime ]; then
+        read _UP_RAW _UP_REST < /proc/uptime 2>/dev/null || _UP_RAW=""
+        CUR_UP="${_UP_RAW%%.*}"
+        case "$CUR_UP" in ''|*[!0-9]*) CUR_UP=0 ;; esac
+    fi
+    ELAPSED_SEC="$INTERVAL"
+    if [ "$PREV_UP" -gt 0 ] && [ "$CUR_UP" -gt "$PREV_UP" ]; then
+        ELAPSED_SEC=$((CUR_UP - PREV_UP))
+    fi
+    [ "$ELAPSED_SEC" -lt 1 ] && ELAPSED_SEC=1
+    PREV_UP="$CUR_UP"
+
     read_if_bytes "$IF0"
     R0="$CUR_RX"; T0="$CUR_TX"
     read_if_bytes "$IF1"
     R1="$CUR_RX"; T1="$CUR_TX"
 
-    KBPS_ALL="$(awk -v sec="$INTERVAL" \
+    KBPS_ALL="$(awk -v sec="$ELAPSED_SEC" \
         -v cr0="$R0" -v pr0="$PREV0_RX" -v ct0="$T0" -v pt0="$PREV0_TX" \
         -v cr1="$R1" -v pr1="$PREV1_RX" -v ct1="$T1" -v pt1="$PREV1_TX" '
     function kbps(cur, prev,   d) {

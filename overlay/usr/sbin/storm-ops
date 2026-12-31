@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.37)
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.38)
 
 LOG_TAG="STORM-OPS"
 OUT_JSON="/tmp/storm_ops.json"
@@ -242,6 +242,10 @@ measure_wan_kbps() {
     _B2="$(read_wan_bytes_sum "$_IFS")"
     awk -v b1="$_B1" -v b2="$_B2" 'BEGIN {
         d = (b2 + 0) - (b1 + 0);
+        if (d < 0) {
+            if ((b1 + 0) > 3500000000.0) d = d + 4294967296.0;
+            else d = b2 + 0;
+        }
         if (d < 0) d = 0;
         printf "%d\n", int(d / (5.0 * 1024.0));
     }' 2>/dev/null
@@ -539,31 +543,42 @@ case "$CMD" in
         [ "$IGNORE_LAA" = "0" ] || IGNORE_LAA="1"
 
         cp -f "$KNOWN_FILE" "$KNOWN_TMP" 2>/dev/null || : > "$KNOWN_TMP"
+        NEW_LIST_TMP="/tmp/.storm_ops_new.$$"
+        awk -F'|' -v kf="$KNOWN_TMP" -v iglaa="$IGNORE_LAA" '
+            BEGIN {
+                while ((getline line < kf) > 0) {
+                    gsub(/\r/, "", line);
+                    m = toupper(line);
+                    if (m != "") known[m] = 1;
+                }
+                close(kf);
+            }
+            NF >= 1 {
+                mac = toupper($1);
+                if (mac !~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/) next;
+                if (iglaa == "1" && mac ~ /^.[2367ABEF]:/) next;
+                if (mac in known) next;
+                known[mac] = 1;
+                ip = $2; name = $3;
+                if (name == "") name = "Устройство";
+                print mac "|" ip "|" name;
+            }
+        ' "$SEEN_TMP" > "$NEW_LIST_TMP" 2>/dev/null
         ADDED=0
         NEW_CNT=0
         NEW_DIGEST=""
         while IFS='|' read -r _MAC _IP _NAME; do
-            _MAC="$(printf '%s' "$_MAC" | tr 'a-f' 'A-F')"
-            valid_mac "$_MAC" || continue
-            if [ "$IGNORE_LAA" = "1" ]; then
-                # Skip locally administered randomized smartphone MACs (bit 1 of first octet set: x2/x3/x6/x7/xA/xB/xE/xF)
-                case "$_MAC" in
-                    ?[2367ABEF]:*) continue ;;
-                esac
-            fi
-            if grep -Eiq "^${_MAC}$" "$KNOWN_TMP" 2>/dev/null; then
-                continue
-            fi
+            [ -z "$_MAC" ] && continue
             printf '%s\n' "$_MAC" >> "$KNOWN_TMP"
             ADDED=1
             NEW_CNT=$((NEW_CNT + 1))
-            [ -z "$_NAME" ] && _NAME="Устройство"
             log_msg "New LAN device detected: ${_NAME} (${_IP}, ${_MAC})"
             if [ "$NEW_CNT" -le 5 ]; then
                 _ITEM="${_NAME} (${_IP}, ${_MAC})"
                 NEW_DIGEST="${NEW_DIGEST}${NEW_DIGEST:+; }${_ITEM}"
             fi
-        done < "$SEEN_TMP"
+        done < "$NEW_LIST_TMP"
+        rm -f "$NEW_LIST_TMP" 2>/dev/null
 
         if [ "$NEW_CNT" -gt 0 ] && [ -x /usr/sbin/storm-alerts ]; then
             if [ "$NEW_CNT" -eq 1 ]; then

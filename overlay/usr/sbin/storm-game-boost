@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.37)
+# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.38)
 # Uses live iptables nat STORM_OPENNAT chain (hooked into VSERVER) + xt_DSCP + kernel sch_fq_codel.
 # Firewall-hook invariant: 0 service calls, 0 nvram commit calls.
 
@@ -19,7 +19,7 @@ cleanup_lock() {
     rm -f "$RULES_TMP" "$TMP_JSON" 2>/dev/null
     release_lock game
 }
-acquire_lock game 50
+acquire_lock game 50 || exit 1
 trap cleanup_lock INT TERM EXIT
 
 valid_lan_host_ip() {
@@ -213,6 +213,7 @@ if [ "$EN" = "1" ] && [ "$QOS_EN" != "1" ]; then
     done
     set +f
 
+    modprobe xt_DSCP >/dev/null 2>&1 || true
     # Low-latency gaming UDP ports priority
     for PORT_RANGE in 3074 3478:3480 27015:27050 7777:7784; do
         iptables -t mangle -A STORM_GAME_QOS_IN -p udp --dport "$PORT_RANGE" -j DSCP --set-dscp-class CS4 2>/dev/null
@@ -240,6 +241,7 @@ if [ "$QOS_EN" = "1" ]; then
     log_msg "System QoS active (qos_enable=1, qos_type=${QOS_TYPE:-0}) - skipping DSCP/WAN qdisc modification"
 else
     if [ "$EN" = "1" ] && [ "$FQ_EN" = "1" ]; then
+        modprobe sch_htb >/dev/null 2>&1 || true
         modprobe sch_fq_codel >/dev/null 2>&1 || true
     fi
     for WIF in $WAN_IFS; do

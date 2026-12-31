@@ -1,4 +1,4 @@
-/* STORM ASUS RT-87U - STORM MONOLITH (4.0.0) Auth, Password & Standalone Screen Skin */
+/* STORM ASUS RT-87U - STORM PRISM (5.0.0) Auth, Password & Standalone Screen Skin */
 /* Harmonized jewel button gradients (>= 4.5:1 WCAG AA contrast with #ffffff across all 13 canonical accents) */
 :root, html[data-storm-accent="violet"] { --storm-btn-bg: linear-gradient(145deg, #7c3aed, #6d28d9); }
 html[data-storm-accent="cyan"]          { --storm-btn-bg: linear-gradient(145deg, #0e7490, #155e75); }
@@ -379,7 +379,7 @@ body.wrapper input[name="btn_modify"] {
   }
 }
 
-/* STORM MONOLITH (4.0.0) Frosted Obsidian & Crystal Porcelain Login Glass + 22x22 Dot-Field */
+/* STORM PRISM (5.0.0) Frosted Obsidian & Crystal Porcelain Login Glass + 22x22 Dot-Field */
 body, body.wrapper {
   background-image:
     radial-gradient(ellipse 58% 42% at 24% 38%, rgba(var(--storm-accent-rgb, 139, 92, 246), 0.14), transparent 68%),

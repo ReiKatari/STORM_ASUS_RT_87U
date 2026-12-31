@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.37)
+# STORM ASUS RT-87U - Live Client Control, Wake-on-LAN & Next-Gen Network Diagnostics (1.0.38)
 # Firewall-hook invariant: 'restore-blocks' makes 0 service calls, 0 nvram commit calls, and 0 JFFS writes.
 
 LOG_TAG="STORM-NETTOOLS"
@@ -234,7 +234,10 @@ snapshot_clients() {
         if [ -n "$Q_CNT" ] && [ "$Q_CNT" -gt 0 ] 2>/dev/null; then
             IDX=0
             while [ "$IDX" -lt "$Q_CNT" ] && [ "$IDX" -lt 24 ]; do
-                SMAC="$(qtn_rpc get_station_mac_addr wifi0 "$IDX" | grep -Eo '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' | tr 'a-f' 'A-F')"
+                _RAW_SMAC="$(qtn_rpc get_station_mac_addr wifi0 "$IDX")"
+                [ $? -eq 124 ] && break
+                SMAC="$(printf '%s\n' "$_RAW_SMAC" | grep -Eo '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' | tr 'a-f' 'A-F')"
+                [ -z "$SMAC" ] && [ -z "$_RAW_SMAC" ] && break
                 [ -n "$SMAC" ] && W5_MACS="${W5_MACS} ${SMAC}"
                 IDX=$((IDX + 1))
             done
@@ -328,7 +331,7 @@ EOF
     mv -f "$TMP" "$DIAG_JSON" 2>/dev/null
 
     # 1. Ping test (5 packets)
-    PING_OUT="$(ping -c 5 -W 2 "$HOST" 2>&1)"
+    PING_OUT="$(run_timeout 12 ping -c 5 -W 2 "$HOST" 2>&1)"
     LOSS="$(printf '%s\n' "$PING_OUT" | awk '/packet loss/{ if (match($0, /[0-9]+%[ \t]*packet loss/)) { s=substr($0, RSTART, RLENGTH); sub(/%.*/, "", s); print s+0; exit } }')"
     RTT_LINE="$(printf '%s\n' "$PING_OUT" | awk -F'=' '/round-trip|rtt/{print $2; exit}' | awk '{print $1}')"
     P_MIN="$(printf '%s' "$RTT_LINE" | cut -d'/' -f1)"
@@ -352,7 +355,7 @@ EOF
     # 3. Path MTU discovery (payload + 28 bytes IP/ICMP header)
     BEST_MTU=0
     for SZ in 1472 1464 1452 1420 1400 1360; do
-        if ping -c 1 -W 2 -M do -s "$SZ" "$HOST" >/dev/null 2>&1; then
+        if run_timeout 4 ping -c 1 -W 2 -M do -s "$SZ" "$HOST" >/dev/null 2>&1; then
             BEST_MTU=$((SZ + 28))
             break
         fi
@@ -363,8 +366,8 @@ EOF
     W1_OK="false"
     W0_IF="$(nvram get wan0_gw_ifname 2>/dev/null)"
     W1_IF="$(nvram get wan1_gw_ifname 2>/dev/null)"
-    [ -n "$W0_IF" ] && ping -c 2 -W 2 -I "$W0_IF" 1.1.1.1 >/dev/null 2>&1 && W0_OK="true"
-    [ -n "$W1_IF" ] && ping -c 2 -W 2 -I "$W1_IF" 1.1.1.1 >/dev/null 2>&1 && W1_OK="true"
+    [ -n "$W0_IF" ] && run_timeout 6 ping -c 2 -W 2 -I "$W0_IF" 1.1.1.1 >/dev/null 2>&1 && W0_OK="true"
+    [ -n "$W1_IF" ] && run_timeout 6 ping -c 2 -W 2 -I "$W1_IF" 1.1.1.1 >/dev/null 2>&1 && W1_OK="true"
 
     # Sanitize numeric values and escape log cleanly while preserving UTF-8 Cyrillic
     P_AVG="$(printf '%s' "$P_AVG" | awk '{v=$1+0; printf "%.2f", v}')"
@@ -389,15 +392,15 @@ case "$CMD" in
         snapshot_clients
         ;;
     restore-blocks)
-        acquire_lock net_tools_block 50
+        acquire_lock net_tools_block 50 || exit 1
         restore_blocks
         if [ -n "$(get_active_paused_list)" ]; then
             cru a storm_pause_tick "* * * * * /usr/sbin/storm-net-tools pause-tick" >/dev/null 2>&1
         else
             cru d storm_pause_tick >/dev/null 2>&1
         fi
-        snapshot_clients
         release_lock net_tools_block
+        spawn_detached /usr/sbin/storm-net-tools clients
         ;;
     block|unblock)
         UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
@@ -406,7 +409,7 @@ case "$CMD" in
                 log_msg "Refused to block router own MAC $UP (self-lockout protection)"
                 exit 0
             fi
-            acquire_lock net_tools_block 50
+            acquire_lock net_tools_block 50 || exit 1
             CUR="$(nvram get storm_blocked_macs 2>/dev/null | tr ',;' '  ' | tr 'a-f' 'A-F')"
             if [ "$CMD" = "block" ]; then
                 NEW="$(printf '%s' "$CUR $UP" | awk '{for(i=1;i<=NF;i++){m=toupper($i); if(m ~ /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/ && !seen[m]++){printf "%s%s",(c++?" ":""),m}}}')"
@@ -438,7 +441,7 @@ case "$CMD" in
             log_msg "Refused to pause router own MAC $UP (self-lockout protection)"
             exit 0
         fi
-        acquire_lock net_tools_block 50
+        acquire_lock net_tools_block 50 || exit 1
         NOW_EP="$(date +%s 2>/dev/null)"
         case "$NOW_EP" in ''|*[!0-9]*) NOW_EP=0 ;; esac
 
@@ -507,7 +510,7 @@ case "$CMD" in
     unpause)
         UP="$(printf '%s' "$ARG" | tr 'a-f' 'A-F')"
         if valid_mac "$UP"; then
-            acquire_lock net_tools_block 50
+            acquire_lock net_tools_block 50 || exit 1
             PFILE="$(get_paused_file_ro)"
             if [ -n "$PFILE" ] && [ -r "$PFILE" ]; then
                 PAUSED_TMP="${PFILE}.$$"

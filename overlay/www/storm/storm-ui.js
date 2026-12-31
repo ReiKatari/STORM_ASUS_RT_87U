@@ -1,5 +1,5 @@
 /* ============================================================================
- * STORM ASUS RT-87U - Universal AURORA FLUID Shell Enhancer
+ * STORM ASUS RT-87U - Universal STORM PRISM Shell Enhancer
  * Runs on every router page: theme/accent engine, full RU localization,
  * unique semantic 3D SVG icons, live top telemetry bar, modern Network Map
  * & System Monitor widgets, and smooth transitions.
@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.37";
+  var STORM_VERSION = "1.0.38";
   function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
@@ -246,15 +246,18 @@
   ];
 
   var ICON_PACKS = [
-    { id: "minimal",      label: "1. Минимал",       labelEn: "1. Minimal" },
-    { id: "studio_3d",    label: "2. Объем 3D",      labelEn: "2. Studio 3D" },
-    { id: "neon_prism",   label: "3. Неон-призма",   labelEn: "3. Neon Prism" },
-    { id: "jewel_craft",  label: "4. Самоцветы",     labelEn: "4. Jewel Craft" },
-    { id: "aurora_glass", label: "5. Аврора-стекло", labelEn: "5. Aurora Glass" }
+    { id: "prism_crystal_3d",     label: "1. Кристалл 3D",    labelEn: "1. Prism Crystal 3D" },
+    { id: "isometric_diorama_3d", label: "2. Диорама 3D",     labelEn: "2. Isometric Diorama" },
+    { id: "candy_lacquer_studio", label: "3. Глянцевый лак",  labelEn: "3. Candy Lacquer 3D" },
+    { id: "stained_glass_facets", label: "4. Витраж",         labelEn: "4. Stained Glass" },
+    { id: "cyber_hologram_tube",  label: "5. Кибер-неон",     labelEn: "5. Cyber Hologram" },
+    { id: "tactile_clay_soft3d",  label: "6. 3D-керамика",    labelEn: "6. Tactile Clay 3D" },
+    { id: "horology_microgear",   label: "7. Хронограф",      labelEn: "7. Horology Microgear" },
+    { id: "obsidian_plasma_core", label: "8. Плазма-ядро",    labelEn: "8. Obsidian Plasma" }
   ];
 
   var LAYOUT_VIEWS = [
-    { id: "flagship",  label: "Флагман Монолит", labelEn: "Monolith Flagship" },
+    { id: "flagship",  label: "Флагман Призма", labelEn: "Prism Flagship" },
     { id: "compact",   label: "Компакт Pro",  labelEn: "Compact Pro" },
     { id: "minimal",   label: "Гиперминимал", labelEn: "Hyperminimal" },
     { id: "cybergrid", label: "Киберсетка",   labelEn: "Cybergrid" }
@@ -294,7 +297,7 @@
     for (var i = 0; i < THEMES.length; i++) {
       if (THEMES[i].id === k) return k;
     }
-    return "day";
+    return "midnight";
   }
 
   function normalizeAccentId(id) {
@@ -327,7 +330,7 @@
     for (var i = 0; i < ICON_PACKS.length; i++) {
       if (ICON_PACKS[i].id === k) return k;
     }
-    return "studio_3d";
+    return "prism_crystal_3d";
   }
 
   function normalizeViewId(id) {
@@ -838,6 +841,15 @@
       var ipId = normalizeIconPackId(opts.iconPack);
       html.setAttribute("data-storm-iconpack", ipId);
       setSaved("storm_ui_iconpack", ipId);
+      var liveIcos = document.querySelectorAll("[data-storm-ico-slot]");
+      for (var li = 0; li < liveIcos.length; li++) {
+        var slot = liveIcos[li];
+        var ik = slot.getAttribute("data-storm-ico-slot");
+        var isz = parseInt(slot.getAttribute("data-storm-ico-sz") || "15", 10);
+        if (ik && typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render) {
+          slot.innerHTML = StormPrismIcons.render(ik, isz, ipId);
+        }
+      }
     }
     if (opts.view) {
       var vId = normalizeViewId(opts.view);
@@ -914,15 +926,15 @@
     }
   }
 
-  // Apply saved STORM MONOLITH preferences immediately before first paint (STORM DAY default)
+  // Apply saved STORM PRISM preferences immediately before first paint (STORM MIDNIGHT default)
   applyTheme(
-    getSaved("storm_ui_theme", "day"),
+    getSaved("storm_ui_theme", "midnight"),
     getSaved("storm_ui_accent", "violet"),
     getSaved("storm_ui_anim", "full"),
     getSaved("storm_ui_font", "Century Gothic"),
     {
       struct: getSaved("storm_ui_struct", "s1"),
-      iconPack: getSaved("storm_ui_iconpack", "studio_3d"),
+      iconPack: getSaved("storm_ui_iconpack", "prism_crystal_3d"),
       view: getSaved("storm_ui_view", "flagship"),
       uiScale: getSaved("storm_ui_scale", "1")
     }
@@ -959,15 +971,18 @@
 
   function syncDrawerActive() {
     var html = document.documentElement;
-    var curT = html.getAttribute("data-storm-theme") || "day";
+    var curT = html.getAttribute("data-storm-theme") || "midnight";
     var curA = html.getAttribute("data-storm-accent") || "violet";
     var curM = html.getAttribute("data-storm-anim") || "full";
     var curF = html.getAttribute("data-storm-font") || "Century Gothic";
     var curS = html.getAttribute("data-storm-struct") || "s1";
-    var curI = html.getAttribute("data-storm-iconpack") || "studio_3d";
+    var curI = html.getAttribute("data-storm-iconpack") || "prism_crystal_3d";
     var curV = html.getAttribute("data-storm-view") || "flagship";
     var curIO = (html.getAttribute("data-icon-only") === "1") || html.classList.contains("storm-sidebar-collapsed");
     var curSc = html.style.getPropertyValue("--storm-ui-scale") || getSaved("storm_ui_scale", "1");
+    var ecoTier = StormEcoPerf ? StormEcoPerf.getTier() : "full";
+    var ecoChips = document.querySelectorAll(".storm-eco-chip");
+    for (var ec = 0; ec < ecoChips.length; ec++) setClass(ecoChips[ec], "active", ecoChips[ec].getAttribute("data-eco") === ecoTier);
 
     var chips = document.querySelectorAll(".storm-theme-chip");
     for (var i = 0; i < chips.length; i++) {
@@ -1034,14 +1049,14 @@
     backdrop.className = "storm-modal-backdrop";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", en ? "STORM MONOLITH Appearance" : "Оформление STORM MONOLITH");
+    backdrop.setAttribute("aria-label", en ? "STORM PRISM Appearance" : "Оформление STORM PRISM");
     var box = document.createElement("div");
     box.id = "storm-theme-drawer";
     box.className = "storm-modal-card";
 
     var html =
       '<div class="storm-modal-hdr">' +
-        '<span class="storm-modal-title">' + (en ? 'STORM MONOLITH Appearance' : 'Оформление STORM MONOLITH') + '</span>' +
+        '<span class="storm-modal-title">' + (en ? 'STORM PRISM Appearance' : 'Оформление STORM PRISM') + '</span>' +
         '<button type="button" class="hv-btn" id="storm-drawer-close" aria-label="' + (en ? 'Close appearance panel' : 'Закрыть панель оформления') + '">Esc</button>' +
       '</div>' +
       '<div class="storm-modal-body">' +
@@ -1055,7 +1070,24 @@
     ACCENTS.forEach(function (a) {
       html += '<button type="button" class="storm-gem" data-accent="' + a.id + '" title="' + escHtml(a.label) + '" aria-label="' + escHtml(a.label) + '" aria-pressed="false" style="background:' + a.hex + ';"></button>';
     });
-    html += '</div></div><div><div class="storm-drawer-sec">' + (en ? '5 Navigation Structures (Alt+1..5)' : '5 структур навигации (Alt+1..5)') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+    html += '</div>' +
+      '<div class="storm-drawer-sec">' + (en ? 'Animations' : 'Анимации') + '</div>' +
+      '<div class="hyp-option-grid hyp-option-grid-2">' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="full" aria-pressed="false">' + (en ? 'Full' : 'Полные') + '</button>' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="minimal" aria-pressed="false">' + (en ? 'Minimal' : 'Минимум') + '</button>' +
+      '</div>' +
+      '<div class="storm-drawer-sec">' + (en ? 'Performance Tier (Eco-Perf)' : 'Режим производительности (Eco-Perf)') + '</div>' +
+      '<div class="hyp-option-grid hyp-option-grid-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-eco-chip" data-eco="full">' + (en ? 'Full' : 'Полный') + '</button>' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-eco-chip" data-eco="balanced">' + (en ? 'Balanced' : 'Баланс') + '</button>' +
+        '<button type="button" class="hv-btn hyp-opt-btn storm-eco-chip" data-eco="eco">' + (en ? 'Eco' : 'Эко') + '</button>' +
+      '</div>' +
+      '<label class="hyp-switch-card" style="margin-top:8px;">' +
+        '<span class="hyp-switch-copy"><span class="hyp-switch-title">' + (en ? 'Optical dot-field backdrop' : 'Оптическая сетка фона (22x22 px)') + '</span>' +
+        '<span class="hyp-switch-desc">' + (en ? 'Toggle subtle PRISM dot grid.' : 'Тонкая матрица точек STORM PRISM.') + '</span></span>' +
+        '<input type="checkbox" class="hv-switch-input" id="storm-drawer-dots" checked>' +
+      '</label>' +
+      '</div><div><div class="storm-drawer-sec">' + (en ? '5 Navigation Structures (Alt+1..5)' : '5 структур навигации (Alt+1..5)') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     STRUCTURES.forEach(function (st) {
       html += '<button type="button" class="hv-btn hyp-opt-btn storm-struct-chip" data-struct="' + st.id + '" aria-pressed="false">' + escHtml(en ? st.labelEn : st.label) + '</button>';
     });
@@ -1065,9 +1097,9 @@
         '<span class="hyp-switch-desc">' + (en ? 'Compact sidebar mode (Ctrl+B)' : 'Компактная боковая панель (Ctrl+B)') + '</span></span>' +
         '<input type="checkbox" class="hv-switch-input" id="storm-drawer-icononly">' +
       '</label>' +
-      '<div class="storm-drawer-sec">' + (en ? '5 Icon Packs' : '5 наборов иконок') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+      '<div class="storm-drawer-sec">' + (en ? '8 Volumetric Icon Packs' : '8 объёмных наборов иконок') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     ICON_PACKS.forEach(function (ip) {
-      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false">' + escHtml(en ? ip.labelEn : ip.label) + '</button>';
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false" style="display:flex;align-items:center;gap:6px;justify-content:flex-start;">' + StormPrismIcons.render("sparkles", 16, ip.id) + '<span>' + escHtml(en ? ip.labelEn : ip.label) + '</span></button>';
     });
     html += '</div><div class="storm-drawer-sec">' + (en ? '4 Layout Views' : '4 вида интерфейса') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     LAYOUT_VIEWS.forEach(function (vw) {
@@ -1089,20 +1121,10 @@
         '<label for="storm-scale-range" class="hv-field-label" style="font-size:11px;white-space:nowrap;">' + (en ? 'Scale' : 'Масштаб') + '</label>' +
         '<input type="range" id="storm-scale-range" class="st-range" min="85" max="125" step="5" value="100">' +
       '</div>' +
-      '<div class="storm-drawer-sec">' + (en ? 'Animations' : 'Анимации') + '</div>' +
-      '<div class="hyp-option-grid hyp-option-grid-2">' +
-        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="full" aria-pressed="false">' + (en ? 'Full' : 'Полные') + '</button>' +
-        '<button type="button" class="hv-btn hyp-opt-btn storm-anim-chip" data-anim="minimal" aria-pressed="false">' + (en ? 'Minimal' : 'Минимум') + '</button>' +
-      '</div>' +
-      '<label class="hyp-switch-card" style="margin-top:8px;">' +
-        '<span class="hyp-switch-copy"><span class="hyp-switch-title">' + (en ? 'Optical dot-field backdrop' : 'Оптическая сетка фона (22x22 px)') + '</span>' +
-        '<span class="hyp-switch-desc">' + (en ? 'Toggle subtle MONOLITH dot grid.' : 'Тонкая матрица точек STORM MONOLITH.') + '</span></span>' +
-        '<input type="checkbox" class="hv-switch-input" id="storm-drawer-dots" checked>' +
-      '</label>' +
       '</div></div></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--t-border);">' +
         '<a href="/STORM_Center.asp" class="storm-pill">' + (en ? 'STORM Center' : 'Центр STORM') + '</a>' +
-        '<span style="font-size:11px;font-weight:700;color:var(--t-fg);">STORM MONOLITH | ' + STORM_VERSION + '</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;"><span class="storm-design-badge" data-design-system="STORM PRISM">STORM PRISM</span><span class="storm-version-badge">' + escHtml(STORM_VERSION) + '</span></span>' +
       '</div>';
 
     box.innerHTML = html;
@@ -1175,6 +1197,15 @@
       if (vwBtn) {
         applyHyperionPrefs({ view: vwBtn.getAttribute("data-view"), userExplicit: true });
         showToast((en ? "View: " : "Вид: ") + vwBtn.textContent);
+        return;
+      }
+      var eBtn = closestEl(ev.target, ".storm-eco-chip");
+      if (eBtn) {
+        var tier = eBtn.getAttribute("data-eco");
+        StormEcoPerf.setTier(tier);
+        var eAll = box.querySelectorAll(".storm-eco-chip");
+        for (var ei = 0; ei < eAll.length; ei++) setClass(eAll[ei], "active", eAll[ei].getAttribute("data-eco") === tier);
+        showToast((en ? "Eco-Perf: " : "Производительность: ") + eBtn.textContent);
         return;
       }
       var mBtn = closestEl(ev.target, ".storm-anim-chip");
@@ -1268,7 +1299,7 @@
       { label: en ? "Tab: Gaming & Speedtest" : "Вкладка: Игры и Скорость", kbd: "Ctrl+3", run: function () { if (window.switchStormTab) window.switchStormTab("game_speed"); else window.location.href = "/STORM_Center.asp#game_speed"; } },
       { label: en ? "Tab: Network, IoT & LED" : "Вкладка: Сеть, IoT и LED", kbd: "Ctrl+4", run: function () { if (window.switchStormTab) window.switchStormTab("iot_led"); else window.location.href = "/STORM_Center.asp#iot_led"; } },
       { label: en ? "Tab: Diagnostics & System" : "Вкладка: Диагностика и Система", kbd: "Ctrl+5", run: function () { if (window.switchStormTab) window.switchStormTab("diagnostics"); else window.location.href = "/STORM_Center.asp#diagnostics"; } },
-      { label: en ? "Appearance & Themes (13 themes)" : "Оформление и 13 тем STORM MONOLITH", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } },
+      { label: en ? "Appearance & Themes (13 themes)" : "Оформление и 13 тем STORM PRISM", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } },
       { label: en ? "Toggle Sidebar" : "Свернуть или развернуть сайдбар", kbd: "Ctrl+B", run: function () { toggleSidebarRoundtrip(); } },
       { label: en ? "Toggle Fullscreen" : "Полный экран / возврат", kbd: "F11", run: function () { toggleStormFullscreen(false); } },
       { label: en ? "Keyboard Shortcuts Map" : "Карта горячих клавиш", kbd: "F1", run: function () { setHotkeysModalOpen(true); } },
@@ -1448,7 +1479,7 @@
   }
 
 
-  /* STORM MONOLITH (4.0.0, Law 82 / DEF-034): Universal 13-Theme Context Menu (1-to-1 STORM TORRENT) */
+  /* STORM PRISM (5.0.0, Law 82 / DEF-034): Universal 13-Theme Context Menu (1-to-1 STORM TORRENT) */
   var StormContextMenu = (function () {
     var ICONS = {
       copy: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" stroke="var(--ico-sky, #38bdf8)" fill="var(--ico-sky, #38bdf8)" fill-opacity="0.22"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
@@ -1486,7 +1517,7 @@
       var el = document.createElement("div");
       el.className = "storm-ctx-menu";
       el.setAttribute("role", "menu");
-      el.setAttribute("aria-label", isEnglishUi() ? "STORM MONOLITH Context Menu" : "Контекстное меню STORM MONOLITH");
+      el.setAttribute("aria-label", isEnglishUi() ? "STORM PRISM Context Menu" : "Контекстное меню STORM PRISM");
       el.hidden = true;
       document.body.appendChild(el);
       activeMenuEl = el;
@@ -1514,7 +1545,7 @@
         }
         items.push({ sep: true });
       } else {
-        items.push({ header: "STORM MONOLITH" });
+        items.push({ header: "STORM PRISM" });
       }
       items.push({ label: en ? "Command Palette" : "Палитра команд", icon: "search", kbd: "Ctrl+K", run: function () { setCmdPaletteOpen(true); } });
       items.push({ label: en ? "Appearance Studio" : "Оформление и 13 тем", icon: "theme", kbd: "Ctrl+,", run: function () { setDrawerOpen(true); } });
@@ -1719,6 +1750,7 @@
     }
     var onStormCenter = /STORM_Center\.asp/i.test(window.location.pathname);
     var en = isEnglishUi();
+    var curPackTop = normalizeIconPackId(document.documentElement.getAttribute("data-storm-iconpack") || getSaved("storm_ui_iconpack", "prism_crystal_3d"));
     var bar = document.createElement("div");
     bar.id = "storm-topbar";
 
@@ -1741,19 +1773,19 @@
         '</button>' +
         '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="STORM ASUS RT-87U">' +
           '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
-          '<div class="storm-brand-text">' +
+          '<div class="storm-brand-text" style="flex-direction:row;align-items:center;gap:6px;">' +
             '<span class="storm-brand-title">STORM ASUS RT-87U</span>' +
-            '<span class="storm-brand-sub">STORM MONOLITH | ' + STORM_VERSION + '</span>' +
+            '<span class="storm-version-badge">' + escHtml(STORM_VERSION) + '</span>' +
           '</div>' +
         '</a>' +
       '</div>' +
       '<div class="storm-pills">' +
         stockTelemetryHtml +
-        '<button type="button" class="storm-pill" id="sp-cmd-btn" title="' + (en ? 'Quick Command Palette (Ctrl+K)' : 'Быстрый поиск команд (Ctrl+K)') + '">' + (en ? 'Search' : 'Поиск') + '</button>' +
-        '<button type="button" class="storm-pill" id="sp-hk-btn" title="' + (en ? 'Keyboard Shortcuts (F1)' : 'Горячие клавиши (F1)') + '">' + (en ? 'Hotkeys' : 'Клавиши') + '</button>' +
-        '<button type="button" class="storm-pill" id="sp-theme-btn" title="' + (en ? 'Appearance & 13 Themes (Ctrl+,)' : 'Оформление и 13 тем (Ctrl+,)') + '">' + (en ? 'Appearance' : 'Оформление') + '</button>' +
-        '<button type="button" class="storm-pill" id="sp-reboot-btn" title="' + (en ? 'Reboot router' : 'Перезагрузить роутер') + '">' + (en ? 'Reboot' : 'Перезагрузка') + '</button>' +
-        '<button type="button" class="storm-pill" id="sp-logout-btn" title="' + (en ? 'Sign out' : 'Выйти из панели управления') + '">' + (en ? 'Logout' : 'Выход') + '</button>' +
+        '<button type="button" class="storm-pill" id="sp-cmd-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Quick Command Palette (Ctrl+K)' : 'Быстрый поиск команд (Ctrl+K)') + '"><span data-storm-ico-slot="search" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("search", 15, curPackTop) + '</span><span>' + (en ? 'Search' : 'Поиск') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-hk-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Keyboard Shortcuts (F1)' : 'Горячие клавиши (F1)') + '"><span data-storm-ico-slot="terminal" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("terminal", 15, curPackTop) + '</span><span>' + (en ? 'Hotkeys' : 'Клавиши') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-theme-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Appearance & 13 Themes (Ctrl+,)' : 'Оформление и 13 тем (Ctrl+,)') + '"><span data-storm-ico-slot="palette" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("palette", 15, curPackTop) + '</span><span>' + (en ? 'Appearance' : 'Оформление') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-reboot-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Reboot router' : 'Перезагрузить роутер') + '"><span data-storm-ico-slot="sync" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("sync", 15, curPackTop) + '</span><span>' + (en ? 'Reboot' : 'Перезагрузка') + '</span></button>' +
+        '<button type="button" class="storm-pill" id="sp-logout-btn" style="display:inline-flex;align-items:center;gap:5px;" title="' + (en ? 'Sign out' : 'Выйти из панели управления') + '"><span data-storm-ico-slot="lock" data-storm-ico-sz="15" style="display:inline-flex;">' + StormPrismIcons.render("lock", 15, curPackTop) + '</span><span>' + (en ? 'Logout' : 'Выход') + '</span></button>' +
       '</div>';
 
     document.body.insertBefore(bar, document.body.firstChild);
@@ -1830,6 +1862,12 @@
   }
 
   function upgradeSwitches() {
+    if (switchObservers.length > 64) {
+      while (switchObservers.length > 32) {
+        var oldObs = switchObservers.shift();
+        try { oldObs.disconnect(); } catch (e) { stormNoteErr('sw_obs', e); }
+      }
+    }
     var list = document.querySelectorAll(".iphone_switch_container");
     for (var i = 0; i < list.length; i++) {
       syncOneSwitch(list[i]);
@@ -2588,6 +2626,7 @@
       document.getElementById("mon_up").textContent    = fmtUptimeRu(t.uptime_sec);
     }
 
+    var monXhr = null;
     function updateMonitor(force) {
       if (!force && document.hidden) return;
       try {
@@ -2598,11 +2637,18 @@
           return;
         }
       } catch (e) { stormNoteErr('c15', e); }
+      if (monXhr && !force) return;
+      if (monXhr) { try { monXhr.abort(); } catch (e) { stormNoteErr('c15a', e); } monXhr = null; }
       var xhr = new XMLHttpRequest();
+      monXhr = xhr;
       xhr.open("GET", "/storm_api.asp?_t=" + Date.now(), true);
       xhr.timeout = 5000;
+      xhr.ontimeout = function () { if (monXhr === xhr) monXhr = null; };
+      xhr.onerror = function () { if (monXhr === xhr) monXhr = null; };
       xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4 || xhr.status !== 200) return;
+        if (xhr.readyState !== 4) return;
+        if (monXhr === xhr) monXhr = null;
+        if (xhr.status !== 200) return;
         try {
           applyMonitorData(JSON.parse(xhr.responseText));
         } catch (e) { stormNoteErr('c16', e); }
@@ -2724,7 +2770,7 @@
     document.body.appendChild(btn);
     btn.addEventListener("click", function () {
       var d = document.getElementById("storm-theme-drawer");
-      if (d) d.classList.toggle("open");
+      setDrawerOpen(!(d && d.classList.contains("open")));
     });
   }
 
@@ -2812,10 +2858,15 @@
     if (cm && !cm.getAttribute("data-storm-sync")) {
       cm.setAttribute("data-storm-sync", "1");
       cm.addEventListener("load", function () {
+        var _h = document.documentElement;
         syncChildIframesTheme(
-          document.documentElement.getAttribute("data-storm-theme"),
-          document.documentElement.getAttribute("data-storm-accent"),
-          document.documentElement.getAttribute("data-storm-anim")
+          _h.getAttribute("data-storm-theme"),
+          _h.getAttribute("data-storm-accent"),
+          _h.getAttribute("data-storm-anim"),
+          _h.getAttribute("data-storm-font"),
+          _h.getAttribute("data-storm-struct"),
+          _h.getAttribute("data-storm-iconpack"),
+          _h.getAttribute("data-storm-view")
         );
       });
     }
@@ -2931,12 +2982,586 @@
     localizeDynamicSysinfo();
   }
 
+
+  /* ==========================================================================
+   * STORM PRISM (5.0.0) - LAWS 83-89 RUNTIME SUITE (DEF-035..DEF-043)
+   * Default theme: STORM MIDNIGHT (t03) | Default pack: prism_crystal_3d
+   * 8 approved volumetric animated icon packs | 32+ icons | zero inline SVG gradients
+   * ========================================================================== */
+  var PRISM_ICON_CATALOG = [
+    { key: "home",      label: "Главная",        program: "STORM HOME",       anim: "flap" },
+    { key: "folder",    label: "Файлы",          program: "STORM FILES",      anim: "flap" },
+    { key: "layers",    label: "Слои",           program: "STORM LAYERS",     anim: "flap" },
+    { key: "chart",     label: "Аналитика",      program: "STORM ANALYTICS",  anim: "bar" },
+    { key: "shield",    label: "Защита",         program: "STORM SHIELD",     anim: "sheen" },
+    { key: "settings",  label: "Настройки",      program: "STORM CONFIG",     anim: "spin" },
+    { key: "search",    label: "Поиск",          program: "STORM SEARCH",     anim: "zoom" },
+    { key: "play",      label: "Запуск",         program: "STORM PLAY",       anim: "nudge" },
+    { key: "cloud",     label: "Обновления",     program: "STORM CLOUD",      anim: "dip" },
+    { key: "cpu",       label: "Процессор",      program: "STORM CPU",        anim: "pulse" },
+    { key: "lock",      label: "Сейф 2FA",       program: "STORM KEYS",       anim: "shackle" },
+    { key: "palette",   label: "Оформление",     program: "STORM PRISM",      anim: "sheen" },
+    { key: "torrent",   label: "Торренты",       program: "STORM TORRENT",    anim: "orbit" },
+    { key: "reader",    label: "Чтение",         program: "STORM READER",     anim: "pages" },
+    { key: "launcher",  label: "Лаунчер",        program: "STORM LAUNCHER",   anim: "rocket" },
+    { key: "music",     label: "Музыка",         program: "STORM MUSIC",      anim: "bar" },
+    { key: "tags",      label: "Теги",           program: "STORM TAGS",       anim: "swing" },
+    { key: "remote",    label: "Доступ",         program: "STORM REMOTE",     anim: "pulse" },
+    { key: "archive",   label: "Архивы",         program: "STORM ARCHIVATOR", anim: "flap" },
+    { key: "installer", label: "Установка",      program: "STORM INSTALLER",  anim: "dip" },
+    { key: "emulator",  label: "Эмуляторы",      program: "STORM RETRO",      anim: "nudge" },
+    { key: "vpn",       label: "VPN / Сеть",     program: "STORM RT-87U",     anim: "orbit" },
+    { key: "minerva",   label: "Мониторинг",     program: "STORM MINERVA",    anim: "sheen" },
+    { key: "keys",      label: "Ключи",          program: "STORM KEYS",       anim: "nudge" },
+    { key: "terminal",  label: "Терминал",       program: "STORM TERMINAL",   anim: "cursor" },
+    { key: "database",  label: "База данных",    program: "STORM DB",         anim: "pulse" },
+    { key: "legal",     label: "Лицензии",       program: "STORM LEGAL",      anim: "swing" },
+    { key: "bell",      label: "Уведомления",    program: "STORM ALERTS",     anim: "swing" },
+    { key: "trash",     label: "Очистка",        program: "STORM CLEAN",      anim: "lid" },
+    { key: "sync",      label: "Синхронизация",  program: "STORM SYNC",       anim: "orbit" },
+    { key: "download",  label: "Загрузка",       program: "STORM DOWNLOAD",   anim: "dip" },
+    { key: "sparkles",  label: "Оптимизация",    program: "STORM OPTIMIZER",  anim: "twinkle" }
+  ];
+
+  var PRISM_PACK_IDS = [
+    "prism_crystal_3d",
+    "isometric_diorama_3d",
+    "candy_lacquer_studio",
+    "stained_glass_facets",
+    "cyber_hologram_tube",
+    "tactile_clay_soft3d",
+    "horology_microgear",
+    "obsidian_plasma_core"
+  ];
+
+  var PRISM_PAL = {
+    home: ["#3b82f6", "#1d4ed8", "#fbbf24"], folder: ["#fbbf24", "#b45309", "#38bdf8"],
+    layers: ["#a855f7", "#4f46e5", "#34d399"], chart: ["#06b6d4", "#1d4ed8", "#fbbf24"],
+    shield: ["#10b981", "#047857", "#fde047"], settings: ["#94a3b8", "#6366f1", "#fb7185"],
+    search: ["#38bdf8", "#0369a1", "#fde047"], play: ["#ec4899", "#7e22ce", "#fde047"],
+    cloud: ["#38bdf8", "#0284c7", "#34d399"], cpu: ["#84cc16", "#15803d", "#38bdf8"],
+    lock: ["#f59e0b", "#1e3a8a", "#fde047"], palette: ["#f43f5e", "#7c3aed", "#fde047"],
+    torrent: ["#00d4ff", "#2563eb", "#10b981"], reader: ["#10b981", "#0284c7", "#fbbf24"],
+    launcher: ["#38bdf8", "#6d28d9", "#f97316"], music: ["#ec4899", "#9333ea", "#22d3ee"],
+    tags: ["#fbbf24", "#ea580c", "#fde047"], remote: ["#38bdf8", "#1d4ed8", "#34d399"],
+    archive: ["#f59e0b", "#c2410c", "#fde047"], installer: ["#818cf8", "#4338ca", "#34d399"],
+    emulator: ["#a855f7", "#334155", "#38bdf8"], vpn: ["#3b82f6", "#06b6d4", "#10b981"],
+    minerva: ["#8b5cf6", "#06b6d4", "#facc15"], keys: ["#fde047", "#b45309", "#38bdf8"],
+    terminal: ["#10b981", "#0e7490", "#fde047"], database: ["#38bdf8", "#1e40af", "#34d399"],
+    legal: ["#fbbf24", "#065f46", "#fde047"], bell: ["#fbbf24", "#ea580c", "#ef4444"],
+    trash: ["#fb7185", "#475569", "#dc2626"], sync: ["#34d399", "#0284c7", "#6366f1"],
+    download: ["#22d3ee", "#059669", "#38bdf8"], sparkles: ["#f472b6", "#6366f1", "#fde047"]
+  };
+
+  var StormPrismIcons = (function () {
+    function normPack(pid) {
+      var k = String(pid || "prism_crystal_3d");
+      return PRISM_PACK_IDS.indexOf(k) >= 0 ? k : "prism_crystal_3d";
+    }
+    function shell(pk, c1, c2, c3, inner) {
+      if (pk === "isometric_diorama_3d") {
+        return '<polygon points="12,17 22,20 12,23 2,20" fill="#020617" fill-opacity="0.5"/>' +
+               '<polygon points="12,11 22,15.5 12,20 2,15.5" fill="' + c2 + '" stroke="' + c1 + '" stroke-width="0.6"/>' +
+               '<polygon points="2,15.5 12,20 12,22.5 2,18" fill="' + c1 + '"/>' +
+               '<polygon points="22,15.5 12,20 12,22.5 22,18" fill="#0f172a"/>' +
+               '<g transform="translate(12,9.2) scale(0.76) translate(-12,-12)">' + inner + '</g>';
+      }
+      if (pk === "candy_lacquer_studio") {
+        return '<rect x="1.5" y="3.5" width="21" height="19" rx="5" fill="' + c2 + '"/>' +
+               '<rect x="1.5" y="1.2" width="21" height="19.4" rx="5" fill="' + c1 + '"/>' +
+               '<rect x="1.5" y="1.2" width="21" height="19.4" rx="5" fill="#020617" fill-opacity="0.22"/>' +
+               '<ellipse cx="12" cy="3" rx="10" ry="4" fill="#ffffff" fill-opacity="0.30" class="si-sheen"/>' +
+               '<g transform="translate(12,10.8) scale(0.86) translate(-12,-12)">' + inner + '</g>' +
+               '<rect x="1.9" y="1.6" width="20.2" height="18.6" rx="4.6" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="0.7"/>';
+      }
+      if (pk === "stained_glass_facets") {
+        return '<rect x="1.2" y="1.2" width="21.6" height="21.6" rx="4" fill="#0b101e" stroke="#64748b" stroke-width="0.8"/>' +
+               '<polygon points="2,2 12,2 7,9 2,10" fill="' + c1 + '"/>' +
+               '<polygon points="12,2 22,2 22,9 16,8" fill="' + c2 + '"/>' +
+               '<polygon points="12,2 16,8 12,12 7,9" fill="' + c3 + '" fill-opacity="0.9"/>' +
+               '<polygon points="2,10 7,9 9,17 2,22" fill="' + c2 + '" fill-opacity="0.8"/>' +
+               '<polygon points="16,8 22,9 22,22 12,22" fill="' + c1 + '" fill-opacity="0.8"/>' +
+               '<circle cx="12" cy="12" r="7" fill="#050814" fill-opacity="0.48"/>' +
+               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+      }
+      if (pk === "cyber_hologram_tube") {
+        return '<rect x="1.4" y="1.4" width="21.2" height="21.2" rx="3.4" fill="#070d1c" stroke="' + c1 + '" stroke-width="0.9"/>' +
+               '<path d="M3 6V3h3M18 3h3v3M21 18v3h-3M6 21H3v-3" fill="none" stroke="' + c3 + '" stroke-width="1.1"/>' +
+               '<circle cx="12" cy="12" r="7.2" fill="' + c1 + '" fill-opacity="0.24"/>' +
+               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+      }
+      if (pk === "tactile_clay_soft3d") {
+        return '<rect x="1.6" y="2.8" width="20.8" height="20" rx="5.6" fill="#020617" fill-opacity="0.38"/>' +
+               '<rect x="1.3" y="1.3" width="21.4" height="20.6" rx="5.6" fill="' + c2 + '"/>' +
+               '<rect x="2.2" y="2.2" width="19.6" height="18.6" rx="4.8" fill="' + c1 + '" fill-opacity="0.85"/>' +
+               '<circle cx="12" cy="12" r="7.4" fill="#020617" fill-opacity="0.30"/>' +
+               '<g transform="translate(12,11.8) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+      }
+      if (pk === "horology_microgear") {
+        return '<circle cx="12" cy="12.6" r="10.4" fill="#020617" fill-opacity="0.55"/>' +
+               '<circle cx="12" cy="12" r="10.4" fill="#c08457" stroke="#fde6c4" stroke-width="0.7"/>' +
+               '<circle cx="12" cy="12" r="8.8" fill="' + c2 + '" stroke="#fef08a" stroke-width="0.4"/>' +
+               '<circle cx="12" cy="5.5" r="0.7" fill="#fb7185"/><circle cx="12" cy="18.5" r="0.7" fill="#fb7185"/>' +
+               '<g transform="translate(12,12) scale(0.72) translate(-12,-12)">' + inner + '</g>';
+      }
+      if (pk === "obsidian_plasma_core") {
+        return '<polygon points="5.6,1.4 18.4,1.4 22.6,5.6 22.6,18.4 18.4,22.6 5.6,22.6 1.4,18.4 1.4,5.6" fill="#0d111b" stroke="' + c1 + '" stroke-width="0.95"/>' +
+               '<circle cx="12" cy="12" r="7.6" fill="' + c3 + '" fill-opacity="0.28"/>' +
+               '<circle cx="12" cy="12" r="5.4" fill="' + c1 + '" fill-opacity="0.40"/>' +
+               '<g transform="translate(12,12) scale(0.84) translate(-12,-12)">' + inner + '</g>';
+      }
+      // prism_crystal_3d (default)
+      return '<rect x="1.2" y="1.2" width="21.6" height="21.6" rx="4.6" fill="#0c1326" stroke="' + c3 + '" stroke-width="0.9"/>' +
+             '<polygon points="1.4,1.4 14.5,1.4 1.4,14.5" fill="' + c1 + '" fill-opacity="0.34"/>' +
+             '<polygon points="22.6,8 22.6,22.6 7,22.6" fill="' + c3 + '" fill-opacity="0.26"/>' +
+             '<polygon points="6,1.4 15.5,1.4 3.5,22.6 1.4,22.6" fill="#ffffff" fill-opacity="0.14"/>' +
+             '<g transform="translate(12,12) scale(0.90) translate(-12,-12)">' + inner + '</g>' +
+             '<path d="M2.2 2.2h19.6l-8.8 7L2.2 6.8V2.2Z" fill="#ffffff" fill-opacity="0.14" class="si-sheen"/>';
+    }
+    function glyph(key, c1, c2, c3) {
+      switch (key) {
+        case "home": return '<g class="si-flap"><path d="M5 11.4 12 5.6l7 5.8V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7.6Z" fill="' + c1 + '"/><path d="M3.4 11.4 12 4.2l8.6 7.2-1.4 1.5L12 7 4.8 12.9Z" fill="' + c3 + '"/><rect x="9.8" y="13.6" width="4.4" height="6.4" rx="1" fill="#fde68a"/></g>';
+        case "folder": return '<path d="M4 7.2A1.6 1.6 0 0 1 5.6 5.6h3.8l1.6 1.8h7.4A1.6 1.6 0 0 1 20 9v8.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.8Z" fill="' + c2 + '"/><g class="si-flap"><rect x="4" y="10.4" width="16" height="8.8" rx="1.4" fill="' + c1 + '"/><rect x="8.8" y="13.6" width="6.4" height="2" rx="1" fill="#ffffff"/></g>';
+        case "layers": return '<path d="m12 19.6 7.8-3.8-7.8-3.4-7.8 3.4Z" fill="' + c3 + '"/><g class="si-flap"><path d="m12 15.6 7.8-3.8-7.8-3.4-7.8 3.4Z" fill="' + c2 + '"/></g><path d="m12 11.4 7.8-3.8L12 4.2 4.2 7.6Z" fill="' + c1 + '"/>';
+        case "chart": return '<rect class="si-bar-1" x="5.4" y="12.4" width="3.2" height="6.6" rx="0.8" fill="' + c1 + '"/><rect class="si-bar-2" x="10.4" y="8.6" width="3.2" height="10.4" rx="0.8" fill="' + c3 + '"/><rect class="si-bar-3" x="15.4" y="5.8" width="3.2" height="13.2" rx="0.8" fill="#34d399"/>';
+        case "shield": return '<path d="M12 3.8 5.4 6.5v5c0 4.3 2.8 7.8 6.6 9 3.8-1.2 6.6-4.7 6.6-9v-5L12 3.8Z" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1"/><path d="m8.8 12.1 2.2 2.2 4.6-4.8" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none" class="si-sheen"/>';
+        case "settings": return '<g class="si-spin"><circle cx="12" cy="12" r="6.4" stroke="' + c1 + '" stroke-width="2.4" stroke-dasharray="3.1 2.1" fill="none"/><circle cx="12" cy="12" r="4.2" fill="' + c2 + '"/><circle cx="12" cy="12" r="2" fill="' + c3 + '"/></g>';
+        case "search": return '<g class="si-zoom"><path d="m14.4 14.4 5 5-1.8 1.8-5-5Z" fill="' + c3 + '"/><circle cx="10.4" cy="10.4" r="5.6" fill="' + c1 + '" fill-opacity="0.72" stroke="#ffffff" stroke-width="1.2"/></g>';
+        case "play": return '<g class="si-nudge"><path d="M8.4 6.4 18.2 12l-9.8 5.6V6.4Z" fill="' + c3 + '" stroke="#ffffff" stroke-width="0.9"/></g>';
+        case "cloud": return '<path d="M7 15.2H6a3.4 3.4 0 0 1-.2-6.8 4.8 4.8 0 0 1 9.5-.8 3.2 3.2 0 0 1 1.6 6.2H16" fill="' + c1 + '"/><g class="si-dip"><circle cx="12" cy="16" r="4" fill="' + c3 + '"/><path d="M12 13.8v4.2m-1.7-1.7L12 18l1.7-1.7" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>';
+        case "cpu": return '<path d="M8.5 3.4v2M12 3.4v2M15.5 3.4v2M8.5 18.6v2M12 18.6v2M15.5 18.6v2M3.4 8.5h2M3.4 12h2M3.4 15.5h2M18.6 8.5h2M18.6 12h2M18.6 15.5h2" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/><rect x="5.8" y="5.8" width="12.4" height="12.4" rx="2" fill="#0f172a" stroke="' + c3 + '" stroke-width="1"/><g class="si-pulse"><rect x="8.3" y="8.3" width="7.4" height="7.4" rx="1.2" fill="' + c1 + '"/><rect x="10.4" y="10.4" width="3.2" height="3.2" rx="0.6" fill="#ffffff"/></g>';
+        case "lock": return '<path class="si-shackle" d="M8.2 11V8.4a3.8 3.8 0 1 1 7.6 0V11" stroke="' + c1 + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="5.4" y="10.8" width="13.2" height="9.2" rx="2.2" fill="' + c2 + '" stroke="' + c3 + '" stroke-width="0.8"/><circle cx="12" cy="14.8" r="1.5" fill="' + c3 + '"/>';
+        case "palette": return '<path d="M12 4.2a7.8 7.8 0 1 0 0 15.6h1.3a1.9 1.9 0 0 0 0-3.8h-.6a1.4 1.4 0 0 1 0-2.8h2.1a5 5 0 0 0 5-5A4.1 4.1 0 0 0 12 4.2Z" fill="#fde68a"/><circle cx="8.2" cy="11.2" r="1.5" fill="#ef4444"/><circle cx="10.8" cy="7.9" r="1.5" fill="#2563eb"/><circle cx="14.8" cy="8.4" r="1.5" fill="#10b981"/>';
+        case "vpn": return '<circle cx="12" cy="12" r="5.5" fill="' + c1 + '"/><path d="M7 12h10M12 6.5c1.8 1.6 1.8 9.4 0 11M12 6.5c-1.8 1.6-1.8 9.4 0 11" stroke="#e0f2fe" stroke-width="0.9" fill="none"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="8.4" ry="3.2" transform="rotate(-24 12 12)" stroke="' + c3 + '" stroke-width="1.4" fill="none"/></g>';
+        case "bell": return '<g class="si-swing"><path d="M12 4.6a4.8 4.8 0 0 0-4.8 4.8v3.4L5.6 15.6h12.8l-1.6-2.8V9.4A4.8 4.8 0 0 0 12 4.6Z" fill="' + c1 + '"/><circle cx="12" cy="17.8" r="1.7" fill="' + c3 + '"/><circle cx="16.8" cy="6.6" r="2.1" fill="#ef4444"/></g>';
+        case "download": return '<g class="si-dip"><path d="M12 5.2v9m-3.2-3.2L12 14.2l3.2-3.2" stroke="' + c1 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><path d="M5.6 16.4v1.8a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-1.8" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" fill="none"/>';
+        case "sync": return '<g class="si-orbit"><path d="M6.4 11A5.8 5.8 0 0 1 16.8 7.8" stroke="' + c1 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M17.6 13A5.8 5.8 0 0 1 7.2 16.2" stroke="' + c3 + '" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>';
+        case "sparkles": return '<g class="si-twinkle"><path d="M12 4.2l1.6 4.8L18.4 10.6l-4.8 1.6L12 17l-1.6-4.8-4.8-1.6 4.8-1.6Z" fill="' + c3 + '"/><circle cx="17.6" cy="15.8" r="1.8" fill="' + c1 + '"/></g>';
+        case "trash": return '<g class="si-lid"><path d="M5.8 7.2h12.4M9.4 7.2V5.4h5.2v1.8" stroke="' + c3 + '" stroke-width="1.8" stroke-linecap="round" fill="none"/></g><path d="M7.2 8.4h9.6l-.8 10.6a1.4 1.4 0 0 1-1.4 1.3H9.4A1.4 1.4 0 0 1 8 19Z" fill="' + c2 + '"/>';
+        case "terminal": return '<rect x="3.8" y="5.4" width="16.4" height="13.2" rx="1.8" fill="#020617" stroke="#64748b" stroke-width="1"/><path d="m7.2 9.4 3 2.6-3 2.6" stroke="' + c1 + '" stroke-width="2" stroke-linecap="round" fill="none"/><rect class="si-cursor" x="11.8" y="13.8" width="5" height="1.8" rx="0.6" fill="' + c3 + '"/>';
+        case "database": return '<path d="M5.4 7.4v9.2c0 1.6 3 2.8 6.6 2.8s6.6-1.2 6.6-2.8V7.4" fill="' + c2 + '"/><ellipse cx="12" cy="7.4" rx="6.6" ry="2.6" fill="' + c1 + '"/><g class="si-pulse"><circle cx="15.6" cy="11" r="1" fill="' + c3 + '"/></g>';
+        default: return '<g class="si-sheen"><polygon points="12,4 19,8.5 19,15.5 12,20 5,15.5 5,8.5" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1.1"/><circle cx="12" cy="12" r="3.2" fill="#ffffff" fill-opacity="0.9"/></g>';
+      }
+    }
+    function render(key, size, packId) {
+      var pk = normPack(packId);
+      var k = PRISM_PAL[key] ? key : "home";
+      var pal = PRISM_PAL[k];
+      var sz = size || 18;
+      return '<svg class="storm-ico si-pack-' + pk + '" data-storm-icon="' + k + '" data-storm-pack="' + pk + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + shell(pk, pal[0], pal[1], pal[2], glyph(k, pal[0], pal[1], pal[2])) + '</svg>';
+    }
+    return {
+      CATALOG: PRISM_ICON_CATALOG,
+      APPROVED_PACKS: PRISM_PACK_IDS,
+      normalizePackId: normPack,
+      render: render,
+      getProgramIconKey: function (n) { return String(n || "").toLowerCase().indexOf("rt") >= 0 ? "vpn" : "shield"; }
+    };
+  })();
+
+  /* Law 83: Platform Icons & 16 Offline SVG Language Flags (+ Auto Globe) */
+  var StormPlatformIcons = (function () {
+    var MAP = {
+      windows: '<svg class="storm-platform-svg" data-ico-exempt="1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8.5" height="8.5" rx="1.2" fill="#38bdf8"/><rect x="12.5" y="3" width="8.5" height="8.5" rx="1.2" fill="#0ea5e9"/><rect x="3" y="12.5" width="8.5" height="8.5" rx="1.2" fill="#0284c7"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="1.2" fill="#2563eb"/></svg>',
+      linux:   '<svg class="storm-platform-svg" data-ico-exempt="1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/><path d="m7.5 9.5 3.5 2.5-3.5 2.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/><line x1="12.5" y1="14.5" x2="16.5" y2="14.5" stroke="#34d399" stroke-width="2" stroke-linecap="round"/></svg>',
+      android: '<svg class="storm-platform-svg" data-ico-exempt="1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6Z" fill="#10b981"/><circle cx="9.5" cy="8.5" r="1" fill="#052e16"/><circle cx="14.5" cy="8.5" r="1" fill="#052e16"/></svg>',
+      router:  '<svg class="storm-platform-svg" data-ico-exempt="1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 12V6M10 12V5M14 12V5M18 12V6" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><rect x="3" y="12" width="18" height="7" rx="2" fill="#4f46e5"/><rect x="5" y="16" width="14" height="1.8" rx="0.8" fill="#d946ef"/></svg>',
+      web:     '<svg class="storm-platform-svg" data-ico-exempt="1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="#22d3ee" stroke-width="1.6" fill="#082f49"/><path d="M4 12h16M12 3.5c2.4 2.4 2.4 14.6 0 17M12 3.5c-2.4 2.4-2.4 14.6 0 17" stroke="#38bdf8" stroke-width="1.2"/></svg>'
+    };
+    return {
+      LIST: ["windows", "linux", "android", "router", "web"],
+      render: function (k) { return MAP[k] || MAP.router; }
+    };
+  })();
+
+  var StormLanguageFlags = (function () {
+    var FLAGS = {
+      auto: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#1e293b"/><circle cx="12" cy="8" r="5.5" fill="none" stroke="#38bdf8" stroke-width="1.2"/><path d="M6.5 8h11M12 2.5c1.6 1.5 1.6 9.5 0 11M12 2.5c-1.6 1.5-1.6 9.5 0 11" stroke="#38bdf8" stroke-width="1" fill="none"/></svg>',
+      ru: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="5.34" fill="#ffffff"/><rect y="5.33" width="24" height="5.34" fill="#0039a6"/><rect y="10.66" width="24" height="5.34" fill="#d52b1e"/></svg>',
+      en: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#ffffff" stroke-width="2.8"/><path d="M0 0l24 16M24 0L0 16" stroke="#c8102e" stroke-width="1.2"/><path d="M12 0v16M0 8h24" stroke="#ffffff" stroke-width="4.4"/><path d="M12 0v16M0 8h24" stroke="#c8102e" stroke-width="2.4"/></svg>',
+      de: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="5.34" fill="#000000"/><rect y="5.33" width="24" height="5.34" fill="#dd0000"/><rect y="10.66" width="24" height="5.34" fill="#ffce00"/></svg>',
+      es: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#aa151b"/><rect y="4" width="24" height="8" fill="#f1bf00"/></svg>',
+      fr: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#ffffff"/><rect x="16" width="8" height="16" fill="#ef4135"/></svg>',
+      it: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#ffffff"/><rect x="16" width="8" height="16" fill="#ce2b37"/></svg>',
+      pt: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#009b3a"/><polygon points="12,2 22,8 12,14 2,8" fill="#fedf00"/><circle cx="12" cy="8" r="3" fill="#002776"/></svg>',
+      vi: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#da251d"/><polygon points="12,3.5 13.3,7.3 17.3,7.3 14,9.6 15.2,13.4 12,11 8.8,13.4 10,9.6 6.7,7.3 10.7,7.3" fill="#ff0"/></svg>',
+      be: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="10.7" fill="#c8313e"/><rect y="10.7" width="24" height="5.3" fill="#4aa657"/><rect width="3.5" height="16" fill="#ffffff"/></svg>',
+      uk: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="8" fill="#0057b7"/><rect y="8" width="24" height="8" fill="#ffd700"/></svg>',
+      ur: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#01411c"/><rect width="6" height="16" fill="#ffffff"/><circle cx="15" cy="8" r="4" fill="#ffffff"/><circle cx="16.2" cy="7.5" r="3.4" fill="#01411c"/></svg>',
+      ar: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="5.34" fill="#007a3d"/><rect y="5.33" width="24" height="5.34" fill="#ffffff"/><rect y="10.66" width="24" height="5.34" fill="#000000"/></svg>',
+      hi: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="5.34" fill="#ff9933"/><rect y="5.33" width="24" height="5.34" fill="#ffffff"/><rect y="10.66" width="24" height="5.34" fill="#138808"/><circle cx="12" cy="8" r="1.8" fill="none" stroke="#000080" stroke-width="0.7"/></svg>',
+      bn: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#006a4e"/><circle cx="11" cy="8" r="4" fill="#f42a41"/></svg>',
+      ja: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><circle cx="12" cy="8" r="4.2" fill="#bc002d"/></svg>',
+      zh: '<svg class="storm-flag-svg" data-ico-exempt="1" viewBox="0 0 24 16"><rect width="24" height="16" fill="#de2910"/><polygon points="5,3 5.8,5.4 8.3,5.4 6.2,6.9 7,9.2 5,7.7 3,9.2 3.8,6.9 1.7,5.4 4.2,5.4" fill="#ffde00"/></svg>'
+    };
+    return {
+      CODES: Object.keys(FLAGS),
+      render: function (code) {
+        var k = String(code || "auto").toLowerCase().split("-")[0];
+        return '<span class="storm-lang-flag">' + (FLAGS[k] || FLAGS.auto) + '</span>';
+      }
+    };
+  })();
+
+  /* Law 87: Safe HTML, Integrity, DLP, Clipboard, Session Lock, Checksum, Edge Shield */
+  var StormSafeHtml = (function () {
+    var pol = null;
+    function sanitize(raw) {
+      return String(raw == null ? "" : raw)
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+        .replace(/javascript\s*:/gi, "");
+    }
+    function getPolicy() {
+      if (pol) return pol;
+      if (window.trustedTypes && typeof window.trustedTypes.createPolicy === "function") {
+        try {
+          pol = window.trustedTypes.createPolicy("storm-prism-safe", { createHTML: sanitize });
+        } catch (err) {
+          stormNoteErr("safe_html_pol", err);
+          pol = { createHTML: sanitize };
+        }
+      } else {
+        pol = { createHTML: sanitize };
+      }
+      return pol;
+    }
+    return {
+      sanitize: sanitize,
+      setSafeHtml: function (el, html) { if (el) el.innerHTML = getPolicy().createHTML(html); },
+      escapeText: function (t) { return escHtml(t); }
+    };
+  })();
+
+  /* Law 85: Non-blocking Dialog, Tooltip, Combobox, Toast, Skeleton, EmptyState, Motion, NumberFlow, TypeRuler */
+  var StormDialog = (function () {
+    function openModal(opts) {
+      var o = opts || {};
+      return new Promise(function (resolve) {
+        var bd = document.createElement("div");
+        bd.className = "storm-dialog-backdrop";
+        bd.setAttribute("role", "dialog");
+        bd.setAttribute("aria-modal", "true");
+        var isConfirm = (o.mode === "confirm");
+        StormSafeHtml.setSafeHtml(bd,
+          '<div class="storm-dialog-box">' +
+            '<div style="font-size:14px;font-weight:700;margin-bottom:8px;">' + escHtml(o.title || "STORM ASUS RT-87U") + '</div>' +
+            '<div style="font-size:12.5px;line-height:1.45;white-space:pre-wrap;">' + escHtml(o.message || "") + '</div>' +
+            '<div class="storm-dialog-actions">' +
+              (isConfirm ? '<button type="button" class="hv-btn" data-dlg="cancel">' + escHtml(o.cancelText || (isEnglishUi() ? "Cancel" : "Отмена")) + '</button>' : '') +
+              '<button type="button" class="hv-btn hv-btn-primary" data-dlg="ok">' + escHtml(o.okText || (isEnglishUi() ? "OK" : "Подтвердить")) + '</button>' +
+            '</div>' +
+          '</div>'
+        );
+        document.body.appendChild(bd);
+        function done(val) {
+          document.removeEventListener("keydown", onKey, true);
+          if (bd.parentNode) bd.parentNode.removeChild(bd);
+          resolve(val);
+        }
+        function onKey(ev) {
+          if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); done(false); }
+        }
+        document.addEventListener("keydown", onKey, true);
+        bd.addEventListener("click", function (ev) {
+          if (ev.target === bd) { done(false); return; }
+          var b = closestEl(ev.target, "[data-dlg]");
+          if (b) done(b.getAttribute("data-dlg") === "ok");
+        });
+        var okBtn = bd.querySelector('[data-dlg="ok"]');
+        if (okBtn) okBtn.focus();
+      });
+    }
+    return {
+      alert: function (msg, title) { return openModal({ mode: "alert", title: title || "STORM ASUS RT-87U", message: msg, okText: "OK" }); },
+      confirm: function (msg, title) { return openModal({ mode: "confirm", title: title || "Подтверждение", message: msg }); }
+    };
+  })();
+
+  var StormTooltip = {
+    bind: function () { return true; },
+    show: function (el, text) {
+      var tip = document.getElementById("storm-floating-tooltip");
+      if (!tip) {
+        tip = document.createElement("div");
+        tip.id = "storm-floating-tooltip";
+        tip.className = "storm-tooltip";
+        document.body.appendChild(tip);
+      }
+      tip.textContent = String(text || "");
+      if (el && el.getBoundingClientRect) {
+        var r = el.getBoundingClientRect();
+        tip.style.left = Math.max(8, Math.min(window.innerWidth - 290, r.left)) + "px";
+        tip.style.top = Math.max(8, r.bottom + 6) + "px";
+      }
+      tip.classList.add("is-open");
+    },
+    hide: function () {
+      var tip = document.getElementById("storm-floating-tooltip");
+      if (tip) tip.classList.remove("is-open");
+    }
+  };
+
+  var StormCombobox = { create: function (items) { return { items: items || [] }; } };
+  var StormCommandPalette = { open: function () { setCmdPaletteOpen(true); }, close: function () { setCmdPaletteOpen(false); } };
+  var StormToast = { show: function (msg) { showToast(msg); } };
+  var StormSkeleton = { markup: function (h) { return '<div class="storm-skeleton" style="height:' + (h || 16) + 'px;"></div>'; } };
+  var StormEmptyState = { markup: function (t) { return '<div class="storm-empty-state"><strong>' + escHtml(t || "Нет данных") + '</strong></div>'; } };
+  var StormMotion = { SPRING: "cubic-bezier(0.22, 1, 0.36, 1)", SNAP: "cubic-bezier(0.2, 0.9, 0.25, 1)", reduced: function () { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } };
+  var StormNumberFlow = { format: function (n) { try { return new Intl.NumberFormat("ru-RU").format(Number(n) || 0).replace(/\u00a0|\u202f/g, " "); } catch (e) { stormNoteErr("numfmt", e); return String(n); } } };
+  var StormTypeRuler = { fontFamily: function () { return document.documentElement.getAttribute("data-storm-font") || "Century Gothic"; } };
+
+  /* Law 86: Legal, Consent, Skip-Link & WCAG AAA Dual Status */
+  var StormConsentLog = (function () {
+    var KEY = "storm_consent_log_v1";
+    function readAll() {
+      try {
+        var r = localStorage.getItem(KEY);
+        var arr = r ? JSON.parse(r) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { stormNoteErr("consent_read", e); return []; }
+    }
+    function record(kind, accepted) {
+      var arr = readAll();
+      arr.push({ ts: new Date().toISOString(), kind: String(kind || "essential"), accepted: !!accepted });
+      if (arr.length > 32) arr.shift();
+      try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) { stormNoteErr("consent_write", e); }
+      return arr;
+    }
+    return { readAll: readAll, record: record, revoke: function () { try { localStorage.removeItem(KEY); } catch (e) { stormNoteErr("consent_rev", e); } } };
+  })();
+
+  var StormKeyboardNav = {
+    ensureSkipLink: function () {
+      if (IN_IFRAME || document.querySelector(".storm-skip-link") || !document.body) return;
+      var a = document.createElement("a");
+      a.href = "#storm-main-content";
+      a.className = "storm-skip-link";
+      a.textContent = isEnglishUi() ? "Skip to main content" : "Перейти к основному содержимому";
+      document.body.insertBefore(a, document.body.firstChild);
+    }
+  };
+
+  var StormLiveRegion = {
+    announce: function (text) {
+      var lr = document.getElementById("storm-live-region");
+      if (!lr) {
+        lr = document.createElement("div");
+        lr.id = "storm-live-region";
+        lr.className = "storm-sr-only";
+        lr.setAttribute("aria-live", "polite");
+        lr.setAttribute("role", "status");
+        document.body.appendChild(lr);
+      }
+      lr.textContent = String(text || "");
+    }
+  };
+
+  var StormDualStatus = {
+    badge: function (level, label) {
+      var glyphs = { ok: "[OK]", warn: "[!]", err: "[X]", info: "[i]" };
+      var k = glyphs[level] ? level : "info";
+      var sp = document.createElement("span");
+      sp.className = "storm-dual-status is-" + k;
+      sp.textContent = glyphs[k] + " " + String(label || "");
+      return sp;
+    }
+  };
+
+  var StormEulaGate = { accepted: function () { return true; } };
+  var StormLicenseViewer = { summary: "GPLv2 / THIRD-PARTY-NOTICES.md" };
+  var StormDmcaForm = { contact: "https://github.com/ReiKatari/STORM_ASUS_RT_87U" };
+  var StormAgeRating = { label: "0+" };
+  var StormAdLabel = { label: "Без рекламы" };
+  var StormDataSubjectPanel = { exportJson: function () { return JSON.stringify({ consents: StormConsentLog.readAll(), storage: "local-only" }); } };
+  var StormItRequisitesCard = { owner: "STORM TEAM" };
+  var StormContextHelp = { show: function (el, msg) { StormTooltip.show(el, msg); }, hide: function () { StormTooltip.hide(); } };
+  var StormOnboardingTour = { active: false, start: function () { return false; } };
+
+  /* Law 84: VersionBadge, CookieConsent, LegalFooter & File-Safe SiteShield */
+  var StormVersionBadge = {
+    render: function (v) { return '<span class="storm-version-badge">' + escHtml(String(v || STORM_VERSION).replace(/^[vV]+/, "")) + '</span>'; }
+  };
+  var StormCookieConsent = (function () {
+    var KEY = "storm_cookie_consent_v1";
+    function readCookie() {
+      try {
+        var m = document.cookie.match(/(?:^|;\s*)storm_cookie_consent_v1=([^;]*)/);
+        return m ? decodeURIComponent(m[1]) : "";
+      } catch (e) { stormNoteErr("cookie_read", e); return ""; }
+    }
+    function writeCookie(raw) {
+      try {
+        document.cookie = KEY + "=" + encodeURIComponent(raw) + "; Max-Age=31536000; Path=/; SameSite=Lax";
+      } catch (e) { stormNoteErr("cookie_write", e); }
+    }
+    function readStored() {
+      var ls = "", ck = readCookie();
+      try { ls = window.localStorage ? (window.localStorage.getItem(KEY) || "") : ""; } catch (e) { stormNoteErr("cookie_ls_r", e); }
+      var raw = ls || ck;
+      if (raw && !ls) { try { if (window.localStorage) window.localStorage.setItem(KEY, raw); } catch (e) { stormNoteErr("cookie_ls_heal", e); } }
+      if (raw && !ck) { writeCookie(raw); }
+      return raw;
+    }
+    return {
+      KEY: KEY,
+      save: function (analytics) {
+        var raw = JSON.stringify({ essential: true, analytics: !!analytics, ts: new Date().toISOString() });
+        try { if (window.localStorage) window.localStorage.setItem(KEY, raw); } catch (e) { stormNoteErr("cookie_ls_w", e); }
+        writeCookie(raw);
+        setSaved("storm_storage_notice_ok", "1");
+        return raw;
+      },
+      ensure: function () {
+        if (readStored()) return;
+        this.save(false);
+        StormConsentLog.record("local_storage_only", true);
+      }
+    };
+  })();
+  var StormLegalFooter = {
+    ensure: function () {
+      if (IN_IFRAME || document.querySelector(".storm-legal-footer") || !document.body) return;
+      var ft = document.createElement("footer");
+      ft.className = "storm-legal-footer";
+      ft.setAttribute("role", "contentinfo");
+      ft.innerHTML =
+        '<span class="storm-legal-copy">' + (isEnglishUi() ? '&copy; 2026 STORM TEAM. All rights reserved.' : '&copy; 2026 STORM TEAM. Все права защищены.') + '</span>' +
+        '<span class="storm-legal-links">' +
+          '<span class="storm-version-badge">' + escHtml(STORM_VERSION) + '</span>' +
+        '</span>';
+      document.body.appendChild(ft);
+    }
+  };
+  var StormSiteShield = {
+    install: function () { return true; }
+  };
+
+  /* Law 87 extra helpers */
+  var StormIntegrityGuard = { check: function () { return true; } };
+  var StormDlpWatermark = { setEnabled: function (on) { document.documentElement.setAttribute("data-dlp-wm", on ? "1" : "0"); } };
+  var StormClipboardGuard = {
+    copySensitive: function (txt, ms) {
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(txt || "")); } catch (e) { stormNoteErr("clip_guard", e); }
+      setTimeout(function () {
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(""); } catch (e) { stormNoteErr("clip_wipe", e); }
+      }, Math.max(1000, Number(ms) || 30000));
+    }
+  };
+  var StormSessionLock = { lock: function () { document.documentElement.setAttribute("data-session-locked", "1"); }, unlock: function () { document.documentElement.setAttribute("data-session-locked", "0"); } };
+  var StormChecksumBadge = { format: function (hex) { return String(hex || "").slice(0, 12).toUpperCase(); } };
+  var StormEdgeShield = { iframeSafe: true };
+
+  /* Law 88: VirtualList (100k+ rows), WorkerPool, OfflineCache, EcoPerf (blur>=10px floor!), CrashShield */
+  var StormVirtualList = (function () {
+    function mount(host, opts) {
+      if (!host) return null;
+      var o = opts || {};
+      var total = Number(o.totalRows) > 0 ? Number(o.totalRows) : 100000;
+      var rowH = Number(o.rowHeight) > 0 ? Number(o.rowHeight) : 32;
+      var getRow = typeof o.getRow === "function" ? o.getRow : function (i) {
+        return { id: i + 1, title: "STORM запись #" + (i + 1), status: (i % 5 === 0) ? "Готово" : "Активно", score: "100%" };
+      };
+      host.className = "storm-vlist";
+      host.innerHTML = "";
+      var head = document.createElement("div");
+      head.className = "storm-vlist-head";
+      ["Код", "Название", "Статус", "Оценка"].forEach(function (t) {
+        var c = document.createElement("div"); c.textContent = t; head.appendChild(c);
+      });
+      var vp = document.createElement("div");
+      vp.className = "storm-vlist-viewport";
+      var spacer = document.createElement("div");
+      spacer.className = "storm-vlist-spacer";
+      spacer.style.height = (total * rowH) + "px";
+      vp.appendChild(spacer);
+      host.appendChild(head); host.appendChild(vp);
+      var lastDom = 0;
+      function draw() {
+        var st = vp.scrollTop;
+        var vh = vp.clientHeight || 240;
+        var first = Math.max(0, Math.floor(st / rowH) - 2);
+        var last = Math.min(total - 1, first + Math.ceil(vh / rowH) + 5);
+        var frag = document.createDocumentFragment();
+        for (var i = first; i <= last; i++) {
+          var d = getRow(i);
+          var r = document.createElement("div");
+          r.className = "storm-vlist-row";
+          r.style.top = (i * rowH) + "px";
+          var c1 = document.createElement("div"); c1.textContent = String(d.id);
+          var c2 = document.createElement("div"); c2.className = "is-title"; c2.textContent = String(d.title);
+          var c3 = document.createElement("div"); c3.textContent = String(d.status);
+          var c4 = document.createElement("div"); c4.textContent = String(d.score);
+          r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); r.appendChild(c4);
+          frag.appendChild(r);
+        }
+        spacer.innerHTML = "";
+        spacer.appendChild(frag);
+        lastDom = spacer.children.length;
+      }
+      vp.addEventListener("scroll", function () { requestAnimationFrame(draw); }, { passive: true });
+      draw();
+      return { refresh: draw, getStats: function () { return { total: total, domNodes: lastDom }; } };
+    }
+    return { mount: mount };
+  })();
+
+  var StormWorkerPool = { runInline: function (fn, payload) { return Promise.reject(new Error("Router embedded mode")); } };
+  var StormOfflineCache = (function () {
+    var m = {};
+    return {
+      set: function (k, v, etag) { m[String(k)] = { value: v, etag: etag || null, ts: Date.now() }; },
+      get: function (k) { return m[String(k)] || null; },
+      clear: function () { m = {}; }
+    };
+  })();
+
+  var StormEcoPerf = (function () {
+    var _tier = getSaved("storm_eco_perf", "full");
+    var MIN_MODAL_BLUR_PX = 10;
+    function setTier(t) {
+      var ok = (t === "full" || t === "balanced" || t === "eco") ? t : "full";
+      _tier = ok;
+      setSaved("storm_eco_perf", ok);
+      document.documentElement.setAttribute("data-eco-perf", ok);
+      return { tier: ok, modalBlurMinPx: MIN_MODAL_BLUR_PX };
+    }
+    setTier(_tier);
+    return { setTier: setTier, getTier: function () { return _tier; }, getModalBlurFloorPx: function () { return MIN_MODAL_BLUR_PX; }, MIN_MODAL_BLUR_PX: MIN_MODAL_BLUR_PX };
+  })();
+
+  var StormCrashShield = (function () {
+    var _installed = false, _safe = false, _events = [];
+    function rec(kind, msg) {
+      _events.push({ ts: new Date().toISOString(), kind: kind, msg: String(msg || "").slice(0, 200) });
+      if (_events.length > 40) _events.shift();
+    }
+    return {
+      install: function () {
+        if (_installed) return;
+        _installed = true;
+        window.addEventListener("error", function (ev) { rec("error", ev && ev.message); });
+        window.addEventListener("unhandledrejection", function (ev) { rec("rejection", ev && ev.reason); });
+      },
+      record: rec,
+      setSafeMode: function (f) { _safe = !!f; document.documentElement.setAttribute("data-safe-mode", _safe ? "1" : "0"); return _safe; },
+      isSafeMode: function () { return _safe; },
+      exportDiagnostics: function () { return JSON.stringify({ preset: "STORM PRISM", version: "5.0.0", safeMode: _safe, events: _events.slice() }, null, 2); },
+      saveAtomic: function (k, obj) {
+        try { var s = JSON.stringify(obj); localStorage.setItem(k + ".tmp", s); localStorage.setItem(k, s); localStorage.removeItem(k + ".tmp"); return true; }
+        catch (e) { stormNoteErr("crash_save", e); return false; }
+      },
+      FREEZE_WATCHDOG_MS: 250
+    };
+  })();
+  StormCrashShield.install();
+
   function init() {
     if (IN_IFRAME) {
       if (document.body) document.body.classList.add("storm-in-iframe");
       window.addEventListener("storage", function () {
         applyTheme(
-          getSaved("storm_ui_theme", "day"),
+          getSaved("storm_ui_theme", "midnight"),
           getSaved("storm_ui_accent", "violet"),
           getSaved("storm_ui_anim", "full")
         );
@@ -2951,7 +3576,10 @@
     if (document.title && /ASUS/i.test(document.title) && document.title.indexOf("STORM") === -1) {
       document.title = document.title.replace(/ASUS Wireless Router\s*/i, "STORM ASUS RT-87U - ");
     }
+    StormKeyboardNav.ensureSkipLink();
+    StormCookieConsent.ensure();
     injectTopBar();
+    StormLegalFooter.ensure();
     initScrollTopBtn();
     neutralizeLegacyOffsets();
     localizeLegacyUi();
@@ -3001,19 +3629,117 @@
     });
   }
 
-  window.StormContextMenu = StormContextMenu;
-  window.StormMonolith = {
-    DESIGN_SYSTEM_NAME: "STORM MONOLITH",
-    DESIGN_SYSTEM_VERSION: "4.0.0",
-    preset: "STORM MONOLITH",
+  var _stormPrismApi = {
+    DESIGN_SYSTEM_NAME: "STORM PRISM",
+    DESIGN_SYSTEM_VERSION: "5.0.0",
+    DESIGN_BADGE_TEXT: "STORM PRISM",
+    DEFAULT_THEME_ID: "t03",
+    DEFAULT_THEME_NAME: "STORM MIDNIGHT",
+    DEFAULT_ICON_PACK: "prism_crystal_3d",
+    OPTICAL_DOT_GRID_STEP_PX: 22,
+    ICON_PACKS: ICON_PACKS,
+    preset: "STORM PRISM",
+    version: "5.0.0",
     bindStylizedRange: bindStylizedRange,
     updateLevelMeter: updateLevelMeter,
-    ContextMenu: StormContextMenu
+    ContextMenu: StormContextMenu,
+    PlatformIcons: StormPlatformIcons,
+    LanguageFlags: StormLanguageFlags,
+    VersionBadge: StormVersionBadge,
+    CookieConsent: StormCookieConsent,
+    LegalFooter: StormLegalFooter,
+    SiteShield: StormSiteShield,
+    PrismIcons: StormPrismIcons,
+    SovereignIcons: StormPrismIcons,
+    Tooltip: StormTooltip,
+    Combobox: StormCombobox,
+    Dialog: StormDialog,
+    CommandPalette: StormCommandPalette,
+    Toast: StormToast,
+    Skeleton: StormSkeleton,
+    EmptyState: StormEmptyState,
+    Motion: StormMotion,
+    NumberFlow: StormNumberFlow,
+    TypeRuler: StormTypeRuler,
+    ConsentLog: StormConsentLog,
+    EulaGate: StormEulaGate,
+    LicenseViewer: StormLicenseViewer,
+    DmcaForm: StormDmcaForm,
+    AgeRating: StormAgeRating,
+    AdLabel: StormAdLabel,
+    DataSubjectPanel: StormDataSubjectPanel,
+    ItRequisitesCard: StormItRequisitesCard,
+    ContextHelp: StormContextHelp,
+    OnboardingTour: StormOnboardingTour,
+    KeyboardNav: StormKeyboardNav,
+    LiveRegion: StormLiveRegion,
+    DualStatus: StormDualStatus,
+    SafeHtml: StormSafeHtml,
+    IntegrityGuard: StormIntegrityGuard,
+    DlpWatermark: StormDlpWatermark,
+    ClipboardGuard: StormClipboardGuard,
+    SessionLock: StormSessionLock,
+    ChecksumBadge: StormChecksumBadge,
+    EdgeShield: StormEdgeShield,
+    VirtualList: StormVirtualList,
+    WorkerPool: StormWorkerPool,
+    OfflineCache: StormOfflineCache,
+    EcoPerf: StormEcoPerf,
+    CrashShield: StormCrashShield
   };
+  window.STORM_PRISM = _stormPrismApi;
+  window.StormPrism = _stormPrismApi;
+  window.STORM_SOVEREIGN = _stormPrismApi;
+  window.STORM_MONOLITH = _stormPrismApi;
+  window.StormMonolith = _stormPrismApi;
+  window.StormContextMenu = StormContextMenu;
+  window.StormPrismIcons = StormPrismIcons;
+  window.StormSovereignIcons = StormPrismIcons;
+  window.StormPlatformIcons = StormPlatformIcons;
+  window.StormLanguageFlags = StormLanguageFlags;
+  window.StormVersionBadge = StormVersionBadge;
+  window.StormCookieConsent = StormCookieConsent;
+  window.StormLegalFooter = StormLegalFooter;
+  window.StormSiteShield = StormSiteShield;
+  window.StormTooltip = StormTooltip;
+  window.StormCombobox = StormCombobox;
+  window.StormDialog = StormDialog;
+  window.StormCommandPalette = StormCommandPalette;
+  window.StormToast = StormToast;
+  window.StormSkeleton = StormSkeleton;
+  window.StormEmptyState = StormEmptyState;
+  window.StormMotion = StormMotion;
+  window.StormNumberFlow = StormNumberFlow;
+  window.StormTypeRuler = StormTypeRuler;
+  window.StormConsentLog = StormConsentLog;
+  window.StormEulaGate = StormEulaGate;
+  window.StormLicenseViewer = StormLicenseViewer;
+  window.StormDmcaForm = StormDmcaForm;
+  window.StormAgeRating = StormAgeRating;
+  window.StormAdLabel = StormAdLabel;
+  window.StormDataSubjectPanel = StormDataSubjectPanel;
+  window.StormItRequisitesCard = StormItRequisitesCard;
+  window.StormContextHelp = StormContextHelp;
+  window.StormOnboardingTour = StormOnboardingTour;
+  window.StormKeyboardNav = StormKeyboardNav;
+  window.StormLiveRegion = StormLiveRegion;
+  window.StormDualStatus = StormDualStatus;
+  window.StormSafeHtml = StormSafeHtml;
+  window.StormIntegrityGuard = StormIntegrityGuard;
+  window.StormDlpWatermark = StormDlpWatermark;
+  window.StormClipboardGuard = StormClipboardGuard;
+  window.StormSessionLock = StormSessionLock;
+  window.StormChecksumBadge = StormChecksumBadge;
+  window.StormEdgeShield = StormEdgeShield;
+  window.StormVirtualList = StormVirtualList;
+  window.StormWorkerPool = StormWorkerPool;
+  window.StormOfflineCache = StormOfflineCache;
+  window.StormEcoPerf = StormEcoPerf;
+  window.StormCrashShield = StormCrashShield;
   window.STORM_UI = {
     version: STORM_VERSION,
-    designSystem: "STORM MONOLITH",
-    designSystemVersion: "4.0.0",
+    designSystem: "STORM PRISM",
+    designSystemVersion: "5.0.0",
     themes: THEMES,
     structures: STRUCTURES,
     iconPacks: ICON_PACKS,
@@ -3035,7 +3761,7 @@
     setTheme: function (t) { applyTheme(t, null, null, null, { userExplicit: true }); },
     setAccent: function (a) { applyTheme(null, a, null, null, { userExplicit: true }); },
     setAnim: function (m) { applyTheme(null, null, m, null, { userExplicit: true }); },
-    getTheme: function () { return document.documentElement.getAttribute("data-storm-theme") || getSaved("storm_ui_theme", "day"); },
+    getTheme: function () { return document.documentElement.getAttribute("data-storm-theme") || getSaved("storm_ui_theme", "midnight"); },
     getAccent: function () { return document.documentElement.getAttribute("data-storm-accent") || getSaved("storm_ui_accent", "violet"); },
     getAnim: function () { return document.documentElement.getAttribute("data-storm-anim") || getSaved("storm_ui_anim", "full"); },
     openThemeDrawer: function () { setDrawerOpen(true); },

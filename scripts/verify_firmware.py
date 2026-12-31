@@ -494,6 +494,7 @@ def verify_trx(trx_path, manifest_path=None):
     uig_js = read_sq_text("/www/storm/storm-uniform-icon-grid.js")
     nt_sh = read_sq_text("/usr/sbin/storm-net-tools")
     ntune_sh = read_sq_text("/usr/sbin/storm-net-tune")
+    gb_sh = read_sq_text("/usr/sbin/storm-game-boost")
     check("STORM TEAM Council & Hardware Hardening",
           'TARGET_CLK="${CPU_MHZ},800"' in oc_apply_sh
           and ",1000" not in oc_apply_sh
@@ -513,7 +514,7 @@ def verify_trx(trx_path, manifest_path=None):
           and "rps_sock_flow_entries 0" in ntune_sh
           and 'wl -i "$IF24" pwr_percent "$WL0_TXP"' in tg
           and "-p udp --dport 853 -j DROP" in vd_sh,
-          "verified STORM MONOLITH design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
+          "verified STORM PRISM design parity, 800MHz lock, PEM redaction, VERIFY_PID, cooldown replay & net hardening")
 
     hyperion_themes = [
         "theme-day", "theme-night", "theme-midnight", "theme-dream",
@@ -522,13 +523,25 @@ def verify_trx(trx_path, manifest_path=None):
         "theme-warhammer-40k", "theme-city",
     ]
     missing_h_themes = [t for t in hyperion_themes if t not in aurora_css]
-    check("STORM MONOLITH (4.0.0), Deduplication & Daemon Hardening",
+    check("STORM PRISM (5.0.0), Deduplication & Daemon Hardening",
           not missing_h_themes
           and "::-webkit-scrollbar-corner" in aurora_css
           and ".sidebar-resizer" in aurora_css
           and ".hyp-switch-card" in aurora_css
           and "<linearGradient" not in aurora_css
-          and "STORM MONOLITH" in ui_js
+          and "STORM PRISM" in ui_js
+          and "prism_crystal_3d" in ui_js
+          and "StormSafeHtml" in ui_js
+          and "StormEcoPerf" in ui_js
+          and "StormCrashShield" in ui_js
+          and "STORM MIDNIGHT" in ui_js
+          and "storm-version-badge" in ui_js
+          and "storm-legal-footer" in ui_js
+          and "storm-skip-link" in ui_js
+          and "Q5_T=" in tg
+          and "/proc/${_PA_PID}/stat" in lib_sh
+          and "modprobe sch_htb" in gb_sh
+          and "4294967296.0" in ops_sh
           and "StormContextMenu" in ui_js
           and ".storm-ctx-menu" in aurora_css
           and ".st-meter" in aurora_css

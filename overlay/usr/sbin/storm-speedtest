@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.37)
+# STORM ASUS RT-87U - Built-in Speedtest (WAN1 / WAN2 / Auto) (1.0.38)
 # Measures real Download, Upload, Ping and Jitter directly from the router (strict TLS).
 
 LOG_TAG="STORM-SPEEDTEST"
@@ -163,7 +163,7 @@ fi
 
 write_json "true" "$TARGET" "0" "0" "0" "0" "$TS_NOW" "Измерение задержки и джиттера..."
 
-PING_RES="$(ping -c 6 -W 2 $PING_IF 1.1.1.1 2>/dev/null | awk '
+PING_RES="$(run_timeout 14 ping -c 6 -W 2 $PING_IF 1.1.1.1 2>/dev/null | awk '
 /time=/ {
     for (i=1; i<=NF; i++) {
         if ($i ~ /^time=/) {

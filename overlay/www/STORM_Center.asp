@@ -9,9 +9,9 @@
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="icon" href="images/favicon.png">
 <title>STORM ASUS RT-87U - Центр управления</title>
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#f8fafd">
-<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch (e) { stormCenterNoteErr('c1', e); }})();</script>
+<meta name="color-scheme" content="only dark">
+<meta name="theme-color" content="#0a091c">
+<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"midnight").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"prism_crystal_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch (e) { stormCenterNoteErr('c1', e); }})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
@@ -42,7 +42,7 @@ var curWansCfg     = stormDecodeNv('<% nvram_char_to_ascii("", "wans_dualwan"); 
 var curWansMode    = stormDecodeNv('<% nvram_char_to_ascii("", "wans_mode"); %>', 'fo');
 var curLbRatio     = stormDecodeNv('<% nvram_char_to_ascii("", "wans_lb_ratio"); %>', '3:1');
 var curWan1Enable  = stormDecodeNv('<% nvram_char_to_ascii("", "wan1_enable"); %>', (curWansCfg && curWansCfg !== 'wan none') ? '1' : '0');
-var curUiTheme     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_theme"); %>', 'day');
+var curUiTheme     = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_theme"); %>', 'midnight');
 var curUiAccent    = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_accent"); %>', 'violet');
 var curUiAnim      = stormDecodeNv('<% nvram_char_to_ascii("", "storm_ui_anim"); %>', 'full');
 
@@ -318,7 +318,7 @@ function initial() {
   var effectiveAnim = (lsAnim === "full" || lsAnim === "minimal") ? lsAnim : (curUiAnim || "full");
   if (f0Init) f0Init.storm_ui_anim.value = effectiveAnim;
   if (window.STORM_UI) {
-    window.STORM_UI.applyTheme(lsTheme || curUiTheme || "day", lsAccent || curUiAccent || "violet", effectiveAnim);
+    window.STORM_UI.applyTheme(lsTheme || curUiTheme || "midnight", lsAccent || curUiAccent || "violet", effectiveAnim);
   }
 
   /* Overview & OC */
@@ -437,24 +437,40 @@ function initial() {
   window.__STORM_ON_TELEMETRY = updateDashboard;
 }
 
-var stormCmdXhr = null;
+var stormCmdXhrs = {};
 var fastPollUntil = 0;
 
+function stormUiAlert(msg) {
+  if (window.StormDialog && window.StormDialog.alert) { window.StormDialog.alert(msg); return; }
+  if (window.STORM_UI && window.STORM_UI.showToast) { window.STORM_UI.showToast(msg); return; }
+}
+
+function stormUiConfirm(msg, onConfirm) {
+  if (window.StormDialog && window.StormDialog.confirm) {
+    window.StormDialog.confirm(msg).then(function (ok) {
+      if (ok && typeof onConfirm === "function") onConfirm();
+    });
+    return;
+  }
+  if (window.confirm(msg) && typeof onConfirm === "function") onConfirm();
+}
+
 function sendStormCmd(cmd, arg, toastMsg) {
+  var key = String(cmd || "default");
   var params = "cmd=" + encodeURIComponent(cmd) + "&arg=" + encodeURIComponent(arg || "");
-  if (stormCmdXhr) {
-    try { stormCmdXhr.abort(); } catch (e) { stormCenterNoteErr('c6', e); }
-    stormCmdXhr = null;
+  if (stormCmdXhrs[key]) {
+    try { stormCmdXhrs[key].abort(); } catch (e) { stormCenterNoteErr('c6', e); }
+    delete stormCmdXhrs[key];
   }
   var xhr = new XMLHttpRequest();
-  stormCmdXhr = xhr;
+  stormCmdXhrs[key] = xhr;
   var handled = false;
   function notifyErr(msg) {
     if (handled) return;
     handled = true;
-    if (stormCmdXhr === xhr) stormCmdXhr = null;
+    if (stormCmdXhrs[key] === xhr) delete stormCmdXhrs[key];
     if (window.STORM_UI) window.STORM_UI.showToast("Ошибка: " + msg);
-    else alert("Ошибка: " + msg);
+    else stormUiAlert("Ошибка: " + msg);
   }
   xhr.open("POST", "/storm_cmd.asp", true);
   xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
@@ -463,7 +479,7 @@ function sendStormCmd(cmd, arg, toastMsg) {
   xhr.onerror = function () { notifyErr("нет соединения с роутером"); };
   xhr.onreadystatechange = function () {
     if (xhr.readyState !== 4 || handled) return;
-    if (stormCmdXhr === xhr) stormCmdXhr = null;
+    if (stormCmdXhrs[key] === xhr) delete stormCmdXhrs[key];
     if (xhr.status === 0) return;
     var ok = (xhr.status >= 200 && xhr.status < 300);
     var errMsg = "";
@@ -804,7 +820,7 @@ function renderOpenNatGrid() {
       renderOpenNatGrid();
       renderOpenNatTable();
       updateDirtyBar();
-      if (window.STORM_UI) window.STORM_UI.showToast("Профиль Open NAT обновлен: " + p.name);
+      if (window.STORM_UI) window.STORM_UI.showToast("Профиль Open NAT (" + ip + ") обновлен: " + p.name);
     };
     g.appendChild(d);
   });
@@ -1158,7 +1174,7 @@ function collectStormProfileSettings() {
     storm_dw_guard:        g("f_dwguard", "1"),
     storm_dw_flush:        g("f_dwflush", "1"),
     storm_dw_probes:       g("f_probes", "1.1.1.1, 8.8.8.8, 77.88.8.8").trim().replace(/[\s,;]+/g, ", "),
-    storm_ui_theme:        document.documentElement.getAttribute("data-storm-theme") || (f ? f.storm_ui_theme.value : "midnight") || "day",
+    storm_ui_theme:        document.documentElement.getAttribute("data-storm-theme") || (f ? f.storm_ui_theme.value : "midnight") || "midnight",
     storm_ui_accent:       document.documentElement.getAttribute("data-storm-accent") || (f ? f.storm_ui_accent.value : "violet") || "violet",
     storm_ui_anim:         (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full") || "full",
     storm_vpndir_en:       g("f_vpndir_en", "0"),
@@ -1216,12 +1232,12 @@ function buildStormProfileObject() {
   return {
     format: "storm-rt87u-profile/1",
     ecosystem_profile: {
-      theme: document.documentElement.getAttribute("data-storm-theme") || "day",
+      theme: document.documentElement.getAttribute("data-storm-theme") || "midnight",
       accent: document.documentElement.getAttribute("data-storm-accent") || "violet",
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
-      design_system: "STORM MONOLITH (4.0.0)"
+      design_system: "STORM PRISM"
     },
-    firmware: "1.0.37",
+    firmware: "1.0.38",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1263,7 +1279,7 @@ function applyImportedProfileObject(obj) {
     var ecoA = (window.STORM_UI && window.STORM_UI.normalizeAccentId) ? window.STORM_UI.normalizeAccentId(obj.accent) : "violet";
     var ecoF = (window.STORM_UI && window.STORM_UI.normalizeFontName) ? window.STORM_UI.normalizeFontName(obj.font) : "Century Gothic";
     if (window.STORM_UI) window.STORM_UI.applyTheme(ecoT, ecoA, null, ecoF);
-    var fFontEl = document.getElementById("f_font");
+    var fFontEl = null;
     if (fFontEl) fFontEl.value = ecoF;
     renderAppearanceSummary();
     setProfileStatus("ok", "Применен единый профиль оформления ecosystem_profile.json (" + ecoT.toUpperCase() + " / " + ecoA + " / " + ecoF + ").");
@@ -1876,9 +1892,8 @@ function applyDualWanPreset(mode, ratio, secondType) {
 }
 
 function openStormThemeDrawer() {
-  var d = document.getElementById("storm-theme-drawer");
-  if (d) {
-    d.classList.add("open");
+  if (window.STORM_UI && typeof window.STORM_UI.openThemeDrawer === "function") {
+    window.STORM_UI.openThemeDrawer();
     var c = document.getElementById("storm-drawer-close");
     if (c) c.focus();
   } else {
@@ -1910,7 +1925,7 @@ function applyStormCenterI18n() {
     "Разгон процессора и термозащита STORM": "CPU Overclock & STORM Thermal Guard",
     "Сетевая оптимизация и Dual WAN Guard": "Network Optimization & Dual WAN Guard",
     "Wi-Fi Unlocker (Каналы 2.4 и 5 ГГц)": "Wi-Fi Unlocker (2.4 & 5 GHz Channels)",
-    "Оформление STORM MONOLITH": "STORM MONOLITH Appearance",
+    "Оформление STORM PRISM": "STORM PRISM Appearance",
     "Маршрутизация VPN и защита от утечек (VPN Director / Kill Switch)": "VPN Routing & Leak Protection (VPN Director / Kill Switch)",
     "VPN Watchdog (Автовосстановление OpenVPN)": "VPN Watchdog (OpenVPN Auto-Recovery)",
     "Блокировщик рекламы и DNS-over-TLS (STORM AdBlock)": "Ad Blocker & DNS-over-TLS (STORM AdBlock)",
@@ -1940,7 +1955,7 @@ function applyStormCenterI18n() {
 
 function renderAppearanceSummary() {
   var html = document.documentElement;
-  var tId = html.getAttribute("data-storm-theme") || curUiTheme || "day";
+  var tId = html.getAttribute("data-storm-theme") || curUiTheme || "midnight";
   var aId = html.getAttribute("data-storm-accent") || curUiAccent || "violet";
   var sId = html.getAttribute("data-storm-struct") || "s1";
   var vId = html.getAttribute("data-storm-view") || "flagship";
@@ -1972,7 +1987,7 @@ function syncStormQuickGrid() {
 function observeThemeSummary() {
   var qg = document.getElementById("storm_quick_grid");
   if (qg && window.StormUniformIconGrid && window.StormUniformIconGrid.observe) {
-    window.StormUniformIconGrid.observe(qg, { maxLines: 3 });
+    window.__stormIconGridRo = window.StormUniformIconGrid.observe(qg, { maxLines: 3 });
   }
   if (typeof MutationObserver === "undefined") return;
   try {
@@ -2251,28 +2266,24 @@ function saveIotWifiOnly() {
   var en   = document.getElementById("f_iot_en").checked ? "1" : "0";
   var bw   = document.getElementById("f_iot_bw").value || "20";
   if (ssid.length < 1 || ssid.length > 32) {
-    alert("Имя сети IoT (SSID) должно содержать от 1 до 32 символов.");
+    stormUiAlert("Имя сети IoT (SSID) должно содержать от 1 до 32 символов.");
     switchStormTab("iot_led");
     document.getElementById("f_iot_ssid").focus();
     return;
   }
   if (key.length > 63 || (key.length > 0 && key.length < 8)) {
-    alert("Пароль сети IoT должен содержать от 8 до 63 символов (WPA2-AES).");
+    stormUiAlert("Пароль сети IoT должен содержать от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
     return;
   }
   if (en === "1" && key.length < 8 && !curIotKeySet) {
-    alert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
+    stormUiAlert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
     return;
   }
-  if (hasNonIotDirtyChanges()) {
-    if (!confirm("На других вкладках есть несохраненные изменения. Применить сейчас только настройки Wi-Fi IoT? (Страница перезагрузится, правки на других вкладках не сохранятся.)")) {
-      return;
-    }
-  }
+  function finalizeIotApply() {
   /* Preserve saved NVRAM values for all non-IoT fields */
   f.storm_oc_profile.value      = String(curClkFreq || "1200,800").split(",")[0] || "1200";
   f.storm_thermal_guard.value   = curGuardEn;
@@ -2287,7 +2298,7 @@ function saveIotWifiOnly() {
   f.wans_mode.value             = curWansMode;
   f.wans_lb_ratio.value         = curLbRatio;
   f.wan1_enable.value           = curWan1Enable;
-  f.storm_ui_theme.value        = document.documentElement.getAttribute("data-storm-theme") || curUiTheme || "day";
+  f.storm_ui_theme.value        = document.documentElement.getAttribute("data-storm-theme") || curUiTheme || "midnight";
   f.storm_ui_accent.value       = document.documentElement.getAttribute("data-storm-accent") || curUiAccent || "violet";
   f.storm_ui_anim.value         = (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full");
   f.storm_vpndir_en.value       = curVpnDirEn;
@@ -2348,6 +2359,12 @@ function saveIotWifiOnly() {
   if (dBar) { dBar.hidden = true; dBar.classList.remove("visible"); }
   showLoading();
   f.submit();
+  }
+  if (hasNonIotDirtyChanges()) {
+    stormUiConfirm("На других вкладках есть несохраненные изменения. Применить сейчас только настройки Wi-Fi IoT? (Страница перезагрузится, правки на других вкладках не сохранятся.)", finalizeIotApply);
+    return;
+  }
+  finalizeIotApply();
 }
 
 function updateWifiRegionBadge(reg) {
@@ -2375,7 +2392,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   f.storm_dw_guard.value      = document.getElementById("f_dwguard").checked ? "1" : "0";
   f.storm_dw_flush.value      = document.getElementById("f_dwflush").checked ? "1" : "0";
   f.storm_dw_probes.value     = (document.getElementById("f_probes").value || "1.1.1.1, 8.8.8.8, 77.88.8.8").trim().replace(/[\s,;]+/g, ", ");
-  f.storm_ui_theme.value      = document.documentElement.getAttribute("data-storm-theme") || "day";
+  f.storm_ui_theme.value      = document.documentElement.getAttribute("data-storm-theme") || "midnight";
   f.storm_ui_accent.value     = document.documentElement.getAttribute("data-storm-accent") || "violet";
   f.storm_ui_anim.value       = (document.documentElement.getAttribute("data-storm-anim") || curUiAnim || "full");
 
@@ -2384,7 +2401,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   var tCrit = parseInt(f.storm_thermal_crit.value, 10);
   var tEmerg = parseInt(f.storm_thermal_emerg.value, 10);
   if (isNaN(tWarn) || isNaN(tCrit) || isNaN(tEmerg) || tWarn < 70 || tWarn >= tCrit || tCrit >= tEmerg || tEmerg > 100) {
-    alert("Некорректные пороги Thermal Guard! Требуется: 70 <= Предупреждение < Ограничение < Аварийный сброс <= 100 °C.");
+    stormUiAlert("Некорректные пороги Thermal Guard! Требуется: 70 <= Предупреждение < Ограничение < Аварийный сброс <= 100 °C.");
     switchStormTab("overview");
     document.getElementById("f_warn").focus();
     return;
@@ -2442,13 +2459,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
   /* Feature Pack 1.0.31 validation */
   if (!isValidHostOrIp(f.storm_vpn_wd_host.value)) {
-    alert("Некорректный адрес проверки VPN Watchdog. Укажите IPv4 или домен (например 1.1.1.1).");
+    stormUiAlert("Некорректный адрес проверки VPN Watchdog. Укажите IPv4 или домен (например 1.1.1.1).");
     switchStormTab("vpn_adblock");
     document.getElementById("f_vpn_wd_host").focus();
     return;
   }
   if (!/^[0-9]+$/.test(f.storm_vpn_wd_max.value) || parseInt(f.storm_vpn_wd_max.value, 10) < 2 || parseInt(f.storm_vpn_wd_max.value, 10) > 10) {
-    alert("Порог сбоев VPN Watchdog должен быть целым числом от 2 до 10.");
+    stormUiAlert("Порог сбоев VPN Watchdog должен быть целым числом от 2 до 10.");
     switchStormTab("vpn_adblock");
     document.getElementById("f_vpn_wd_max").focus();
     return;
@@ -2456,13 +2473,13 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   f.storm_vpn_wd_max.value = String(parseInt(f.storm_vpn_wd_max.value, 10));
 
   if (f.storm_tg_token.value && !/^[0-9]{6,15}:[A-Za-z0-9_-]{20,64}$/.test(f.storm_tg_token.value)) {
-    alert("Некорректный формат токена Telegram-бота. Пример: 123456789:AAH...");
+    stormUiAlert("Некорректный формат токена Telegram-бота. Пример: 123456789:AAH...");
     switchStormTab("diagnostics");
     document.getElementById("f_tg_token").focus();
     return;
   }
   if (f.storm_tg_chat.value && !/^-?[0-9]{5,20}$/.test(f.storm_tg_chat.value)) {
-    alert("Некорректный Chat ID Telegram. Укажите целое число (для групп начинается с минуса).");
+    stormUiAlert("Некорректный Chat ID Telegram. Укажите целое число (для групп начинается с минуса).");
     switchStormTab("diagnostics");
     document.getElementById("f_tg_chat").focus();
     return;
@@ -2471,21 +2488,21 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
     f.storm_reboot_days.value = "0";
   }
   if (!/^[0-9]+$/.test(f.storm_reboot_hour.value) || parseInt(f.storm_reboot_hour.value, 10) < 0 || parseInt(f.storm_reboot_hour.value, 10) > 23) {
-    alert("Час плановой перезагрузки должен быть целым числом от 0 до 23.");
+    stormUiAlert("Час плановой перезагрузки должен быть целым числом от 0 до 23.");
     switchStormTab("diagnostics");
     document.getElementById("f_reboot_hour").focus();
     return;
   }
   f.storm_reboot_hour.value = String(parseInt(f.storm_reboot_hour.value, 10));
   if (!/^[0-9]+$/.test(f.storm_reboot_min.value) || parseInt(f.storm_reboot_min.value, 10) < 0 || parseInt(f.storm_reboot_min.value, 10) > 59) {
-    alert("Минуты плановой перезагрузки должны быть целым числом от 0 до 59.");
+    stormUiAlert("Минуты плановой перезагрузки должны быть целым числом от 0 до 59.");
     switchStormTab("diagnostics");
     document.getElementById("f_reboot_min").focus();
     return;
   }
   f.storm_reboot_min.value = String(parseInt(f.storm_reboot_min.value, 10));
   if (!/^[0-9]+$/.test(f.storm_reboot_idle.value) || parseInt(f.storm_reboot_idle.value, 10) < 0 || parseInt(f.storm_reboot_idle.value, 10) > 50000) {
-    alert("Порог простоя для плановой перезагрузки должен быть от 0 до 50000 КБ/с.");
+    stormUiAlert("Порог простоя для плановой перезагрузки должен быть от 0 до 50000 КБ/с.");
     switchStormTab("diagnostics");
     document.getElementById("f_reboot_idle").focus();
     return;
@@ -2493,44 +2510,44 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   f.storm_reboot_idle.value = String(parseInt(f.storm_reboot_idle.value, 10));
 
   if (f.storm_vpndir_rules.value.length > 3900) {
-    alert("Слишком много правил VPN Director (превышен лимит NVRAM 3900 байт). Удалите лишние строки.");
+    stormUiAlert("Слишком много правил VPN Director (превышен лимит NVRAM 3900 байт). Удалите лишние строки.");
     switchStormTab("vpn_adblock");
     return;
   }
   if (f.storm_opennat_rules.value.length > 1950 || f.storm_game_devices.value.length > 1950) {
-    alert("Превышен лимит NVRAM (1950 байт) для правил Open NAT или списка игровых устройств.");
+    stormUiAlert("Превышен лимит NVRAM (1950 байт) для правил Open NAT или списка игровых устройств.");
     switchStormTab("game_speed");
     return;
   }
   if (f.storm_adblock_wl.value.length > 1950 || f.storm_adblock_bl.value.length > 1950) {
-    alert("Слишком длинный белый или черный список AdBlock (лимит 1950 байт).");
+    stormUiAlert("Слишком длинный белый или черный список AdBlock (лимит 1950 байт).");
     switchStormTab("vpn_adblock");
     return;
   }
   if (wolHostsList.length > 20 || f.storm_wol_hosts.value.length > 1950) {
-    alert("Превышен лимит списка Wake-on-LAN (максимум 20 устройств и 1950 байт).");
+    stormUiAlert("Превышен лимит списка Wake-on-LAN (максимум 20 устройств и 1950 байт).");
     switchStormTab("iot_led");
     return;
   }
   if (f.storm_dw_probes.value.length > 120) {
-    alert("Слишком длинный список адресов проверки Dual WAN (лимит 120 символов).");
+    stormUiAlert("Слишком длинный список адресов проверки Dual WAN (лимит 120 символов).");
     switchStormTab("overview");
     return;
   }
   if (f.storm_iot_ssid.value.length < 1 || f.storm_iot_ssid.value.length > 32) {
-    alert("Имя сети IoT (SSID) должно содержать от 1 до 32 символов.");
+    stormUiAlert("Имя сети IoT (SSID) должно содержать от 1 до 32 символов.");
     switchStormTab("iot_led");
     document.getElementById("f_iot_ssid").focus();
     return;
   }
   if (f.storm_iot_key.value.length > 63 || (f.storm_iot_key.value.length > 0 && f.storm_iot_key.value.length < 8)) {
-    alert("Пароль сети IoT должен содержать от 8 до 63 символов (WPA2-AES).");
+    stormUiAlert("Пароль сети IoT должен содержать от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
     return;
   }
   if (f.storm_iot_en.value === "1" && f.storm_iot_key.value.length < 8 && !curIotKeySet) {
-    alert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
+    stormUiAlert("Для включения гостевой сети IoT введите пароль длиной от 8 до 63 символов (WPA2-AES).");
     switchStormTab("iot_led");
     document.getElementById("f_iot_key").focus();
     return;
@@ -2559,30 +2576,29 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
   var wanChanged = (f.wans_dualwan.value !== curWansCfg || f.wans_mode.value !== curWansMode || f.wans_lb_ratio.value !== curLbRatio);
   var wanRebootNeeded = (f.wans_dualwan.value !== ORIG_WANS_DUALWAN || f.wans_mode.value !== ORIG_WANS_MODE);
 
+  function doSubmitStorm(script, waitSec) {
+    f.action_script.value = script;
+    f.action_wait.value = String(waitSec);
+    stormSubmitting = true;
+    stormIsDirty = false;
+    var dBar = document.getElementById("storm_dirty_bar");
+    if (dBar) { dBar.hidden = true; dBar.classList.remove("visible"); }
+    showLoading();
+    f.submit();
+  }
+
   if (rebootForOc || targetClk !== curClkFreq) {
-    if (!confirm("Применить частоту процессора " + f.storm_oc_profile.value + " МГц (ОЗУ строго 800 МГц) и перезагрузить роутер? При сбое сторожевой таймер STORM автоматически вернет частоту 1000 МГц.")) {
-      return;
-    }
-    f.action_script.value = "restart_storm_oc_reboot;reboot";
-    f.action_wait.value = "75";
+    stormUiConfirm("Применить частоту процессора " + f.storm_oc_profile.value + " МГц (ОЗУ строго 800 МГц) и перезагрузить роутер? При сбое сторожевой таймер STORM автоматически вернет частоту 1000 МГц.", function () { doSubmitStorm("restart_storm_oc_reboot;reboot", 75); });
+    return;
   } else if (regionChanged) {
-    if (!confirm("Смена региона Wi-Fi (" + ORIG_WIFI_REGION.toUpperCase() + " -> " + f.storm_wifi_region.value.toUpperCase() + ") требует перезагрузки роутера для переинициализации модулей 2.4 ГГц и Quantenna 5 ГГц. Перезагрузить сейчас?")) {
-      return;
-    }
-    f.action_script.value = "reboot";
-    f.action_wait.value = "95";
+    stormUiConfirm("Смена региона Wi-Fi (" + ORIG_WIFI_REGION.toUpperCase() + " -> " + f.storm_wifi_region.value.toUpperCase() + ") требует перезагрузки роутера для переинициализации модулей 2.4 ГГц и Quantenna 5 ГГц. Перезагрузить сейчас?", function () { doSubmitStorm("reboot", 95); });
+    return;
   } else if (f.storm_game_fqcodel.value !== curGameFq) {
-    if (!confirm("Переключение Анти-Bufferbloat (fq_codel) изменяет режим аппаратного NAT (CTF) и требует перезагрузки роутера. Перезагрузить сейчас?")) {
-      return;
-    }
-    f.action_script.value = "reboot";
-    f.action_wait.value = "95";
+    stormUiConfirm("Переключение Анти-Bufferbloat (fq_codel) изменяет режим аппаратного NAT (CTF) и требует перезагрузки роутера. Перезагрузить сейчас?", function () { doSubmitStorm("reboot", 95); });
+    return;
   } else if (wanRebootNeeded) {
-    if (!confirm("Переключение конфигурации портов Dual WAN требует перезагрузки роутера. Перезагрузить сейчас?")) {
-      return;
-    }
-    f.action_script.value = "reboot";
-    f.action_wait.value = "65";
+    stormUiConfirm("Переключение конфигурации портов Dual WAN требует перезагрузки роутера. Перезагрузить сейчас?", function () { doSubmitStorm("reboot", 65); });
+    return;
   } else {
     var cmds = ["restart_storm_all"];
     var waitSec = 8;
@@ -2598,15 +2614,8 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
       cmds.push("restart_firewall");
       waitSec = Math.max(waitSec, 10);
     }
-    f.action_script.value = cmds.join(";");
-    f.action_wait.value = String(waitSec);
+    doSubmitStorm(cmds.join(";"), waitSec);
   }
-  stormSubmitting = true;
-  stormIsDirty = false;
-  var dBar = document.getElementById("storm_dirty_bar");
-  if (dBar) { dBar.hidden = true; dBar.classList.remove("visible"); }
-  showLoading();
-  f.submit();
 }
 </script>
 </head>
@@ -2700,7 +2709,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.37 | STORM MONOLITH | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.38 | STORM PRISM | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2894,18 +2903,17 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
 
                 <div class="storm-card storm-col-6 storm-studio-compact">
                   <div class="storm-card-hdr">
-                    <div class="storm-card-title">Оформление STORM MONOLITH</div>
-                    <span class="storm-badge ok">13 тем | 5 структур | 5 иконок</span>
+                    <div class="storm-card-title">Оформление STORM PRISM</div>
+                    <span class="storm-badge ok">13 тем | 5 структур | 8 иконок</span>
                   </div>
-                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--t-fg);margin-bottom:8px;">Тема: <b>STORM DAY</b></div>
+                  <div id="studio_cur_summary" style="font-size:11.5px;color:var(--t-fg);margin-bottom:8px;">Тема: <b>STORM MIDNIGHT</b></div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                     <button type="button" class="hv-btn hv-btn-primary" onclick="openStormThemeDrawer()">Настроить оформление (Ctrl+,)</button>
                     <button type="button" class="hv-btn" onclick="window.STORM_UI && window.STORM_UI.openHotkeysMap()">Горячие клавиши (F1)</button>
                   </div>
-                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM MONOLITH">
+                  <div id="appearancePreview" class="hv-facet-field" aria-label="Живой предпросмотр оформления STORM PRISM">
                     <div class="storm-preview-row">
                       <span class="hv-field-label" style="font-size:11px;">Предпросмотр оформления</span>
-                      <span class="storm-badge ok">STORM MONOLITH</span>
                     </div>
                     <div class="storm-preview-btns">
                       <span class="hv-btn hv-btn-primary" style="pointer-events:none;height:26px;font-size:11px;">Основная</span>
@@ -3119,7 +3127,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                       <input type="checkbox" class="hv-switch-input" id="f_game_fq">
                     </label>
                   </div>
-                  <div class="storm-inline-warn" role="note" style="margin:6px 0 8px 0;padding:8px 11px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);font-size:11px;line-height:1.45;">
+                  <div class="storm-inline-warn" role="note" style="margin:6px 0 8px 0;padding:8px 11px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);font-size:11px;line-height:1.45;">
                     <b>Важно о скорости и пинге:</b> включение <b>fq_codel</b> отключает аппаратное ускорение NAT (<b>CTF+FA</b>) и требует перезагрузки роутера - это убирает скачки пинга под загрузкой, но снижает потолок скорости по проводу до возможностей процессора (~350-450 Мбит/с). При активном CTF+FA маркировка <b>DSCP EF/CS4</b> обходится для ускоренных соединений.
                   </div>
                   <div class="storm-kv-row">
@@ -3393,16 +3401,16 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                 <div class="storm-card storm-col-6">
                   <div class="storm-card-hdr">
                     <div class="storm-card-title">О программе STORM ASUS RT-87U</div>
-                    <span class="storm-badge ok">STORM MONOLITH (4.0.0)</span>
+                    <span class="storm-version-badge">1.0.38</span>
                   </div>
                   <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
-                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM MONOLITH (4.0.0)).
+                    Кастомная прошивка для маршрутизатора ASUS RT-AC87U на ядре Linux 2.6.36.4brcmarm (STORM OS 384.13_10 + проверенные блобы 382.52545 + дизайн-система STORM PRISM).
                   </div>
                   <div class="storm-about-kpi-grid">
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Процессор</span><span class="storm-about-kpi-v">BCM4709 ARMv7</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Память DDR3</span><span class="storm-about-kpi-v">256 МБ / 800 МГц</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Радио 5 ГГц</span><span class="storm-about-kpi-v">Quantenna QSR1000</span></div>
-                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">STORM MONOLITH (4.0.0)</span></div>
+                    <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Дизайн</span><span class="storm-about-kpi-v">STORM PRISM</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Темы и акценты</span><span class="storm-about-kpi-v">13 тем / 13 акцентов</span></div>
                     <div class="hv-facet-field storm-about-kpi"><span class="hv-field-label" style="font-size:10.5px;">Экосистема</span><span class="storm-about-kpi-v">STORM TEAM</span></div>
                   </div>
@@ -3421,7 +3429,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
               </div>
               <div class="storm-dirty-actions">
                 <button type="button" class="storm-btn-sm" onclick="discardStormChanges()">Отменить</button>
-                <button type="button" class="storm-btn" onclick="saveStormSettings(false, false)">Сохранить изменения</button>
+                <button type="button" id="btn_storm_apply_all" class="storm-btn" onclick="saveStormSettings(false, false)">Сохранить изменения</button>
               </div>
             </div>
           </td>

@@ -1,23 +1,23 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.37 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.38 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.37"
+STORM_VER = "1.0.38"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
     'try{var d=document.documentElement,'
     'tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},'
     'lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},'
-    't=(localStorage.getItem("storm_ui_theme")||"day").toLowerCase().replace(/-/g,"_"),'
+    't=(localStorage.getItem("storm_ui_theme")||"midnight").toLowerCase().replace(/-/g,"_"),'
     'a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),'
     'm=localStorage.getItem("storm_ui_anim")||"full",'
     'f=localStorage.getItem("storm_ui_font")||"Century Gothic",'
     'st=localStorage.getItem("storm_ui_struct")||"s1",'
-    'ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",'
+    'ip=localStorage.getItem("storm_ui_iconpack")||"prism_crystal_3d",'
     'vw=localStorage.getItem("storm_ui_view")||"flagship",'
     'sc=localStorage.getItem("storm_ui_scale")||"1";'
     'if(tm[t])t=tm[t];if(lm[a])a=lm[a];'
@@ -729,7 +729,7 @@ static void storm_dump_json_file(webs_t wp, const char *path, const char *fallba
 \tif (fp) {{
 \t\tif (fseek(fp, 0, SEEK_END) == 0) {{
 \t\t\tlong fsz = ftell(fp);
-\t\t\tif (fsz >= 2 && fsz <= 65536 && fseek(fp, 0, SEEK_SET) == 0) {{
+\t\t\tif (fsz >= 2 && fsz <= 131072 && fseek(fp, 0, SEEK_SET) == 0) {{
 \t\t\t\tbuf = (char *)malloc((size_t)fsz + 1);
 \t\t\t\tif (buf) {{
 \t\t\t\t\tlen = fread(buf, 1, (size_t)fsz, fp);

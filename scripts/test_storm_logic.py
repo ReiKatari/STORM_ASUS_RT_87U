@@ -198,8 +198,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
         for token in [
             "STORM LIMITS 2.0",
-            "storm-bg-dark.webp",
-            "storm-bg-day.webp",
+            "22px 22px",
+            "--st-specular-rim:",
             "--storm-accent-rgb",
             "body.storm-in-iframe",
             ".storm-qis-login-preview",
@@ -1855,7 +1855,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             self.assertIn(tok, al, f"Missing in storm-alerts: {tok}")
 
         ops = read_utf8(os.path.join(sbin, "storm-ops"))
-        for tok in ("CAP_TMP=", "storm_oc_boot_pending", "?[2367ABEF]:*", "write_arch_health()", "build_rma_bundle()", "diag-bundle)", "[REDACTED]"):
+        for tok in ("CAP_TMP=", "storm_oc_boot_pending", "/^.[2367ABEF]:/", "write_arch_health()", "build_rma_bundle()", "diag-bundle)", "[REDACTED]"):
             self.assertIn(tok, ops, f"Missing in storm-ops: {tok}")
 
         # 4. Phase 5: WebUI zero plaintext secret exposure, early theme, SVG meet, EN mode guard, CSS --storm-btn-bg
@@ -1968,7 +1968,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         agents_dir = p_json.parent / "agents"
         self.assertGreaterEqual(len(list(agents_dir.glob("asus-rt87u-*.md"))), 53)
         parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
-        self.assertEqual(parity["design_system_version"], "4.0.0")
+        self.assertEqual(parity["design_system_version"], "5.0.0")
 
         # 2. STORM HYPER VELVET 2.0.0 CSS/JS/ASP invariants (zero inline linearGradient, 11 --ico-*, uniform icon grid, 11 fonts, collapsible sidebar)
         css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
@@ -2008,7 +2008,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         tg = read_utf8(os.path.join(sbin, "storm-thermal-guard"))
         self.assertIn('wl -i "$IF24" pwr_percent "$WL0_TXP"', tg)
-        self.assertIn("THROTTLE stepped down to COOLING", tg)
+        self.assertIn("THROTTLE/EMERGENCY stepped down to COOLING", tg)
         self.assertIn("RADIO_EMERG=105", tg)
         self.assertIn("PREV_QTN_READY", tg)
 
@@ -2091,8 +2091,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
         # 1. Design Parity 4.0.0 & STORM MONOLITH CSS/JS/ASP invariants
         parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
-        self.assertEqual(parity["design_system_version"], "4.0.0")
-        self.assertEqual(parity["approved_preset"], "STORM MONOLITH")
+        self.assertEqual(parity["design_system_version"], "5.0.0")
+        self.assertEqual(parity["approved_preset"], "STORM PRISM")
         self.assertEqual(parity["themes_count"], 13)
         self.assertTrue(parity["hotkeys_law77"])
         self.assertTrue(parity["proportional_modals_law80"])
@@ -2205,7 +2205,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         vf = read_utf8(os.path.join(PROJECT_ROOT, "scripts/verify_firmware.py"))
         self.assertIn("EXPECTED_TRX_SHA256", vf)
         self.assertIn("ctf.ko ELF32-ARM & vermagic ABI", vf)
-        self.assertIn("STORM MONOLITH (4.0.0), Deduplication & Daemon Hardening", vf)
+        self.assertIn("STORM PRISM (5.0.0), Deduplication & Daemon Hardening", vf)
 
         gi = read_utf8(os.path.join(PROJECT_ROOT, ".gitignore"))
         for pat in ("*.pfx", "*.jks", "id_rsa*", "storm-rt87u-profile*.json"):
@@ -2214,7 +2214,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("uClibc", tpn)
         self.assertIn("Century Gothic", tpn)
         rm = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
-        self.assertIn("STORM MONOLITH", rm)
+        self.assertIn("STORM PRISM", rm)
         self.assertNotIn("HYPERION 2026", rm)
         self.assertIn("13 динамических тем", rm)
 
@@ -2245,7 +2245,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("22px 22px", lcss)
 
         # Law 82 StormContextMenu + Law 80 90%x90% modal + zero empty catches (DEF-028)
-        for tok in ("StormContextMenu", "window.StormMonolith", "storm-theme-backdrop", "storm-scale-range", "updateLevelMeter"):
+        for tok in ("StormContextMenu", "window.StormPrism", "storm-theme-backdrop", "storm-scale-range", "updateLevelMeter"):
             self.assertIn(tok, ui_js, f"Missing STORM MONOLITH JS symbol: {tok}")
         self.assertIsNone(_re.search(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}", ui_js), "Empty catch left in storm-ui.js")
         self.assertIsNone(_re.search(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}", asp), "Empty catch left in STORM_Center.asp")
@@ -2257,8 +2257,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn('id="kv_cpu_load_meter"', asp)
         self.assertNotIn("HYPERION 2026", asp)
         self.assertNotIn("HYPERION 2026", ui_js)
-        self.assertIn('"design_system": "STORM MONOLITH"', bsh)
-        self.assertIn('"design_system_version": "4.0.0"', bsh)
+        self.assertIn('"design_system": "STORM PRISM"', bsh)
+        self.assertIn('"design_system_version": "5.0.0"', bsh)
 
         # Router-accurate SECURITY.md / PRIVACY.md & no duplicate THIRD_PARTY_NOTICES.md
         self.assertFalse(os.path.exists(os.path.join(PROJECT_ROOT, "THIRD_PARTY_NOTICES.md")))
@@ -2268,6 +2268,103 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("NVRAM", priv)
         self.assertNotIn("%AppData%", priv)
         self.assertNotIn("/storage/emulated/0/", priv)
+
+    def test_v38_storm_prism_and_deep_perf_stability(self):
+        import json, pathlib, re as _re
+        sbin = os.path.join(PROJECT_ROOT, "overlay/usr/sbin")
+        lib = read_utf8(os.path.join(sbin, "storm-lib.sh"))
+        tg = read_utf8(os.path.join(sbin, "storm-thermal-guard"))
+        gb = read_utf8(os.path.join(sbin, "storm-game-boost"))
+        iot = read_utf8(os.path.join(sbin, "storm-iot-led"))
+        al = read_utf8(os.path.join(sbin, "storm-alerts"))
+        vd = read_utf8(os.path.join(sbin, "storm-vpn-director"))
+        nt = read_utf8(os.path.join(sbin, "storm-net-tools"))
+        st = read_utf8(os.path.join(sbin, "storm-speedtest"))
+        dw = read_utf8(os.path.join(sbin, "storm-dualwan-guard"))
+        ops = read_utf8(os.path.join(sbin, "storm-ops"))
+        ob = read_utf8(os.path.join(sbin, "storm-oc-boot"))
+        ap = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        lcss = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-login.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        ig = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-uniform-icon-grid.js"))
+        bsh = read_utf8(os.path.join(PROJECT_ROOT, "scripts/build_in_docker.sh"))
+        rm = read_utf8(os.path.join(PROJECT_ROOT, "README.md"))
+        parity = json.loads((pathlib.Path(PROJECT_ROOT) / ".agents" / "storm_design_parity.json").read_text(encoding="utf-8"))
+
+        # P0-301..303, P1-301..303, P2-301: Backend stability, locks, DNS/IPv6, timeout, rollover, zero-fork
+        self.assertIn("/proc/${_PA_PID}/stat", lib)
+        self.assertIn("_kill_child_tree", lib)
+        self.assertIn("Q5_T=", tg)
+        self.assertIn("QTN_FAIL_STREAK", tg)
+        self.assertIn("modprobe sch_htb", gb)
+        self.assertIn("modprobe xt_DSCP", gb)
+        self.assertIn("acquire_lock game 50 || exit 1", gb)
+        self.assertIn("acquire_lock iot_led", iot)
+        self.assertIn("acquire_lock storm_alerts_q", al)
+        self.assertIn("VPN_UP_PAIRS", vd)
+        self.assertIn("KS_V6_PENDING", vd)
+        self.assertIn("4294967296.0", ops)
+        self.assertIn("/proc/uptime", dw)
+        self.assertIn("VERIFY_PID_FILE", ob)
+        self.assertIn("131072", ap)
+        self.assertIn('"midnight"', ap)
+        self.assertIn('"prism_crystal_3d"', ap)
+        self.assertIn("run_timeout", st)
+        self.assertIn("snapshot_clients", nt)
+
+        # P0-304..307, P1-304..307, P2-302..304: STORM PRISM 5.0.0, MIDNIGHT default, 8 icon packs, Laws 83-89, DEF-036
+        self.assertEqual(parity["design_system_version"], "5.0.0")
+        self.assertEqual(parity["approved_preset"], "STORM PRISM")
+        self.assertEqual(parity["default_theme"], "STORM MIDNIGHT")
+        self.assertEqual(parity["icon_packs_count"], 8)
+        self.assertEqual(parity["default_icon_pack"], "prism_crystal_3d")
+        self.assertIn("--bg: #0a091c;", css)
+        self.assertIn("color-scheme: only dark;", css)
+        self.assertIn("border-radius: 6px !important;", css)
+        self.assertNotIn("<linearGradient", css)
+        self.assertNotIn("<linearGradient", ui_js)
+        self.assertNotIn("<linearGradient", asp)
+        self.assertNotIn("STORM MONOLITH", lcss)
+        self.assertIn("STORM PRISM", rm)
+        self.assertNotIn("STORM MONOLITH", rm)
+        self.assertIn('"design_system": "STORM PRISM"', bsh)
+        self.assertIn('"design_system_version": "5.0.0"', bsh)
+        for pack in (
+            "prism_crystal_3d", "isometric_diorama_3d", "candy_lacquer_studio",
+            "stained_glass_facets", "cyber_hologram_tube", "tactile_clay_soft3d",
+            "horology_microgear", "obsidian_plasma_core",
+        ):
+            self.assertIn(pack, ui_js, f"Missing approved STORM PRISM pack: {pack}")
+        for sym in (
+            "StormPrismIcons", "StormPlatformIcons", "StormLanguageFlags",
+            "StormSafeHtml", "StormDialog", "StormEcoPerf", "StormVirtualList",
+            "StormCrashShield", "StormConsentLog", "StormLegalFooter", "StormVersionBadge",
+            "data-storm-ico-slot",
+        ):
+            self.assertIn(sym, ui_js, f"Missing STORM PRISM module: {sym}")
+        self.assertNotIn("StormDialog.stormUiAlert", asp)
+        self.assertIn("function stormUiConfirm", asp)
+        self.assertIsNone(_re.search(r"(?<!window\.)(?<!StormDialog\.)\bconfirm\(", asp))
+        self.assertIn("labelMetrics", ig)
+        self.assertNotIn("transition: all 0.18s ease", css)
+
+        # Independent verifier remediation guards (P0-301-R1, P0-303-R1, P0-303-R2, P2-301-R1, P1-V1, P1-V2)
+        self.assertIn('Q5_T="$CACHED"', tg)
+        self.assertNotIn('echo "$CACHED"\n                return', tg)
+        self.assertIn("apply_iot_wizard || exit 1", iot)
+        for dname in sorted(os.listdir(sbin)):
+            if dname.startswith("storm-"):
+                dtxt = read_utf8(os.path.join(sbin, dname))
+                self.assertIsNone(_re.search(r"acquire_lock\b[^\n]*\|\|\s*true", dtxt), f"Swallowed acquire_lock in {dname}")
+        je_fast = lib.split("json_esc()")[1].split("strip_spaces()")[0]
+        self.assertNotIn("*) \n            printf '%s' \"$1\" | tr", je_fast)
+        self.assertIn("STORM_CTRL_SET=", lib)
+        self.assertNotIn('html[data-storm-iconpack="studio_3d"]', css)
+        self.assertNotIn('html[data-storm-iconpack="neon_prism"]', css)
+        self.assertIn("13種類のテーマ", rm)
+        self.assertIn("STORM PRISM", rm)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

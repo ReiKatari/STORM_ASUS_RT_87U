@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.37)
+# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.38)
 # Owns ip rule priorities 9501..9999 and iptables chains STORM_VPN_KS / STORM_VPN_KS_DNS / STORM_VPN_KS_DNS6.
 # Coexists cleanly with stock vpnrouting.sh (10000..10999).
 # Firewall-hook invariant: default/route-up/route-pre-down/sync-ks6 make 0 service calls and 0 nvram commit calls.
@@ -426,7 +426,7 @@ if [ "${1:-}" = "sync-ks6" ] || [ "${1:-}" = "dhcp-event" ]; then
         exit 0
     fi
 else
-    acquire_lock vpndir 50
+    acquire_lock vpndir 50 || exit 1
     trap cleanup_lock INT TERM EXIT
 fi
 
@@ -712,6 +712,7 @@ VPN_POLICY_ACTIVE=0
 KS_BLOCKED=0
 KS_SRCS=" "
 VPN_UP_SRCS=" "
+VPN_UP_PAIRS=" "
 RULE_PRIO=9500
 CAP_HIT=0
 
@@ -874,7 +875,10 @@ EOF
                     if [ "$KS" = "1" ] && [ -z "$R_DST" ]; then
                         case "$VPN_UP_SRCS" in
                             *" ${R_SRC} "*) ;;
-                            *) VPN_UP_SRCS="${VPN_UP_SRCS}${R_SRC} " ;;
+                            *)
+                                VPN_UP_SRCS="${VPN_UP_SRCS}${R_SRC} "
+                                VPN_UP_PAIRS="${VPN_UP_PAIRS}${R_SRC}|${UNIT} "
+                                ;;
                         esac
                     fi
                 elif [ "$KS" = "1" ]; then
@@ -927,32 +931,40 @@ EOF
         done
     fi
 
-    # Guard active IPv4 VPN policy clients against WAN DNS/DoT/DoQ leaks (redirect port 53 to tunnel DNS when available)
+    # Guard active IPv4 VPN policy clients against WAN DNS/DoT/DoQ leaks (per-tunnel DNAT to assigned unit DNS)
     if [ "$KS" = "1" ] && [ -n "$(strip_spaces "$VPN_UP_SRCS")" ]; then
-        _VPN_DNS_IP=""
+        _FALLBACK_DNS_IP=""
         for _DU in 1 2 3 4 5; do
             _DRF="/etc/openvpn/client${_DU}/resolv.dnsmasq"
+            eval "_U_DNS_${_DU}=''"
             if [ -r "$_DRF" ]; then
                 _CAND="$(awk '/^server=/{sub(/^server=/,""); print $1; exit}' "$_DRF" 2>/dev/null)"
                 if valid_ip "$_CAND"; then
-                    _VPN_DNS_IP="$_CAND"
-                    break
+                    eval "_U_DNS_${_DU}='$_CAND'"
+                    [ -z "$_FALLBACK_DNS_IP" ] && _FALLBACK_DNS_IP="$_CAND"
                 fi
             fi
         done
-        if [ -n "$_VPN_DNS_IP" ]; then
-            iptables -t nat -N STORM_VPN_DNS_NAT 2>/dev/null
-            iptables -t nat -I PREROUTING 1 -j STORM_VPN_DNS_NAT 2>/dev/null
-        fi
-        for VSRC in $VPN_UP_SRCS; do
+        _DNS_NAT_INIT=0
+        for _VPAIR in $VPN_UP_PAIRS; do
+            VSRC="${_VPAIR%%|*}"
+            _VU="${_VPAIR##*|}"
+            [ -z "$VSRC" ] && continue
+            eval "_UNIT_DNS=\${_U_DNS_${_VU}:-}"
+            [ -z "$_UNIT_DNS" ] && _UNIT_DNS="$_FALLBACK_DNS_IP"
             # Block non-tunnel DNS/DoT/DoQ egress (STORM_VPN_KS already returns early for -o tun1+)
             iptables -A STORM_VPN_KS -s "$VSRC" -p udp --dport 53 -j DROP 2>/dev/null
             iptables -A STORM_VPN_KS -s "$VSRC" -p tcp --dport 53 -j DROP 2>/dev/null
             iptables -A STORM_VPN_KS -s "$VSRC" -p tcp --dport 853 -j DROP 2>/dev/null
             iptables -A STORM_VPN_KS -s "$VSRC" -p udp --dport 853 -j DROP 2>/dev/null
-            if [ -n "$_VPN_DNS_IP" ]; then
-                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p udp --dport 53 -j DNAT --to-destination "${_VPN_DNS_IP}:53" 2>/dev/null
-                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p tcp --dport 53 -j DNAT --to-destination "${_VPN_DNS_IP}:53" 2>/dev/null
+            if [ -n "$_UNIT_DNS" ]; then
+                if [ "$_DNS_NAT_INIT" -eq 0 ]; then
+                    iptables -t nat -N STORM_VPN_DNS_NAT 2>/dev/null
+                    iptables -t nat -I PREROUTING 1 -j STORM_VPN_DNS_NAT 2>/dev/null
+                    _DNS_NAT_INIT=1
+                fi
+                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p udp --dport 53 -j DNAT --to-destination "${_UNIT_DNS}:53" 2>/dev/null
+                iptables -t nat -A STORM_VPN_DNS_NAT -i "$LAN_IF" -s "$VSRC" -p tcp --dport 53 -j DNAT --to-destination "${_UNIT_DNS}:53" 2>/dev/null
             fi
         done
     fi
@@ -988,7 +1000,6 @@ EOF
                         fi
                         ;;
                     */*)
-                        KS_V6_PENDING=1
                         _FOUND_ANY=0
                         for _KMAC in $(resolve_macs_for_cidr "$KSRC"); do
                             if valid_mac "$_KMAC"; then
@@ -996,7 +1007,10 @@ EOF
                                 case "$KS_V6_MACS" in *" ${_KMAC} "*) ;; *) KS_V6_MACS="${KS_V6_MACS}${_KMAC} "; KS_V6_RULES=$((KS_V6_RULES + 1)) ;; esac
                             fi
                         done
-                        [ "$_FOUND_ANY" -eq 0 ] && log_msg "Kill Switch IPv6: no hosts matched subnet ${KSRC} yet; scheduled sync-ks6"
+                        if [ "$_FOUND_ANY" -eq 0 ]; then
+                            KS_V6_PENDING=1
+                            log_msg "Kill Switch IPv6: no hosts matched subnet ${KSRC} yet; scheduled sync-ks6"
+                        fi
                         ;;
                     *)
                         _KMAC="$(resolve_mac_for_ip "$KSRC")"

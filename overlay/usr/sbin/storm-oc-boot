@@ -1,9 +1,9 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.37)
+# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.38)
 # Ensures default safe 1200,800 OC with automatic rollback to 1000,800 on instability.
 
 LOG_TAG="STORM-OC-BOOT"
-STORM_VER="1.0.37"
+STORM_VER="1.0.38"
 STORM_SCHEMA_TARGET="2"
 VERIFY_PID_FILE="/var/run/storm-oc-verify.pid"
 
@@ -187,7 +187,7 @@ if [ "$PENDING" = "1" ]; then
 
     (
         SLEEP_PID=""
-        trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null; release_lock oc_mgr; rm -f "$VERIFY_PID_FILE" 2>/dev/null; exit 0' INT TERM EXIT
+        trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null; release_lock oc_mgr; resolve_current_pid; [ -r "$VERIFY_PID_FILE" ] && [ "$(cat "$VERIFY_PID_FILE" 2>/dev/null)" = "$_CURRENT_PID" ] && rm -f "$VERIFY_PID_FILE" 2>/dev/null; exit 0' INT TERM EXIT
         sleep 90 &
         SLEEP_PID=$!
         wait "$SLEEP_PID" 2>/dev/null

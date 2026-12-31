@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.37)
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.38)
 # Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
 
 LOG_TAG="STORM-IOT-LED"
@@ -210,7 +210,7 @@ apply_iot_isolation() {
 }
 
 apply_iot_tc() {
-    acquire_lock iot_tc 50
+    acquire_lock iot_tc 50 || return 1
     IOT_EN="$(nvram get storm_iot_en 2>/dev/null)"
     IOT_BW="$(nvram get storm_iot_bw 2>/dev/null)"
     IOT_IF="$(nvram get wl0.1_ifname 2>/dev/null)"
@@ -223,6 +223,7 @@ apply_iot_tc() {
         if [ "$IOT_EN" = "1" ] && [ "$IOT_BW" -gt 0 ]; then
             tc qdisc del dev "$IOT_IF" root 2>/dev/null
             if ! (modprobe sch_tbf >/dev/null 2>&1 && tc qdisc replace dev "$IOT_IF" root tbf rate "${IOT_BW}mbit" burst 64kbit latency 50ms 2>/dev/null); then
+                modprobe sch_htb >/dev/null 2>&1 || true
                 tc qdisc add dev "$IOT_IF" root handle 1: htb default 10 2>/dev/null && \
                 tc class add dev "$IOT_IF" parent 1: classid 1:10 htb rate "${IOT_BW}mbit" ceil "${IOT_BW}mbit" 2>/dev/null || true
             fi
@@ -335,7 +336,7 @@ EOF
 
 case "$CMD" in
     led)
-        acquire_lock iot_led 50
+        acquire_lock iot_led 50 || exit 1
         case "$ARG" in
             on|off|auto)
                 if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
@@ -348,7 +349,7 @@ case "$CMD" in
         write_status
         ;;
     led_cron)
-        acquire_lock iot_led 50
+        acquire_lock iot_led 50 || exit 1
         if [ "$ARG" = "off" ]; then
             nvram set led_disable="1"
             service restart_leds >/dev/null 2>&1
@@ -361,12 +362,12 @@ case "$CMD" in
         write_status
         ;;
     led_apply|led_apply_norc)
-        acquire_lock iot_led 50
+        acquire_lock iot_led 50 || exit 1
         apply_led_state
         write_status
         ;;
     led_toggle)
-        acquire_lock iot_led 50
+        acquire_lock iot_led 50 || exit 1
         case "$ARG" in
             on|off|auto)
                 if [ "$(nvram get storm_led_manual 2>/dev/null)" != "$ARG" ]; then
@@ -388,8 +389,8 @@ case "$CMD" in
         write_status
         ;;
     iot_apply|iot_apply_norc|apply|apply_norc)
-        acquire_lock iot_led 50
-        apply_iot_wizard
+        acquire_lock iot_led 50 || exit 1
+        apply_iot_wizard || exit 1
         apply_led_state
         write_status
         ;;

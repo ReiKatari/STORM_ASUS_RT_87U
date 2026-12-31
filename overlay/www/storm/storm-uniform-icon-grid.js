@@ -128,12 +128,14 @@
       gridEl.style.gridAutoRows = "auto";
       tiles.forEach(function (t) { t.style.height = "auto"; });
 
+      const labelMetrics = tiles.map(function (t) {
+        const lbl = t.querySelector(labelSelector);
+        return { sw: lbl.scrollWidth, cw: lbl.clientWidth, h: lbl.getBoundingClientRect().height };
+      });
       let anyOverflow = false;
-      for (let i = 0; i < tiles.length; i++) {
-        const lbl = tiles[i].querySelector(labelSelector);
-        const r = lbl.getBoundingClientRect();
-        const linesRendered = Math.round(r.height / lineH);
-        if (lbl.scrollWidth > lbl.clientWidth + 1 || linesRendered > maxLines) {
+      for (let i = 0; i < labelMetrics.length; i++) {
+        const m = labelMetrics[i];
+        if (m.sw > m.cw + 1 || Math.round(m.h / lineH) > maxLines) {
           anyOverflow = true;
           break;
         }

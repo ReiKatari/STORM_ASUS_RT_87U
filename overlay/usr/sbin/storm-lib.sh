@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.37)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.38)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='
@@ -24,8 +24,18 @@ log_msg() {
     logger -t "${LOG_TAG:-STORM}" "$1" 2>/dev/null
 }
 
+STORM_CR="$(printf '\r')"
+STORM_CTRL_SET="$(printf '\001\002\003\004\005\006\007\010\011\012\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037')"
+
 json_esc() {
-    printf '%s' "$1" | tr '\r\n\t' '   ' | tr -d '\001-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'
+    case "$1" in
+        *'"'*|*'\'*|*"$STORM_CR"*|*"$STORM_NL"*|*["$STORM_CTRL_SET"]*)
+            printf '%s' "$1" | tr '\r\n\t' '   ' | tr -d '\001-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'
+            ;;
+        *)
+            printf '%s' "$1"
+            ;;
+    esac
 }
 
 strip_spaces() {
@@ -144,29 +154,63 @@ nvram_safe_commit() {
     nvram commit 2>/dev/null
 }
 
+_kill_child_tree() {
+    _KP_ROOT="$1"
+    [ -n "$_KP_ROOT" ] || return 0
+    for _KP_STAT in /proc/[0-9]*/stat; do
+        [ -r "$_KP_STAT" ] || continue
+        IFS= read -r _KP_LINE < "$_KP_STAT" 2>/dev/null || continue
+        _KP_P="${_KP_LINE%% *}"
+        _KP_TAIL="${_KP_LINE##*) }"
+        set -- $_KP_TAIL
+        _KP_PP="${2:-}"
+        if [ "$_KP_PP" = "$_KP_ROOT" ]; then
+            _kill_child_tree "$_KP_P"
+            kill "$_KP_P" 2>/dev/null
+            kill -9 "$_KP_P" 2>/dev/null
+        fi
+    done
+}
+
+_pid_alive_nonzombie() {
+    _PA_PID="$1"
+    if [ -r "/proc/${_PA_PID}/stat" ]; then
+        IFS= read -r _PA_LINE < "/proc/${_PA_PID}/stat" 2>/dev/null || return 1
+        _PA_TAIL="${_PA_LINE##*) }"
+        _PA_ST="${_PA_TAIL%% *}"
+        [ "$_PA_ST" = "Z" ] && return 1
+        return 0
+    fi
+    kill -0 "$_PA_PID" 2>/dev/null
+}
+
 run_timeout() {
     _TO="$1"
     shift
+    case "$_TO" in ''|*[!0-9]*) _TO=5 ;; esac
     "$@" &
     _PID=$!
     if [ "$HAS_USLEEP" = "1" ]; then
-        _LIM=$((_TO * 50))
-        _SLP="usleep 20000"
+        _LIM=$((_TO * 10))
+        _SLP="usleep 100000"
     else
         _LIM="$_TO"
         _SLP="sleep 1"
     fi
     _I=0
     while [ "$_I" -lt "$_LIM" ]; do
-        if ! kill -0 "$_PID" 2>/dev/null; then
+        if ! _pid_alive_nonzombie "$_PID"; then
             wait "$_PID" 2>/dev/null
             return $?
         fi
         $_SLP
         _I=$((_I + 1))
     done
-    if kill -0 "$_PID" 2>/dev/null; then
+    if _pid_alive_nonzombie "$_PID"; then
+        _kill_child_tree "$_PID"
         kill "$_PID" 2>/dev/null
+        [ "$HAS_USLEEP" = "1" ] && usleep 100000 || sleep 1
+        _kill_child_tree "$_PID"
         kill -9 "$_PID" 2>/dev/null
         wait "$_PID" 2>/dev/null
         return 124

@@ -30,9 +30,10 @@ NVRAM_DEFAULTS = {
     "wans_mode": "lb",
     "wans_lb_ratio": "3:1",
     "wan1_enable": "1",
-    "storm_ui_theme": "day",
+    "storm_ui_theme": "midnight",
     "storm_ui_accent": "violet",
     "storm_ui_anim": "full",
+    "storm_ui_iconpack": "prism_crystal_3d",
     "storm_vpndir_en": "1",
     "storm_vpndir_ks": "1",
     "storm_vpndir_rules": "<Workstation>192.168.1.50>0.0.0.0>OVPN1>1<SmartTV>192.168.1.60>0.0.0.0>WAN>1",
@@ -75,7 +76,7 @@ NVRAM_DEFAULTS = {
 }
 
 MOCK_API_DATA = {
-    "version": "1.0.37",
+    "version": "1.0.38",
     "qtn_temp": 63,
     "telemetry": {
         "cpu_temp": 68, "wifi24_temp": 56, "wifi5_temp": 63,
@@ -170,7 +171,7 @@ function logout() {}
     var s = document.createElement("script");
     s.id = "storm-ui-script";
     s.type = "text/javascript";
-    s.src = "/storm/storm-ui.js?v=1.0.37";
+    s.src = "/storm/storm-ui.js?v=1.0.38";
     (document.head || document.documentElement).appendChild(s);
   }
 })();
