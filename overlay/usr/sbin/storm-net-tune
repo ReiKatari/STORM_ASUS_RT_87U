@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.43)
+# STORM ASUS RT-87U - Network Stack & Dual-Core IRQ Optimizer (1.0.44)
 # Tuned for Broadcom BCM4709 Dual-Core ARM Cortex-A9 (256 MB RAM) + Quantenna QSR1000.
 
 LOG_TAG="STORM-TUNE"

@@ -1,5 +1,5 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="ru">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru" data-storm-theme="midnight" data-theme="midnight">
 <head>
 <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -1237,7 +1237,7 @@ function buildStormProfileObject() {
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
       design_system: "STORM PRISM"
     },
-    firmware: "1.0.43",
+    firmware: "1.0.44",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -2712,7 +2712,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.43 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.44 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>

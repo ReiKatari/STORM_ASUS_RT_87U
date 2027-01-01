@@ -2583,5 +2583,56 @@ class TestStormAssetsAndLogic(unittest.TestCase):
                         'data-storm-ico-slot="chart" data-storm-ico-sz="32"'):
             self.assertIn(ta_slot, patch_py)
 
+    def test_v44_all_modals_enforce_90pct_and_8px_radius(self):
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+
+        # Unified Law 80 (DEF-030) block covers all modals + StormDialog
+        for tok in (
+            ".storm-modal-backdrop,\n.storm-dialog-backdrop",
+            ".storm-modal-card,\n.storm-modal-window,\n.storm-dialog-box,\n#storm-theme-drawer.storm-modal-card",
+            "width: 90% !important;",
+            "height: 90% !important;",
+            "border-radius: 8px !important;",
+            "backdrop-filter: blur(22px) saturate(165%) brightness(0.88) !important;",
+        ):
+            self.assertIn(tok, css)
+
+        # No stale smaller widths/radii on modals/drawers
+        for bad in (
+            "width: min(500px, 92vw);",
+            "width: min(720px, calc(100vw - 32px))",
+            "width: min(760px, calc(100vw - 32px))",
+            "width: 390px !important;",
+            "width: 340px;",
+            "width: 520px;",
+        ):
+            self.assertNotIn(bad, css, f"Stale modal/drawer size found: {bad}")
+
+        # Stock modals also enforce 90% x 90% and <=8px radius
+        for sel in (".createNewRule {", "#client_all_info_block {", ".storm-ta-demo-overlay {"):
+            idx = css.index(sel)
+            blk = css[idx:idx + 520]
+            self.assertIn("width: 90% !important;", blk, f"{sel} missing width: 90%")
+            self.assertIn("height: 90% !important;", blk, f"{sel} missing height: 90%")
+            self.assertIn("border-radius: 8px !important;", blk, f"{sel} missing border-radius: 8px")
+
+        # StormDialog uses standard 3-band modal header/body/actions
+        self.assertIn('<div class="storm-modal-hdr">', ui_js)
+        self.assertIn('<div class="storm-dialog-msg">', ui_js)
+        self.assertIn("STORM_VERSION = \"1.0.44\"", ui_js)
+
+    def test_v44_default_theme_is_midnight_everywhere(self):
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        patch_py = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+
+        self.assertIn('data-storm-theme="midnight" data-theme="midnight"', asp)
+        for name, txt in (("STORM_Center.asp", asp), ("storm-ui.js", ui_js), ("apply_storm_patches.py", patch_py)):
+            self.assertNotIn('getAttribute("data-storm-theme") || "day"', txt, f"{name} still falls back to day")
+            self.assertNotIn("getAttribute('data-storm-theme') || 'day'", txt, f"{name} still falls back to day")
+        self.assertIn('localStorage.getItem("storm_ui_theme")||"midnight"', patch_py)
+        self.assertIn('getSaved("storm_ui_theme", "midnight")', ui_js)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,11 +1,11 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.43 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.44 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.43"
+STORM_VER = "1.0.44"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
@@ -1516,7 +1516,7 @@ def patch_www_sources():
                 'var __stormLastFlowArgs = null;\n'
                 'var __stormLastPieArgs = null;\n'
                 'function stormTaThemeColors(){\n'
-                '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "day");\n'
+                '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "midnight");\n'
                 '\treturn {\n'
                 '\t\tisDay: isDay,\n'
                 '\t\tpieStroke: isDay ? "#ffffff" : "#161b2e",\n'
@@ -2070,7 +2070,7 @@ def patch_www_sources():
     tm_chart_helper = (
         "/* STORM_TM_CHART_V1 */\n"
         "function stormTmChartTheme(){\n"
-        '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "day");\n'
+        '\tvar isDay = /^(day|dream|elements|city)$/.test(document.documentElement.getAttribute("data-storm-theme") || "midnight");\n'
         "\treturn {\n"
         '\t\tfontColor: isDay ? "#334155" : "#cbd5e1",\n'
         '\t\tgridColor: isDay ? "rgba(15, 23, 42, 0.10)" : "rgba(255, 255, 255, 0.10)"\n'

@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.43";
+  var STORM_VERSION = "1.0.44";
   function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
@@ -3715,8 +3715,13 @@
         var isConfirm = (o.mode === "confirm");
         StormSafeHtml.setSafeHtml(bd,
           '<div class="storm-dialog-box">' +
-            '<div style="font-size:14px;font-weight:700;margin-bottom:8px;">' + escHtml(o.title || "STORM ASUS RT-87U") + '</div>' +
-            '<div style="font-size:12.5px;line-height:1.45;white-space:pre-wrap;">' + escHtml(o.message || "") + '</div>' +
+            '<div class="storm-modal-hdr">' +
+              '<span class="storm-modal-title">' + escHtml(o.title || "STORM ASUS RT-87U") + '</span>' +
+              '<button type="button" class="hv-btn" data-dlg="cancel" aria-label="' + (isEnglishUi() ? 'Close' : 'Закрыть') + '">Esc</button>' +
+            '</div>' +
+            '<div class="storm-modal-body">' +
+              '<div class="storm-dialog-msg">' + escHtml(o.message || "") + '</div>' +
+            '</div>' +
             '<div class="storm-dialog-actions">' +
               (isConfirm ? '<button type="button" class="hv-btn" data-dlg="cancel">' + escHtml(o.cancelText || (isEnglishUi() ? "Cancel" : "Отмена")) + '</button>' : '') +
               '<button type="button" class="hv-btn hv-btn-primary" data-dlg="ok">' + escHtml(o.okText || (isEnglishUi() ? "OK" : "Подтвердить")) + '</button>' +
