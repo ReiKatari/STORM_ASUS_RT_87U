@@ -1,5 +1,5 @@
 {
-  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.43.trx",
+  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.44.trx",
   "checks": [
     {
       "name": "TRX Magic",
@@ -19,12 +19,12 @@
     {
       "name": "TRX Inverted CRC32",
       "ok": true,
-      "detail": "hdr=0xfb442fa5 calc=0xfb442fa5"
+      "detail": "hdr=0x3f456f87 calc=0x3f456f87"
     },
     {
       "name": "TRX Partition Offset Bounds",
       "ok": true,
-      "detail": "off0=28 off1=1702968 off2=0 len=39514112"
+      "detail": "off0=28 off1=1702972 off2=0 len=39514112"
     },
     {
       "name": "ASUS Model Tail (RT-AC87U)",
@@ -34,7 +34,7 @@
     {
       "name": "Kernel LZMA Decompress",
       "ok": true,
-      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@e37631060421) (gcc version 4.5.3 (Buildroot 2012.02) ) #65 SMP PREEM"
+      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@456ebb36bf84) (gcc version 4.5.3 (Buildroot 2012.02) ) #66 SMP PREEM"
     },
     {
       "name": "SquashFS 4.0 XZ Walk",
@@ -214,12 +214,12 @@
     {
       "name": "Global JS Injection & Zero-FOUC Early Theme (state.js)",
       "ok": true,
-      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.43"
+      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.44"
     },
     {
       "name": "STORM Login Screen & Early Theme (Main_Login.asp)",
       "ok": true,
-      "detail": "branded login + zero-FOUC early theme (1.0.43)"
+      "detail": "branded login + zero-FOUC early theme (1.0.44)"
     },
     {
       "name": "Lean CSS Architecture (zero 3x dup + no QIS_wizard double aurora CSS)",
@@ -259,7 +259,7 @@
     {
       "name": "httpd C Endpoint (storm_telemetry + storm_cmd + v31 JSON/cmds + cached qtn_temp + setsid + CSRF/POST)",
       "ok": true,
-      "detail": "compiled into /usr/sbin/httpd (ver=1.0.43, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
+      "detail": "compiled into /usr/sbin/httpd (ver=1.0.44, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
     },
     {
       "name": "ej_storm_telemetry Zero Synchronous get_qtn_temperature()",
@@ -322,9 +322,9 @@
       "detail": "size=1470 B, zero CR bytes"
     },
     {
-      "name": "Version Parity (1.0.43)",
+      "name": "Version Parity (1.0.44)",
       "ok": true,
-      "detail": "all UI/14 daemon headers/C components match 1.0.43, stale=[]"
+      "detail": "all UI/14 daemon headers/C components match 1.0.44, stale=[]"
     },
     {
       "name": "VPN Director Hook in vpnrouting.sh (rgw=0/1 + route-pre-down args)",
@@ -384,8 +384,8 @@
   ],
   "passed": true,
   "size": 39514112,
-  "sha256": "ded8bef5537549393dd54f7979c4657112b7c773787847f3871aa30eab5bb1de",
-  "version": "1.0.43",
+  "sha256": "e42da74d7db9ea17cc1e33f48d0b573817078f3229a80dc007bbf10ff2587ccb",
+  "version": "1.0.44",
   "top_20_largest_files": [
     {
       "path": "/usr/lib/libsmbclient.so.0",
