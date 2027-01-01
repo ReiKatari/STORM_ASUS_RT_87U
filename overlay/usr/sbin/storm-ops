@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.42)
+# STORM ASUS RT-87U - Smart Nightly Reboot, New MAC Watch & Ops Status (1.0.43)
 
 LOG_TAG="STORM-OPS"
 OUT_JSON="/tmp/storm_ops.json"

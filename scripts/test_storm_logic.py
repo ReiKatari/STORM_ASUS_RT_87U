@@ -91,9 +91,11 @@ class TestStormAssetsAndLogic(unittest.TestCase):
 
     def test_menu_icons_are_unique(self):
         js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
-        paths = re.findall(r'path:\s*"([^"]+)"', js)
-        self.assertGreaterEqual(len(paths), 15)
-        self.assertEqual(len(paths), len(set(paths)), "Duplicate SVG menu icon paths found!")
+        m = re.search(r"var MENU_PRISM_KEYS = \{(.*?)\};", js, re.S)
+        self.assertIsNotNone(m, "MENU_PRISM_KEYS missing from storm-ui.js")
+        vals = re.findall(r':\s*"([^"]+)"', m.group(1))
+        self.assertGreaterEqual(len(vals), 19)
+        self.assertEqual(len(vals), len(set(vals)), "Duplicate MENU_PRISM_KEYS icon mappings found!")
 
     def test_brand_assets_exist_and_valid(self):
         for fn in (
@@ -2434,7 +2436,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         m_cat = _re.search(r"var PRISM_ICON_CATALOG = \[(.*?)\];", ui_js, _re.S)
         self.assertIsNotNone(m_cat)
         cat_keys = _re.findall(r'key:\s*"([^"]+)"', m_cat.group(1))
-        self.assertEqual(len(cat_keys), 38)
+        self.assertEqual(len(cat_keys), 43)
         m_s3d = _re.search(r"function renderStudio3D\(key\) \{(.*?)function renderMinimal\(", ui_js, _re.S)
         self.assertIsNotNone(m_s3d)
         s3d_cases = set(_re.findall(r'case\s+"([^"]+)":', m_s3d.group(1)))
@@ -2526,6 +2528,60 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn('<div class="storm-card-title">Оформление интерфейса</div>', asp)
         self.assertNotIn('<div class="storm-card-title">Оформление STORM PRISM</div>', asp)
         self.assertIn("13 тем | 5 структур | 5 наборов", asp)
+
+    def test_v43_unified_monolith_icons_every_surface(self):
+        import re as _re
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        patch_py = read_utf8(os.path.join(PROJECT_ROOT, "scripts/apply_storm_patches.py"))
+        logo_svg = read_utf8(os.path.join(PROJECT_ROOT, "assets/storm_logo.svg"))
+
+        # 1. Zero dead legacy MENU_ICONS table & zero inline <linearGradient>
+        self.assertNotIn("var MENU_ICONS =", ui_js)
+        self.assertNotIn("8 approved volumetric animated icon packs", ui_js)
+        for txt in (css, ui_js, asp, patch_py, logo_svg):
+            self.assertNotIn("<linearGradient", txt)
+
+        # 2. All 43 keys present across catalogs & palettes & all 5 pack renderers
+        m_cat = _re.search(r"var PRISM_ICON_CATALOG = \[(.*?)\];", ui_js, _re.S)
+        self.assertIsNotNone(m_cat)
+        cat_keys = _re.findall(r'key:\s*"([^"]+)"', m_cat.group(1))
+        self.assertEqual(len(cat_keys), 43)
+        for new_k in ("copy", "selectAll", "sidebar", "fullscreen", "save"):
+            self.assertIn(new_k, cat_keys)
+
+        m_enamel = _re.search(r"function renderNeoEnamel\(key\) \{(.*?)function renderVectorInk\(", ui_js, _re.S)
+        m_vec = _re.search(r"function renderVectorInk\(key\) \{(.*?)function render\(key,", ui_js, _re.S)
+        self.assertIsNotNone(m_enamel)
+        self.assertIsNotNone(m_vec)
+        enamel_cases = set(_re.findall(r'case\s+"([^"]+)":', m_enamel.group(1)))
+        vec_cases = set(_re.findall(r'case\s+"([^"]+)":', m_vec.group(1)))
+        bespoke_req = (
+            "router", "wifi", "speed", "usb", "globe", "sliders", "vpn",
+            "terminal", "database", "sync", "sparkles", "trash", "remote",
+            "emulator", "copy", "selectAll", "sidebar", "fullscreen", "save",
+        )
+        for bk in bespoke_req:
+            self.assertIn(bk, enamel_cases, f"Missing bespoke renderNeoEnamel case: {bk}")
+            self.assertIn(bk, vec_cases, f"Missing bespoke renderVectorInk case: {bk}")
+
+        # 3. Every UI surface migrated to StormPrismIcons / data-storm-ico-slot
+        self.assertIn("var CTX_ICO_MAP =", ui_js)
+        self.assertIn("Object.defineProperty(ICONS, name,", ui_js)
+        self.assertIn('data-storm-ico-slot="sidebar" data-storm-ico-sz="18"', ui_js)
+        self.assertIn('data-storm-ico-slot="remote" data-storm-ico-sz="38"', ui_js)
+        self.assertIn("function buildNmSvgs()", ui_js)
+        self.assertIn('renderNmSlot("globe", 38)', ui_js)
+        self.assertIn('renderNmSlot("wifi", 38)', ui_js)
+        self.assertIn('renderNmSlot("remote", 38)', ui_js)
+        self.assertIn('renderNmSlot("shield", 18,', ui_js)
+        self.assertIn("storm-qos-monolith-ready", ui_js)
+        self.assertIn(".quick_setup.storm-qos-monolith-ready", css)
+        for ta_slot in ('data-storm-ico-slot="play" data-storm-ico-sz="16"',
+                        'data-storm-ico-slot="trash" data-storm-ico-sz="15"',
+                        'data-storm-ico-slot="chart" data-storm-ico-sz="32"'):
+            self.assertIn(ta_slot, patch_py)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

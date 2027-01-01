@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.42";
+  var STORM_VERSION = "1.0.43";
   function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
@@ -359,29 +359,6 @@
     }
     return null;
   }
-
-  // Unique colorful semantic 3D glass SVG icons per menu section (zero duplicates)
-  var MENU_ICONS = {
-    "menu_StormCenter":  { bg: "linear-gradient(135deg,#8b5cf6,#06b6d4)", c1: "var(--ico-cyan, #22d3ee)", c2: "var(--ico-violet, #c084fc)", path: "M13 2L4 14h6l-1 8 9-12h-6z" },
-    "menu_QIS":          { bg: "linear-gradient(135deg,#f59e0b,#ec4899)", path: "M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" },
-    "menu_Index":        { bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", path: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 016.9 6H15a11 11 0 00-1.5-5.6A7 7 0 0112 5z" },
-    "menu_GuestNetwork": { bg: "linear-gradient(135deg,#10b981,#14b8a6)", path: "M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" },
-    "menu_AiProtection": { bg: "linear-gradient(135deg,#3b82f6,#06b6d4)", path: "M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3zm-1 14l-3-3 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6z" },
-    "menu_QoS":          { bg: "linear-gradient(135deg,#f59e0b,#ef4444)", path: "M12 3a9 9 0 00-9 9h2a7 7 0 1114 0h2a9 9 0 00-9-9zm0 5l-4 7h8l-4-7z" },
-    "menu_TrafficAnalyzer": { bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", path: "M3 17h3v4H3v-4zm5-6h3v10H8V11zm5-4h3v14h-3V7zm5-4h3v18h-3V3z" },
-    "menu_APP":          { bg: "linear-gradient(135deg,#f97316,#eab308)", path: "M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.1a2 2 0 10-2 0V13a2 2 0 002 2h3v3.1a2 2 0 102 0V15h3a2 2 0 002-2v-2h1V7h-4z" },
-    "menu_AiCloud":      { bg: "linear-gradient(135deg,#38bdf8,#818cf8)", path: "M19 18H6a4 4 0 01-.5-7.97A6 6 0 0117.3 8.2 4.5 4.5 0 0119 18z" },
-    "menu_Wireless":     { bg: "linear-gradient(135deg,#06b6d4,#10b981)", path: "M12 18a2 2 0 100 4 2 2 0 000-4zm-4.9-2.8a7 7 0 019.8 0l-1.5 1.5a5 5 0 00-6.8 0l-1.5-1.5zm-3.5-3.5a12 12 0 0116.8 0l-1.5 1.5a10 10 0 00-13.8 0l-1.5-1.5z" },
-    "menu_LAN":          { bg: "linear-gradient(135deg,#6366f1,#3b82f6)", path: "M4 5h16v4H4V5zm2 6h4v8H6v-8zm8 0h4v8h-4v-8z" },
-    "menu_WAN":          { bg: "linear-gradient(135deg,#22c55e,#0ea5e9)", path: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm6.9 6h-2.9a15 15 0 00-1.4-3.6A8 8 0 0118.9 8zM12 4.1c.8 1.2 1.5 2.5 1.9 3.9h-3.8c.4-1.4 1.1-2.7 1.9-3.9z" },
-    "menu_IPv6":         { bg: "linear-gradient(135deg,#a855f7,#ec4899)", path: "M4 7h4v10H4V7zm6 0h4l2 5-2 5h-4l2-5-2-5zm8 0h2v10h-2V7z" },
-    "menu_VPN":          { bg: "linear-gradient(135deg,#14b8a6,#059669)", path: "M12 1L3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4zm0 6a3 3 0 013 3v2h1v5H8v-5h1v-2a3 3 0 013-3z" },
-    "menu_Firewall":     { bg: "linear-gradient(135deg,#ef4444,#f97316)", path: "M13.5 2s.5 3-2 5.5S8 12 8 15a4 4 0 008 0c0-2-1-3.5-2-5 0 1.5-.8 2.5-1.5 2.5S11 11.5 11 10c0-2.5 2.5-5 2.5-8z" },
-    "menu_Administration": { bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", path: "M19.4 13a7.7 7.7 0 000-2l2-1.5-2-3.5-2.3.9a7.3 7.3 0 00-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 00-1.7 1L6.6 6l-2 3.5 2 1.5a7.7 7.7 0 000 2l-2 1.5 2 3.5 2.3-.9a7.3 7.3 0 001.7 1L11 21h4l.4-2.9a7.3 7.3 0 001.7-1l2.3.9 2-3.5-2-1.5zM12 15a3 3 0 110-6 3 3 0 010 6z" },
-    "menu_Syslog":       { bg: "linear-gradient(135deg,#eab308,#f59e0b)", path: "M4 4h16v16H4V4zm3 4v2h10V8H7zm0 4v2h10v-2H7zm0 4v2h7v-2H7z" },
-    "menu_NetTools":     { bg: "linear-gradient(135deg,#06b6d4,#6366f1)", path: "M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.7-3.7a6 6 0 01-7.9 7.9l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 017.9-7.9l-3.7 3.7z" },
-    "menu_Tools":        { bg: "linear-gradient(135deg,#10b981,#84cc16)", path: "M7 7h10v10H7V7zm-3 2H2v2h2V9zm0 4H2v2h2v-2zm18-4h-2v2h2V9zm0 4h-2v2h2v-2zM9 2v2h2V2H9zm4 0v2h2V2h-2zM9 20v2h2v-2H9zm4 0v2h2v-2h-2z" }
-  };
 
   // Comprehensive Russian localization map for upstream hardcoded English labels
   var RU_LABELS = {
@@ -1671,18 +1648,33 @@
 
   /* STORM PRISM (5.0.0, Law 82 / DEF-034): Universal 13-Theme Context Menu (1-to-1 STORM TORRENT) */
   var StormContextMenu = (function () {
-    var ICONS = {
-      copy: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" stroke="var(--ico-sky, #38bdf8)" fill="var(--ico-sky, #38bdf8)" fill-opacity="0.22"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
-      selectAll: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke="var(--ico-violet, #c084fc)" fill="var(--ico-violet, #c084fc)" fill-opacity="0.22"/><path d="M8 12h8M12 8v8" stroke="var(--ico-indigo, #818cf8)"/></svg>',
-      refresh: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" stroke="var(--ico-sky, #38bdf8)"/><path d="M21 3v5h-5" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
-      theme: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2v-.5c0-.6.4-1 1-1h2a5 5 0 0 0 0-10H12" stroke="var(--ico-violet, #c084fc)" fill="var(--ico-violet, #c084fc)" fill-opacity="0.22"/><circle cx="13.5" cy="6.5" r="1" fill="var(--ico-pink, #f472b6)" stroke="none"/><circle cx="8.5" cy="7.5" r="1" fill="var(--ico-amber, #fbbf24)" stroke="none"/></svg>',
-      search: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" stroke="var(--ico-cyan, #22d3ee)" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.18"/><path d="m20 20-3.5-3.5" stroke="var(--ico-violet, #c084fc)"/></svg>',
-      hotkeys: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" stroke="var(--ico-indigo, #818cf8)" fill="var(--ico-indigo, #818cf8)" fill-opacity="0.22"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10" stroke="var(--ico-sky, #38bdf8)"/></svg>',
-      sidebar: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2" stroke="var(--ico-cyan, #22d3ee)"/><path d="M9 4v16" stroke="var(--ico-violet, #c084fc)"/></svg>',
-      fullscreen: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="var(--ico-emerald, #34d399)"/></svg>',
-      save: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="var(--ico-emerald, #34d399)" fill="var(--ico-emerald, #34d399)" fill-opacity="0.18"/><path d="M17 21v-8H7v8M7 3v5h8" stroke="var(--ico-cyan, #22d3ee)"/></svg>',
-      trash: '<svg width="16" height="16" style="display:block;" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" stroke="var(--ico-rose, #fb7185)"/></svg>'
+    var CTX_ICO_MAP = {
+      copy: "copy",
+      selectAll: "selectAll",
+      refresh: "sync",
+      theme: "palette",
+      search: "search",
+      hotkeys: "terminal",
+      sidebar: "sidebar",
+      fullscreen: "fullscreen",
+      save: "save",
+      trash: "trash"
     };
+    function renderCtxIcon(name) {
+      var key = CTX_ICO_MAP[name] || "sync";
+      if (typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render) {
+        return StormPrismIcons.render(key, 16, getActivePrismPack());
+      }
+      return "";
+    }
+    var ICONS = {};
+    Object.keys(CTX_ICO_MAP).forEach(function (name) {
+      Object.defineProperty(ICONS, name, {
+        enumerable: true,
+        configurable: true,
+        get: function () { return renderCtxIcon(name); }
+      });
+    });
     var activeMenuEl = null;
 
     function copyText(txt) {
@@ -1770,7 +1762,7 @@
           btn.className = "storm-ctx-item" + (it.danger ? " is-danger" : "");
           btn.setAttribute("role", "menuitem");
           btn.innerHTML =
-            '<span class="storm-ctx-ico">' + (ICONS[it.icon] || ICONS.refresh) + '</span>' +
+            '<span class="storm-ctx-ico" data-storm-ico-slot="' + (CTX_ICO_MAP[it.icon] || "sync") + '" data-storm-ico-sz="16">' + renderCtxIcon(it.icon) + '</span>' +
             '<span class="storm-ctx-lbl">' + escHtml(it.label) + '</span>' +
             (it.kbd ? '<span class="storm-ctx-kbd">' + escHtml(it.kbd) + '</span>' : '');
           btn.addEventListener("click", function () {
@@ -1950,11 +1942,7 @@
     bar.innerHTML =
       '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
         '<button type="button" id="btnToggleSidebar" title="' + (en ? 'Toggle sidebar (Ctrl+B)' : 'Свернуть или развернуть боковое меню (Ctrl+B)') + '" aria-label="' + (en ? 'Toggle sidebar' : 'Переключить боковую панель') + '" aria-expanded="true">' +
-          '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">' +
-            '<line x1="4" y1="7" x2="20" y2="7" stroke="var(--ico-cyan, #22d3ee)"/>' +
-            '<line x1="4" y1="12" x2="20" y2="12" stroke="var(--ico-violet, #c084fc)"/>' +
-            '<line x1="4" y1="17" x2="20" y2="17" stroke="var(--ico-sky, #38bdf8)"/>' +
-          '</svg>' +
+          '<span data-storm-ico-slot="sidebar" data-storm-ico-sz="18" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;">' + StormPrismIcons.render("sidebar", 18, curPackTop) + '</span>' +
         '</button>' +
         '<a class="storm-brand-wrap" href="/STORM_Center.asp" title="STORM ASUS RT-87U">' +
           '<img class="storm-brand-icon" src="/storm/icon_64.png" alt="STORM ASUS RT-87U">' +
@@ -2265,7 +2253,7 @@
       }
     }
 
-    // Replace old flat blue Guest Network icon with colorful 3D Emerald-Cyan SVG medallion
+    // Replace old flat blue Guest Network icon with STORM MONOLITH medallion
     var gImg = document.getElementById("guest_image");
     if (gImg && !gImg.getAttribute("data-storm-guest")) {
       gImg.setAttribute("data-storm-guest", "1");
@@ -2273,13 +2261,31 @@
       gWrap.className = "storm-nm-medallion storm-nm-clients";
       gWrap.style.margin = "0 auto";
       gWrap.innerHTML =
-        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<circle cx="20" cy="18" r="4.5" fill="var(--ico-cyan, #22d3ee)"/>' +
-          '<circle cx="30" cy="19.5" r="3.5" fill="var(--ico-violet, #c084fc)"/>' +
-          '<path d="M11.5 34c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5" stroke="var(--ico-emerald, #34d399)" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<path d="M29 27.5c3.5.4 6.5 2.6 6.5 6.5" stroke="var(--ico-sky, #38bdf8)" stroke-width="2.3" stroke-linecap="round"/>' +
-        '</svg>';
+        '<span class="storm-nm-ico-slot" data-storm-ico-slot="remote" data-storm-ico-sz="38" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;">' +
+          ((typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render) ? StormPrismIcons.render("remote", 38, getActivePrismPack()) : "") +
+        '</span>';
       gImg.parentNode.replaceChild(gWrap, gImg);
+    }
+
+    // Hydrate QoS Quick Setup medallions with STORM MONOLITH icon packs
+    var qosIcoMap = {
+      Game: "emulator", Game_act: "emulator",
+      Media: "play", Media_act: "play",
+      Web: "globe", Web_act: "globe",
+      Customize: "sliders", Customize_act: "sliders"
+    };
+    var qosKeys = Object.keys(qosIcoMap);
+    for (var qi = 0; qi < qosKeys.length; qi++) {
+      var qId = qosKeys[qi];
+      var qEl = document.getElementById(qId);
+      if (qEl && !qEl.getAttribute("data-storm-qos-ico")) {
+        qEl.setAttribute("data-storm-qos-ico", qosIcoMap[qId]);
+        if (qEl.classList) qEl.classList.add("storm-qos-monolith-ready");
+        qEl.innerHTML =
+          '<span class="storm-qos-ico-slot" data-storm-ico-slot="' + qosIcoMap[qId] + '" data-storm-ico-sz="42" style="display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:0;">' +
+            ((typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render) ? StormPrismIcons.render(qosIcoMap[qId], 42, getActivePrismPack()) : "") +
+          '</span>';
+      }
     }
 
     upgradeSwitches();
@@ -2376,7 +2382,7 @@
       if (icoCell && icoCell.className) {
         var classes = icoCell.className.split(/\s+/);
         for (var c = 0; c < classes.length; c++) {
-          if (MENU_ICONS[classes[c]]) {
+          if (MENU_PRISM_KEYS[classes[c]]) {
             matchedKey = classes[c];
             break;
           }
@@ -2384,7 +2390,7 @@
       }
 
       if (!matchedKey) {
-        if (r.id && MENU_ICONS[r.id]) {
+        if (r.id && MENU_PRISM_KEYS[r.id]) {
           matchedKey = r.id;
         } else {
           var sig = (r.id || "") + " " + (r.getAttribute("title") || "") + " " +
@@ -2496,44 +2502,26 @@
    * Replaces legacy 2013 grey bitmap icons, red-X connectors, and stale text
    * with luminous 3D glass vector art & live /storm_api.asp telemetry.
    * ========================================================================== */
-  var NM_SVGS = {
-    wan1:
-      '<div class="storm-nm-medallion storm-nm-wan1">' +
-        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<ellipse cx="24" cy="24" rx="9" ry="17" stroke="#ffffff" stroke-opacity="0.88" stroke-width="1.9"/>' +
-          '<path d="M7 18h34M7 30h34M24 7v34" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.7" stroke-linecap="round"/>' +
-          '<circle cx="37" cy="11" r="4.8" fill="var(--ico-emerald, #34d399)" stroke="#0f172a" stroke-width="2"/>' +
-        '</svg>' +
-      '</div>',
-    wan2:
-      '<div class="storm-nm-medallion storm-nm-wan2">' +
-        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<path d="M12.5 21a16.5 16.5 0 0123 0" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<path d="M16.5 26.5a11 11 0 0115 0" stroke="#ffffff" stroke-opacity="0.92" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<path d="M20.5 31.5a5.5 5.5 0 017 0" stroke="#ffffff" stroke-opacity="0.96" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<circle cx="24" cy="35" r="2.8" fill="#ffffff"/>' +
-          '<circle cx="37" cy="11" r="4.8" fill="var(--ico-sky, #38bdf8)" stroke="#0f172a" stroke-width="2"/>' +
-        '</svg>' +
-      '</div>',
-    router:
-      '<div class="storm-nm-medallion storm-nm-router">' +
-        '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:54px;height:54px;border-radius:0;display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(139,92,246,0.45));">' +
-      '</div>',
-    clients:
-      '<div class="storm-nm-medallion storm-nm-clients">' +
-        '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">' +
-          '<rect x="9" y="12" width="21" height="14" rx="2.5" fill="var(--ico-cyan, #22d3ee)" fill-opacity="0.22" stroke="var(--ico-sky, #38bdf8)" stroke-width="2"/>' +
-          '<path d="M7 29.5h25" stroke="var(--ico-emerald, #34d399)" stroke-width="2.2" stroke-linecap="round"/>' +
-          '<rect x="27" y="18" width="12" height="19" rx="2.5" fill="var(--ico-violet, #c084fc)" fill-opacity="0.28" stroke="var(--ico-cyan, #22d3ee)" stroke-width="2"/>' +
-          '<circle cx="33" cy="33.5" r="1.4" fill="var(--ico-amber, #fbbf24)"/>' +
-        '</svg>' +
-      '</div>',
-    shield:
-      '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;margin-left:5px;" fill="none" aria-hidden="true">' +
-        '<path d="M12 2L4 5v6c0 5.2 3.4 9.8 8 11 4.6-1.2 8-5.8 8-11V5l-8-3z" fill="var(--ico-emerald, #34d399)" fill-opacity="0.24" stroke="var(--ico-emerald, #34d399)" stroke-width="1.8"/>' +
-        '<path d="M8.5 12l2.3 2.3 4.8-4.8" stroke="var(--ico-emerald, #34d399)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '</svg>'
-  };
+  function renderNmSlot(key, sz, styleExtra) {
+    var pk = getActivePrismPack();
+    var svg = (typeof StormPrismIcons !== "undefined" && StormPrismIcons && StormPrismIcons.render)
+      ? StormPrismIcons.render(key, sz, pk)
+      : "";
+    return '<span class="storm-nm-ico-slot" data-storm-ico-slot="' + key + '" data-storm-ico-sz="' + sz + '" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;' + (styleExtra || "") + '">' + svg + '</span>';
+  }
+  function buildNmSvgs() {
+    return {
+      wan1: '<div class="storm-nm-medallion storm-nm-wan1">' + renderNmSlot("globe", 38) + '</div>',
+      wan2: '<div class="storm-nm-medallion storm-nm-wan2">' + renderNmSlot("wifi", 38) + '</div>',
+      router:
+        '<div class="storm-nm-medallion storm-nm-router">' +
+          '<img src="/storm/icon_180.png" alt="STORM ASUS RT-87U" style="width:54px;height:54px;border-radius:0;display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(139,92,246,0.45));">' +
+        '</div>',
+      clients: '<div class="storm-nm-medallion storm-nm-clients">' + renderNmSlot("remote", 38) + '</div>',
+      shield: renderNmSlot("shield", 18, "vertical-align:-3px;margin-left:5px;")
+    };
+  }
+  var NM_SVGS = null;
 
   function makeConnectorHtml(online) {
     var cls = online ? "storm-nm-link online" : "storm-nm-link offline";
@@ -2558,11 +2546,13 @@
         el.innerHTML = html;
       }
 
-      mountIcon("iconInternet_primary", NM_SVGS.wan1);
-      mountIcon("iconInternet", NM_SVGS.wan1);
-      mountIcon("iconInternet_secondary", NM_SVGS.wan2);
-      mountIcon("iconRouter", NM_SVGS.router);
-      mountIcon("iconClient", NM_SVGS.clients);
+      var nmSvgs = buildNmSvgs();
+      NM_SVGS = nmSvgs;
+      mountIcon("iconInternet_primary", nmSvgs.wan1);
+      mountIcon("iconInternet", nmSvgs.wan1);
+      mountIcon("iconInternet_secondary", nmSvgs.wan2);
+      mountIcon("iconRouter", nmSvgs.router);
+      mountIcon("iconClient", nmSvgs.clients);
 
       // Replace old grey bitmap padlock with modern green-cyan shield SVG
       var lockImg = document.getElementById("iflock");
@@ -2571,7 +2561,7 @@
         lockImg.style.display = "none";
         var sh = document.createElement("span");
         sh.id = "storm_nm_shield";
-        sh.innerHTML = NM_SVGS.shield;
+        sh.innerHTML = nmSvgs.shield;
         lockImg.parentNode.insertBefore(sh, lockImg.nextSibling);
       }
 
@@ -3212,7 +3202,7 @@
   /* ==========================================================================
    * STORM PRISM (5.0.0) - LAWS 83-89 RUNTIME SUITE (DEF-035..DEF-043)
    * Default theme: STORM MIDNIGHT (t03) | Default pack: studio_3d (5 STORM MONOLITH packs)
-   * 8 approved volumetric animated icon packs | 32+ icons | zero inline SVG gradients
+   * 5 restored STORM MONOLITH animated icon packs (studio_3d default) | 43 icons | zero inline SVG gradients
    * ========================================================================== */
   var PRISM_ICON_CATALOG = [
     { key: "home",      label: "Главная",        program: "STORM HOME",       anim: "flap" },
@@ -3252,7 +3242,12 @@
     { key: "speed",     label: "Скорость и QoS", program: "STORM RT-87U",     anim: "nudge" },
     { key: "usb",       label: "USB и службы",   program: "STORM RT-87U",     anim: "dip" },
     { key: "globe",     label: "WAN и интернет", program: "STORM RT-87U",     anim: "orbit" },
-    { key: "sliders",   label: "Система",        program: "STORM RT-87U",     anim: "spin" }
+    { key: "sliders",   label: "Система",        program: "STORM RT-87U",     anim: "spin" },
+    { key: "copy",      label: "Копировать",     program: "STORM PRISM",      anim: "flap" },
+    { key: "selectAll", label: "Выделить всё",   program: "STORM PRISM",      anim: "zoom" },
+    { key: "sidebar",   label: "Боковое меню",   program: "STORM PRISM",      anim: "flap" },
+    { key: "fullscreen",label: "Полный экран",   program: "STORM PRISM",      anim: "zoom" },
+    { key: "save",      label: "Сохранить",      program: "STORM PRISM",      anim: "dip" }
   ];
 
   var PRISM_PACK_IDS = [
@@ -3273,7 +3268,8 @@
     terminal: "#10b981", database: "#0284c7", legal: "#d97706", bell: "#f59e0b",
     trash: "#ef4444", sync: "#14b8a6", download: "#06b6d4", sparkles: "#ec4899",
     wifi: "#06b6d4", router: "#8b5cf6", speed: "#f59e0b", usb: "#f97316",
-    globe: "#10b981", sliders: "#6366f1"
+    globe: "#10b981", sliders: "#6366f1",
+    copy: "#38bdf8", selectAll: "#8b5cf6", sidebar: "#06b6d4", fullscreen: "#10b981", save: "#14b8a6"
   };
 
   var MONOLITH_ENAMEL_PAL = {
@@ -3314,7 +3310,12 @@
     speed:     { bg: "#c2410c", dark: "#7c2d12", hi: "#fdba74", a: "#fde047" },
     usb:       { bg: "#b45309", dark: "#78350f", hi: "#fcd34d", a: "#38bdf8" },
     globe:     { bg: "#047857", dark: "#064e3b", hi: "#6ee7b7", a: "#38bdf8" },
-    sliders:   { bg: "#4338ca", dark: "#312e81", hi: "#a5b4fc", a: "#22d3ee" }
+    sliders:   { bg: "#4338ca", dark: "#312e81", hi: "#a5b4fc", a: "#22d3ee" },
+    copy:      { bg: "#0284c7", dark: "#075985", hi: "#bae6fd", a: "#34d399" },
+    selectAll: { bg: "#6d28d9", dark: "#4c1d95", hi: "#ddd6fe", a: "#fbbf24" },
+    sidebar:   { bg: "#0e7490", dark: "#155e75", hi: "#67e8f9", a: "#a78bfa" },
+    fullscreen:{ bg: "#047857", dark: "#064e3b", hi: "#6ee7b7", a: "#fde047" },
+    save:      { bg: "#0f766e", dark: "#134e4a", hi: "#5eead4", a: "#38bdf8" }
   };
 
   var PRISM_PAL = {
@@ -3336,7 +3337,10 @@
     download: ["#22d3ee", "#059669", "#38bdf8"], sparkles: ["#f472b6", "#6366f1", "#fde047"],
     wifi: ["#06b6d4", "#10b981", "#38bdf8"], router: ["#8b5cf6", "#06b6d4", "#d946ef"],
     speed: ["#f59e0b", "#ef4444", "#fde047"], usb: ["#f97316", "#eab308", "#38bdf8"],
-    globe: ["#22c55e", "#0ea5e9", "#fde047"], sliders: ["#818cf8", "#6366f1", "#22d3ee"]
+    globe: ["#22c55e", "#0ea5e9", "#fde047"], sliders: ["#818cf8", "#6366f1", "#22d3ee"],
+    copy: ["#38bdf8", "#0284c7", "#22d3ee"], selectAll: ["#a855f7", "#6366f1", "#fbbf24"],
+    sidebar: ["#22d3ee", "#8b5cf6", "#38bdf8"], fullscreen: ["#34d399", "#059669", "#fde047"],
+    save: ["#10b981", "#06b6d4", "#fde047"]
   };
 
   var StormPrismIcons = (function () {
@@ -3394,6 +3398,11 @@
         case "usb": return '<g class="si-dip"><path d="M12 4.4v13.2" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/><path d="m9.2 7.2 2.8-2.8 2.8 2.8" stroke="#fde047" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.2 7.8 9.8V8.4M12 14l4.2-2.4V9.8" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.8" cy="7.6" r="1.6" fill="#34d399"/><rect x="14.5" y="7.8" width="3" height="3" rx="0.6" fill="#38bdf8"/><circle cx="12" cy="17.8" r="2" fill="#f59e0b"/></g>';
         case "globe": return '<circle cx="12" cy="12" r="8.2" fill="#0284c7"/><circle cx="12" cy="12" r="8.2" fill="#10b981" fill-opacity="0.32"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="3.6" ry="8" stroke="#fde047" stroke-width="1.35"/><path d="M4 12h16M5.2 8.2h13.6M5.2 15.8h13.6" stroke="#e0f2fe" stroke-width="1.1"/></g>';
         case "sliders": return '<path d="M4 6.8h16M4 12h16M4 17.2h16" stroke="#94a3b8" stroke-width="2.0" stroke-linecap="round"/><g class="si-spin"><circle cx="8.8" cy="6.8" r="2.6" fill="#38bdf8" stroke="#ffffff" stroke-width="0.7"/><circle cx="15.4" cy="12" r="2.6" fill="#a855f7" stroke="#ffffff" stroke-width="0.7"/><circle cx="10.2" cy="17.2" r="2.6" fill="#10b981" stroke="#ffffff" stroke-width="0.7"/></g>';
+        case "copy": return '<g class="si-flap"><rect x="4" y="3.5" width="11.5" height="13.5" rx="2.4" fill="#6366f1"/><rect x="8.5" y="7" width="11.5" height="13.5" rx="2.4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.9"/><path d="M11 11.2h6.5M11 14.2h6.5M11 17.2h4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></g>';
+        case "selectAll": return '<g class="si-zoom"><rect x="3.5" y="3.5" width="17" height="17" rx="3.4" fill="#6d28d9" stroke="#c4b5fd" stroke-width="1.2"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="#8b5cf6"/><path d="M12 8.5v7M8.5 12h7" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></g>';
+        case "sidebar": return '<g class="si-flap"><rect x="2.8" y="4.2" width="18.4" height="15.6" rx="3" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/><path d="M5.8 4.2h4.2v15.6H5.8a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3Z" fill="#06b6d4"/><path d="M12.6 8.5h6M12.6 12h6M12.6 15.5h4" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round"/><circle cx="6.4" cy="8.5" r="1.1" fill="#fde047"/><circle cx="6.4" cy="12" r="1.1" fill="#ffffff"/></g>';
+        case "fullscreen": return '<g class="si-zoom"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.4" fill="#065f46" fill-opacity="0.32" stroke="#34d399" stroke-width="1.2"/><path d="M8.5 4.2H4.2v4.3M15.5 4.2h4.3v4.3M19.8 15.5v4.3h-4.3M4.2 15.5v4.3h4.3" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="9" width="6" height="6" rx="1.4" fill="#fde047"/></g>';
+        case "save": return '<g class="si-dip"><path d="M4.5 3.5h11.6L20 7.4V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3 19V5a1.5 1.5 0 0 1 1.5-1.5Z" fill="#059669"/><rect x="6.6" y="3.5" width="7.4" height="5.2" rx="0.9" fill="#e0f2fe"/><rect x="11.2" y="4.6" width="1.8" height="3" rx="0.4" fill="#0284c7"/><rect x="6.2" y="12.2" width="11.6" height="8.3" rx="1.2" fill="#f8fafc"/><path d="M8.4 15h7.2M8.4 17.8h4.8" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/></g>';
         default: return '<path d="M12 3.8 19.6 8v8L12 20.2 4.4 16V8Z" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1.2"/>';
       }
     }
@@ -3440,6 +3449,11 @@
         case "usb": return '<path d="M12 4.4v13M9.4 7l2.6-2.6L14.6 7M12 12.4 8 10V8.2M12 14l4-2.4V9.8" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.8" r="1.9" fill="' + col + '"/>';
         case "globe": return '<circle cx="12" cy="12" r="7.8" stroke="' + col + '" stroke-width="2"/><path d="M4.4 12h15.2M12 4.2c2.3 2 2.3 13.6 0 15.6M12 4.2c-2.3 2-2.3 13.6 0 15.6" stroke="' + col + '" stroke-width="1.5"/>';
         case "sliders": return '<path d="M4 7h16M4 12h16M4 17h16" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="8.8" cy="7" r="2.3" fill="' + col + '"/><circle cx="15.2" cy="12" r="2.3" fill="' + col + '"/><circle cx="10.2" cy="17" r="2.3" fill="' + col + '"/>';
+        case "copy": return '<rect x="8.5" y="8" width="11" height="12" rx="2.2" fill="' + col + '"/><path d="M6 16H5a1.8 1.8 0 0 1-1.8-1.8V5.8A1.8 1.8 0 0 1 5 4h7.8a1.8 1.8 0 0 1 1.8 1.8V6.5" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
+        case "selectAll": return '<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="' + col + '"/><path d="M12 8v8M8 12h8" stroke="' + co + '" stroke-width="2.2" stroke-linecap="round"/>';
+        case "sidebar": return '<rect x="3" y="4.5" width="18" height="15" rx="2.6" stroke="' + col + '" stroke-width="2"/><path d="M9 4.5v15" stroke="' + col + '" stroke-width="2"/><rect x="4" y="5.5" width="4.5" height="13" rx="1.4" fill="' + col + '"/>';
+        case "fullscreen": return '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
+        case "save": return '<path d="M5 4h11l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V5.5A1.5 1.5 0 0 1 5 4Z" fill="' + col + '"/><rect x="7.5" y="4" width="6.5" height="4.8" rx="0.8" fill="' + co + '"/><rect x="7" y="13" width="10" height="7.5" rx="1" fill="' + co + '"/>';
         default: return '<path d="M4 11 12 4.5 20 11v8.5h-5.5v-5h-5v5H4V11Z" fill="' + col + '"/>';
       }
     }
@@ -3485,6 +3499,11 @@
         case "usb": return '<path d="M12 4.4v13M9.4 7l2.6-2.6L14.6 7" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.4 8 10V8.2M12 14l4-2.4V9.8" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.8" fill="' + acc + '" fill-opacity="0.25" stroke="' + col + '" stroke-width="1.6"/>';
         case "globe": return '<circle cx="12" cy="12" r="7.8" fill="' + acc + '" fill-opacity="0.20" stroke="' + col + '" stroke-width="1.75"/><path d="M4.4 12h15.2M12 4.2c2.3 2 2.3 13.6 0 15.6M12 4.2c-2.3 2-2.3 13.6 0 15.6" stroke="' + acc + '" stroke-width="1.4"/>';
         case "sliders": return '<path d="M4 7h16M4 12h16M4 17h16" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="8.8" cy="7" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/><circle cx="15.2" cy="12" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/><circle cx="10.2" cy="17" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/>';
+        case "copy": return '<rect x="8.5" y="8" width="11.5" height="12" rx="2.2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M6 16H5a1.8 1.8 0 0 1-1.8-1.8V5.8A1.8 1.8 0 0 1 5 4h7.8a1.8 1.8 0 0 1 1.8 1.8V6.5" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/>';
+        case "selectAll": return '<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M12 8v8M8 12h8" stroke="' + acc + '" stroke-width="1.9" stroke-linecap="round"/>';
+        case "sidebar": return '<rect x="3" y="4.5" width="18" height="15" rx="2.6" fill="' + acc + '" fill-opacity="0.16" stroke="' + col + '" stroke-width="1.75"/><path d="M9.2 4.5v15" stroke="' + col + '" stroke-width="1.75"/><rect x="3.8" y="5.3" width="4.6" height="13.4" rx="1.2" fill="' + acc + '" fill-opacity="0.36"/>';
+        case "fullscreen": return '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="' + col + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.2" fill="' + acc + '" fill-opacity="0.28" stroke="' + acc + '" stroke-width="1.5"/>';
+        case "save": return '<path d="M5 4h11l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V5.5A1.5 1.5 0 0 1 5 4Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><rect x="7.5" y="4" width="6.5" height="4.8" rx="0.6" stroke="' + col + '" stroke-width="1.4"/><rect x="7" y="13" width="10" height="7.5" rx="0.8" fill="' + acc + '" fill-opacity="0.28" stroke="' + acc + '" stroke-width="1.5"/>';
         default: return '<path d="M4 10.5 12 4l8 6.5V19.5H4v-9Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/>';
       }
     }
@@ -3506,6 +3525,25 @@
         case "cpu": inner = '<rect x="7.5" y="7.5" width="9" height="9" rx="1.8" fill="#ffffff"/><rect x="10" y="10" width="4" height="4" rx="0.8" fill="' + pal.a + '"/><path d="M10 5v2.2M14 5v2.2M10 16.8V19M14 16.8V19M5 10h2.2M5 14h2.2M16.8 10H19M16.8 14H19" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>'; break;
         case "lock": inner = '<path d="M9 11V8.8a3 3 0 1 1 6 0V11" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/><rect x="6.8" y="10.8" width="10.4" height="7.6" rx="2" fill="#ffffff"/><circle cx="12" cy="14.5" r="1.3" fill="' + pal.dark + '"/>'; break;
         case "palette": inner = '<path d="M12 6a6 6 0 1 0 0 12h1a1.5 1.5 0 0 0 0-3h-.5a1.2 1.2 0 0 1 0-2.4H14a4 4 0 0 0 4-4A3.4 3.4 0 0 0 12 6Z" fill="#ffffff"/><circle cx="9.2" cy="11.2" r="1.1" fill="' + pal.bg + '"/><circle cx="11.4" cy="8.6" r="1.1" fill="' + pal.a + '"/><circle cx="14.5" cy="9.2" r="1.1" fill="#10b981"/>'; break;
+        case "router": inner = '<path d="M6.8 11.2V6.8M10.2 11.2V5.6M13.8 11.2V5.6M17.2 11.2V6.8" stroke="' + pal.a + '" stroke-width="1.8" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="7.2" rx="2" fill="#ffffff"/><circle cx="8" cy="14.6" r="1.2" fill="' + pal.dark + '"/><circle cx="12" cy="14.6" r="1.2" fill="' + pal.bg + '"/><circle cx="16" cy="14.6" r="1.2" fill="' + pal.a + '"/>'; break;
+        case "wifi": inner = '<path d="M5.2 10.2a10 10 0 0 1 13.6 0M8 13.2a6 6 0 0 1 8 0" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.8" r="2.1" fill="' + pal.a + '"/>'; break;
+        case "speed": inner = '<path d="M5.2 16.8a7.4 7.4 0 1 1 13.6 0" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><path d="M12 15.2 15.6 9.8" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.9" fill="#ffffff"/>'; break;
+        case "usb": inner = '<path d="M12 5.4v12M9.8 7.6 12 5.4l2.2 2.2M12 12.6l-3.4-2V9M12 14l3.4-2V10.4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.6" r="1.8" fill="' + pal.a + '"/>'; break;
+        case "globe": inner = '<circle cx="12" cy="12" r="6.6" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.9"/><path d="M5.6 12h12.8M12 5.4c2 1.8 2 11.4 0 13.2M12 5.4c-2 1.8-2 11.4 0 13.2" stroke="' + pal.a + '" stroke-width="1.4"/>'; break;
+        case "sliders": inner = '<path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/><circle cx="9.2" cy="7.5" r="2.1" fill="' + pal.a + '"/><circle cx="14.8" cy="12" r="2.1" fill="#ffffff"/><circle cx="10.4" cy="16.5" r="2.1" fill="' + pal.a + '"/>'; break;
+        case "vpn": inner = '<circle cx="12" cy="12" r="5.6" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="8" ry="3" transform="rotate(-24 12 12)" stroke="' + pal.a + '" stroke-width="1.8"/><circle cx="12" cy="12" r="1.7" fill="#ffffff"/>'; break;
+        case "terminal": inner = '<rect x="4.8" y="6.2" width="14.4" height="11.6" rx="2.2" fill="#ffffff" fill-opacity="0.20" stroke="#ffffff" stroke-width="1.8"/><path d="m7.6 10 2.6 2-2.6 2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 14.2h4" stroke="' + pal.a + '" stroke-width="2" stroke-linecap="round"/>'; break;
+        case "database": inner = '<ellipse cx="12" cy="7.6" rx="6" ry="2.3" fill="#ffffff"/><path d="M6 7.6v8.8c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3V7.6" fill="#ffffff" fill-opacity="0.88"/><path d="M6 12c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3" stroke="' + pal.dark + '" stroke-width="1.4"/><circle cx="15.2" cy="10.4" r="1" fill="' + pal.a + '"/>'; break;
+        case "sync": inner = '<path d="M7.2 10.6A5.2 5.2 0 0 1 16 8M14 8h2.6V5.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.8 13.4A5.2 5.2 0 0 1 8 16M10 16H7.4v2.6" stroke="' + pal.a + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'; break;
+        case "sparkles": inner = '<path d="M12 5 13.5 9.6 18 11.1 13.5 12.6 12 17.2 10.5 12.6 6 11.1 10.5 9.6Z" fill="#ffffff"/><circle cx="17.2" cy="7.2" r="1.4" fill="' + pal.a + '"/>'; break;
+        case "trash": inner = '<path d="M6.8 8h10.4M9.8 8V6.2h4.4V8" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round"/><path d="M8 9.2h8l-.8 8.4a1.2 1.2 0 0 1-1.2 1.1H10a1.2 1.2 0 0 1-1.2-1.1L8 9.2Z" fill="#ffffff"/><path d="M10.8 11.6v4.6M13.2 11.6v4.6" stroke="' + pal.dark + '" stroke-width="1.3" stroke-linecap="round"/>'; break;
+        case "remote": inner = '<rect x="5" y="6.8" width="10.4" height="7.6" rx="1.6" fill="#ffffff"/><rect x="13.4" y="10.6" width="5.6" height="7.6" rx="1.3" fill="' + pal.a + '" stroke="' + pal.dark + '" stroke-width="1"/><circle cx="16.2" cy="16.4" r="0.8" fill="#ffffff"/>'; break;
+        case "emulator": inner = '<rect x="4.6" y="8" width="14.8" height="8.4" rx="4" fill="#ffffff"/><path d="M8.6 10.8v2.8M7.2 12.2H10" stroke="' + pal.dark + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.6" cy="11.2" r="1" fill="' + pal.bg + '"/><circle cx="16.4" cy="13.2" r="1" fill="' + pal.a + '"/>'; break;
+        case "copy": inner = '<rect x="9" y="8.6" width="9.6" height="10.2" rx="1.8" fill="#ffffff"/><path d="M6.6 14.8H6a1.4 1.4 0 0 1-1.4-1.4V6.4A1.4 1.4 0 0 1 6 5h6.2a1.4 1.4 0 0 1 1.4 1.4V7" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round"/>'; break;
+        case "selectAll": inner = '<rect x="5.4" y="5.4" width="13.2" height="13.2" rx="2.6" fill="#ffffff" fill-opacity="0.24" stroke="#ffffff" stroke-width="1.9"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/>'; break;
+        case "sidebar": inner = '<rect x="4.8" y="6.2" width="14.4" height="11.6" rx="2.2" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/><rect x="5.4" y="6.8" width="4.4" height="10.4" rx="1.2" fill="' + pal.a + '"/>'; break;
+        case "fullscreen": inner = '<path d="M9 5.5H5.5V9M15 5.5h3.5V9M18.5 15v3.5H15M5.5 15v3.5H9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1" fill="' + pal.a + '"/>'; break;
+        case "save": inner = '<path d="M6.2 5.4h9.2l2.8 2.8V17a1.4 1.4 0 0 1-1.4 1.4H6.2A1.4 1.4 0 0 1 4.8 17V6.8a1.4 1.4 0 0 1 1.4-1.4Z" fill="#ffffff"/><rect x="8.2" y="5.4" width="5.2" height="3.8" rx="0.6" fill="' + pal.dark + '"/><rect x="7.4" y="12.2" width="9.2" height="6.2" rx="0.9" fill="' + pal.a + '"/>'; break;
         default: inner = '<g transform="translate(12,12) scale(0.72) translate(-12,-12)">' + renderMinimal(key, "#ffffff", pal.dark) + '</g>'; break;
       }
       return '<rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="' + pal.bg + '"/>' +
@@ -3532,6 +3570,25 @@
         case "cpu": core = '<path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><rect x="5.5" y="5.5" width="13" height="13" rx="2.2" fill="#a3e635" stroke="' + ink + '" stroke-width="1.5"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.3"/><circle cx="12" cy="12" r="1.3" fill="#fde047"/>'; break;
         case "lock": core = '<path d="M8 10.5V7.8a4 4 0 1 1 8 0v2.7" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.5"/><rect x="7" y="12.5" width="10" height="6" rx="1.2" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="12" cy="15.5" r="1.4" fill="' + ink + '"/>'; break;
         case "palette": core = '<path d="M12 3a9 9 0 1 0 0 18h1.5a2.1 2.1 0 0 0 0-4.2h-.7a1.6 1.6 0 0 1 0-3.2H15a5.6 5.6 0 0 0 5.6-5.6A4.5 4.5 0 0 0 12 3Z" fill="#fde68a" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="7.8" cy="11" r="1.7" fill="#ef4444" stroke="' + ink + '" stroke-width="1.1"/><circle cx="10.8" cy="7.2" r="1.7" fill="#3b82f6" stroke="' + ink + '" stroke-width="1.1"/><circle cx="15.2" cy="7.8" r="1.7" fill="#10b981" stroke="' + ink + '" stroke-width="1.1"/><circle cx="8.5" cy="15.4" r="1.5" fill="#a855f7" stroke="' + ink + '" stroke-width="1.1"/>'; break;
+        case "router": core = '<path d="M5.8 11.4V5.6M10 11.4V4.4M14 11.4V4.4M18.2 11.4V5.6" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/><rect x="3" y="11" width="18" height="8.2" rx="2.2" fill="#818cf8" stroke="' + ink + '" stroke-width="1.5"/><path d="M5.8 15.2h12.4" stroke="#f472b6" stroke-width="1.5" stroke-linecap="round"/><circle cx="7.4" cy="15.2" r="1.3" fill="#22d3ee" stroke="' + ink + '" stroke-width="0.8"/><circle cx="12" cy="15.2" r="1.3" fill="#34d399" stroke="' + ink + '" stroke-width="0.8"/><circle cx="16.6" cy="15.2" r="1.3" fill="#fbbf24" stroke="' + ink + '" stroke-width="0.8"/>'; break;
+        case "wifi": core = '<path d="M3.6 8.8a12 12 0 0 1 16.8 0" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round"/><path d="M7 12.2a7.2 7.2 0 0 1 10 0" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="16.4" r="2.6" fill="#34d399" stroke="' + ink + '" stroke-width="1.4"/>'; break;
+        case "speed": core = '<path d="M3.8 17.6a8.8 8.8 0 1 1 16.4 0" fill="#fef3c7" fill-opacity="0.22" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><path d="M12 6.8a8.8 8.8 0 0 1 8.2 10.8" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/><path d="M12 15.4 16 9.2" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/><path d="M12 15.4 16 9.2" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15.4" r="2.3" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.3"/>'; break;
+        case "usb": core = '<path d="M12 4.4v13.2M9.2 7.2 12 4.4l2.8 2.8M12 12.2 7.8 9.8V8.4M12 14l4.2-2.4V9.8" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.8" cy="7.6" r="1.8" fill="#34d399" stroke="' + ink + '" stroke-width="1.2"/><rect x="14.4" y="7.6" width="3.2" height="3.2" rx="0.6" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="12" cy="17.8" r="2.2" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.3"/>'; break;
+        case "globe": core = '<circle cx="12" cy="12" r="8.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="3.8" ry="8.2" fill="#34d399" fill-opacity="0.45" stroke="' + ink + '" stroke-width="1.2"/><path d="M3.8 12h16.4M5 8.2h14M5 15.8h14" stroke="#fef08a" stroke-width="1.3"/>'; break;
+        case "sliders": core = '<path d="M4 6.8h16M4 12h16M4 17.2h16" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><circle cx="8.8" cy="6.8" r="2.7" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.4"/><circle cx="15.4" cy="12" r="2.7" fill="#c084fc" stroke="' + ink + '" stroke-width="1.4"/><circle cx="10.2" cy="17.2" r="2.7" fill="#34d399" stroke="' + ink + '" stroke-width="1.4"/>'; break;
+        case "vpn": core = '<circle cx="12" cy="12" r="6.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="9.2" ry="3.4" transform="rotate(-24 12 12)" stroke="#34d399" stroke-width="2.2"/><path d="M6.2 12h11.6" stroke="#e0f2fe" stroke-width="1.2"/>'; break;
+        case "terminal": core = '<rect x="3" y="4.8" width="18" height="14.4" rx="2.6" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><rect x="4.8" y="6.6" width="14.4" height="10.8" rx="1.6" fill="#0f172a"/><path d="m7.2 9.8 3 2.4-3 2.4" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="13.5" width="5" height="2" rx="0.6" fill="#fde047"/>'; break;
+        case "database": core = '<path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="7" rx="7" ry="2.8" fill="#bae6fd" stroke="' + ink + '" stroke-width="1.5"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="16" cy="10.4" r="1.1" fill="#34d399"/><circle cx="16" cy="15" r="1.1" fill="#fde047"/>'; break;
+        case "sync": core = '<path d="M6 10.8A6.2 6.2 0 0 1 17 7.6M14.4 7.6h3.2V4.4" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 13.2A6.2 6.2 0 0 1 7 16.4M9.6 16.4H6.4v3.2" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; break;
+        case "sparkles": core = '<path d="M12 3.4 13.9 9.4 20 11.4 13.9 13.4 12 19.4 10.1 13.4 4 11.4 10.1 9.4Z" fill="#f472b6" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7 13 10.4 16.4 11.4 13 12.4 12 15.8 11 12.4 7.6 11.4 11 10.4Z" fill="#fde047"/>'; break;
+        case "trash": core = '<path d="M5.4 7h13.2M9.2 7V4.6h5.6V7" stroke="#fb7185" stroke-width="2.3" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="#cbd5e1" stroke="' + ink + '" stroke-width="1.5"/><path d="M10.2 11v6.2M13.8 11v6.2" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/>'; break;
+        case "remote": core = '<rect x="3.2" y="5" width="13.4" height="9.6" rx="1.8" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><rect x="14.6" y="10" width="6.2" height="9.4" rx="1.3" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><circle cx="17.7" cy="17.2" r="0.9" fill="#fde047"/>'; break;
+        case "emulator": core = '<rect x="2.8" y="7.4" width="18.4" height="9.8" rx="4.6" fill="#c084fc" stroke="' + ink + '" stroke-width="1.5"/><path d="M7.6 10.3v4.2M5.5 12.4h4.2" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="15.4" cy="11.1" r="1.2" fill="#ef4444" stroke="' + ink + '" stroke-width="0.9"/><circle cx="17.6" cy="12.4" r="1.2" fill="#38bdf8" stroke="' + ink + '" stroke-width="0.9"/><circle cx="15.4" cy="13.7" r="1.2" fill="#34d399" stroke="' + ink + '" stroke-width="0.9"/>'; break;
+        case "copy": core = '<rect x="4" y="3.5" width="11.5" height="13.5" rx="2.4" fill="#818cf8" stroke="' + ink + '" stroke-width="1.5"/><rect x="8.5" y="7" width="11.5" height="13.5" rx="2.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><path d="M11 11.4h6.4M11 14.4h6.4" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>'; break;
+        case "selectAll": core = '<rect x="3.5" y="3.5" width="17" height="17" rx="3.4" fill="#c084fc" stroke="' + ink + '" stroke-width="1.5"/><path d="M12 8v8M8 12h8" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>'; break;
+        case "sidebar": core = '<rect x="3" y="4.2" width="18" height="15.6" rx="2.8" fill="#f8fafc" stroke="' + ink + '" stroke-width="1.5"/><path d="M5.8 4.2h4.2v15.6H5.8a2.8 2.8 0 0 1-2.8-2.8V7a2.8 2.8 0 0 1 2.8-2.8Z" fill="#22d3ee" stroke="' + ink + '" stroke-width="1.4"/><path d="M12.6 8.5h5.8M12.6 12h5.8M12.6 15.5h4" stroke="#6366f1" stroke-width="1.7" stroke-linecap="round"/>'; break;
+        case "fullscreen": core = '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.4" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.4"/>'; break;
+        case "save": core = '<path d="M4.5 3.5h11.6L20 7.4V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3 19V5a1.5 1.5 0 0 1 1.5-1.5Z" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><rect x="6.6" y="3.5" width="7.4" height="5" rx="0.8" fill="#e0f2fe" stroke="' + ink + '" stroke-width="1.2"/><rect x="6.2" y="12.2" width="11.6" height="8.3" rx="1.1" fill="#fde68a" stroke="' + ink + '" stroke-width="1.2"/>'; break;
         default:
           var pal = PRISM_PAL[key] || PRISM_PAL.home;
           return '<circle cx="12" cy="12" r="9.4" fill="' + pal[0] + '" fill-opacity="0.22" stroke="' + pal[0] + '" stroke-opacity="0.88" stroke-width="1.35"/>' +

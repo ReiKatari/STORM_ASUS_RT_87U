@@ -1237,7 +1237,7 @@ function buildStormProfileObject() {
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
       design_system: "STORM PRISM"
     },
-    firmware: "1.0.42",
+    firmware: "1.0.43",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -2712,7 +2712,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.42 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.43 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>

@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.42)
+# STORM ASUS RT-87U - Telegram Alerts Engine (1.0.43)
 # Security: bot token is passed only via 0600 curl -K config file (never CLI argv, logs, or JSON).
 
 LOG_TAG="STORM-ALERTS"

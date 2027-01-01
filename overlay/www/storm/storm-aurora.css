@@ -2771,24 +2771,37 @@ textarea, .textarea_log_table, .textarea_ssh_table {
 }
 #Game, #Game_act {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M6 9h2v2h2v2H8v2H6v-2H4v-2h2V9zm9.5 1a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm3 2a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM5.5 6h13A4.5 4.5 0 0123 10.5v4A4.5 4.5 0 0118.5 19c-1.5 0-2.8-.7-3.6-1.9L14 16h-4l-.9 1.1A4.4 4.4 0 015.5 19 4.5 4.5 0 011 14.5v-4A4.5 4.5 0 015.5 6z' fill-opacity='.22' stroke='%23ffffff' stroke-width='1.6'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #8b5cf6, #06b6d4) !important;
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27%3E%3Crect x=%272.8%27 y=%277.4%27 width=%2718.4%27 height=%279.8%27 rx=%274.6%27 fill=%27%23475569%27 stroke=%27%23a855f7%27 stroke-width=%271.2%27/%3E%3Cpath d=%27M7.6 10.3v4.2M5.5 12.4h4.2%27 stroke=%27%23f8fafc%27 stroke-width=%271.8%27 stroke-linecap=%27round%27/%3E%3Ccircle cx=%2715.4%27 cy=%2711.1%27 r=%271.1%27 fill=%27%23ef4444%27/%3E%3Ccircle cx=%2717.6%27 cy=%2712.4%27 r=%271.1%27 fill=%27%2338bdf8%27/%3E%3Ccircle cx=%2715.4%27 cy=%2713.7%27 r=%271.1%27 fill=%27%2310b981%27/%3E%3Ccircle cx=%2713.2%27 cy=%2712.4%27 r=%271.1%27 fill=%27%23fbbf24%27/%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(139, 92, 246, 0.34), rgba(6, 182, 212, 0.24)) !important;
 }
 #Media, #Media_act {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3' fill='%23ffffff' fill-opacity='.18'/%3E%3Cpolygon points='10,8.5 16,12 10,15.5' fill='%23ffffff'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #ec4899, #f97316) !important;
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27%3E%3Crect x=%272.5%27 y=%273.5%27 width=%2719%27 height=%2717%27 rx=%274.5%27 fill=%27%23db2777%27/%3E%3Cpath d=%27M12 3.5h5A4.5 4.5 0 0 1 21.5 8v8a4.5 4.5 0 0 1-4.5 4.5h-5v-17Z%27 fill=%27%23be185d%27/%3E%3Cpath d=%27M9.4 7.8 17.2 12 9.4 16.2V7.8Z%27 fill=%27%23fde047%27/%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(236, 72, 153, 0.32), rgba(249, 115, 22, 0.22)) !important;
 }
 #Web, #Web_act {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9' fill='%23ffffff' fill-opacity='.16'/%3E%3Cellipse cx='12' cy='12' rx='4.5' ry='9'/%3E%3Cpath d='M3.5 9h17M3.5 15h17'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #0ea5e9, #10b981) !important;
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%278.2%27 fill=%27%230284c7%27/%3E%3Cellipse cx=%2712%27 cy=%2712%27 rx=%273.6%27 ry=%278%27 stroke=%27%23fde047%27 stroke-width=%271.35%27/%3E%3Cpath d=%27M4 12h16M5.2 8.2h13.6M5.2 15.8h13.6%27 stroke=%27%23e0f2fe%27 stroke-width=%271.1%27/%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(16, 185, 129, 0.24)) !important;
 }
 #Customize, #Customize_act {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle cx='9' cy='6' r='2.3' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='12' r='2.3' fill='%23ffffff'/%3E%3Ccircle cx='11' cy='18' r='2.3' fill='%23ffffff'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #f59e0b, #ef4444) !important;
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27%3E%3Cpath d=%27M4 6.8h16M4 12h16M4 17.2h16%27 stroke=%27%23f8fafc%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3Ccircle cx=%278.8%27 cy=%276.8%27 r=%272.6%27 fill=%27%2338bdf8%27 stroke=%27%23ffffff%27 stroke-width=%270.7%27/%3E%3Ccircle cx=%2715.4%27 cy=%2712%27 r=%272.6%27 fill=%27%23a855f7%27 stroke=%27%23ffffff%27 stroke-width=%270.7%27/%3E%3Ccircle cx=%2710.2%27 cy=%2717.2%27 r=%272.6%27 fill=%27%2310b981%27 stroke=%27%23ffffff%27 stroke-width=%270.7%27/%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(245, 158, 11, 0.30), rgba(239, 68, 68, 0.20)) !important;
 }
+#Game.storm-qos-monolith-ready, #Game_act.storm-qos-monolith-ready,
+#Media.storm-qos-monolith-ready, #Media_act.storm-qos-monolith-ready,
+#Web.storm-qos-monolith-ready, #Web_act.storm-qos-monolith-ready,
+#Customize.storm-qos-monolith-ready, #Customize_act.storm-qos-monolith-ready,
+.quick_setup.storm-qos-monolith-ready {
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(15, 23, 42, 0.28)) !important;
+  background-size: 100% 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.storm-qos-ico-slot { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; line-height: 0; }
 #Game_act, #Media_act, #Web_act, #Customize_act {
   border-color: #ffffff !important;
   box-shadow: 0 0 0 3px var(--storm-glow), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
@@ -8259,10 +8272,34 @@ html.storm-sidebar-collapsed td[width="202"] {
   justify-content: center;
   box-shadow: 0 6px 18px var(--s-shadow-soft);
 }
-.storm-nm-wan1 { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-radius: 50%; }
-.storm-nm-wan2 { background: linear-gradient(135deg, #a855f7, #ec4899); border-radius: 50%; }
-.storm-nm-clients { background: linear-gradient(135deg, #10b981, #06b6d4); }
-.storm-nm-router { background: transparent; box-shadow: none; width: auto; height: auto; }
+.storm-nm-wan1 { background: linear-gradient(145deg, rgba(14, 165, 233, 0.20), rgba(15, 23, 42, 0.28)); border: 1.5px solid rgba(56, 189, 248, 0.55); border-radius: 50%; }
+.storm-nm-wan2 { background: linear-gradient(145deg, rgba(168, 85, 247, 0.20), rgba(15, 23, 42, 0.28)); border: 1.5px solid rgba(192, 132, 252, 0.55); border-radius: 50%; }
+.storm-nm-clients { background: linear-gradient(145deg, rgba(16, 185, 129, 0.20), rgba(15, 23, 42, 0.28)); border: 1.5px solid rgba(16, 185, 129, 0.55); }
+.storm-nm-router { background: transparent; border: none; box-shadow: none; width: auto; height: auto; }
+html[data-storm-theme="day"] .storm-nm-wan1,
+html[data-storm-theme="dream"] .storm-nm-wan1,
+html[data-storm-theme="elements"] .storm-nm-wan1,
+html[data-storm-theme="city"] .storm-nm-wan1 { background: rgba(14, 165, 233, 0.12); }
+html[data-storm-theme="day"] .storm-nm-wan2,
+html[data-storm-theme="dream"] .storm-nm-wan2,
+html[data-storm-theme="elements"] .storm-nm-wan2,
+html[data-storm-theme="city"] .storm-nm-wan2 { background: rgba(168, 85, 247, 0.12); }
+html[data-storm-theme="day"] .storm-nm-clients,
+html[data-storm-theme="dream"] .storm-nm-clients,
+html[data-storm-theme="elements"] .storm-nm-clients,
+html[data-storm-theme="city"] .storm-nm-clients { background: rgba(16, 185, 129, 0.12); }
+html[data-storm-theme="day"] #Game.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Game_act.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Media.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Media_act.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Web.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Web_act.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Customize.storm-qos-monolith-ready,
+html[data-storm-theme="day"] #Customize_act.storm-qos-monolith-ready,
+html[data-storm-theme="day"] .quick_setup.storm-qos-monolith-ready,
+html[data-storm-theme="dream"] .quick_setup.storm-qos-monolith-ready,
+html[data-storm-theme="elements"] .quick_setup.storm-qos-monolith-ready,
+html[data-storm-theme="city"] .quick_setup.storm-qos-monolith-ready { background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(226, 232, 240, 0.65)) !important; }
 
 /* DAY theme high-contrast action icon overrides (.remove_btn / .edit_btn) */
 html[data-storm-theme="day"] .remove_btn,
@@ -10491,4 +10528,18 @@ a.hv-facet-field.hv-icon-tile, .hv-icon-tile,
   font-weight: 700;
   border: 1px solid rgba(148, 163, 184, 0.38);
   white-space: nowrap;
+}
+
+
+/* STORM MONOLITH 1.0.43 Unified Icon Centering */
+.storm-nm-medallion .storm-ico,
+.storm-nm-ico-slot,
+.storm-ctx-ico .storm-ico,
+#btnToggleSidebar .storm-ico,
+.storm-qos-ico-slot .storm-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  flex-shrink: 0;
 }
