@@ -116,8 +116,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         svg_txt = svg_raw.decode("utf-8")
         self.assertIn("var(--ico-cyan", svg_txt)
         self.assertIn("var(--ico-violet", svg_txt)
-        self.assertIn("var(--ico-pink", svg_txt)
-        self.assertIn('rx="4"', svg_txt)
+        self.assertIn("var(--ico-violet", svg_txt)
+        self.assertNotIn('<rect x="0" y="0" width="36" height="36"', svg_txt)
         self.assertNotIn("<linearGradient", svg_txt)
         self.assertNotIn("#F59E0B", svg_txt)
         import struct as _st
@@ -2121,7 +2121,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn('font-family: "Century Gothic", "CenturyGothic", "Inter", sans-serif !important;', css)
         self.assertNotIn("<linearGradient", css)
         self.assertNotIn("<linearGradient", svg)
-        self.assertIn('rx="4"', svg)
+        self.assertNotIn('<rect x="0" y="0" width="36" height="36"', svg)
+        self.assertIn("var(--ico-violet", svg)
 
         # Law 77 full hotkeys + F11 + DEF-022 roundtrip + Deduplication + zero middots
         for tok in (
@@ -2313,16 +2314,17 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertIn("VERIFY_PID_FILE", ob)
         self.assertIn("131072", ap)
         self.assertIn('"midnight"', ap)
-        self.assertIn('"prism_crystal_3d"', ap)
+        self.assertIn('"studio_3d"', ap)
         self.assertIn("run_timeout", st)
         self.assertIn("snapshot_clients", nt)
 
-        # P0-304..307, P1-304..307, P2-302..304: STORM PRISM 5.0.0, MIDNIGHT default, 8 icon packs, Laws 83-89, DEF-036
+        # P0-304..307, P1-304..307, P2-302..304: STORM PRISM 5.0.0, MIDNIGHT default, 5 STORM MONOLITH icon packs, Laws 83-89, DEF-036
         self.assertEqual(parity["design_system_version"], "5.0.0")
         self.assertEqual(parity["approved_preset"], "STORM PRISM")
         self.assertEqual(parity["default_theme"], "STORM MIDNIGHT")
-        self.assertEqual(parity["icon_packs_count"], 8)
-        self.assertEqual(parity["default_icon_pack"], "prism_crystal_3d")
+        self.assertEqual(parity["icon_packs_count"], 5)
+        self.assertEqual(parity["default_icon_pack"], "studio_3d")
+        self.assertEqual(parity["app_icon_style"], "studio_sculpture_3d")
         self.assertIn("--bg: #0a091c;", css)
         self.assertIn("color-scheme: only dark;", css)
         self.assertIn("border-radius: 6px !important;", css)
@@ -2331,17 +2333,13 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertNotIn("<linearGradient", asp)
         self.assertNotIn("STORM MONOLITH", lcss)
         self.assertIn("STORM PRISM", rm)
-        self.assertNotIn("STORM MONOLITH", rm)
+        self.assertIn("STORM MONOLITH", rm)
         self.assertIn('"design_system": "STORM PRISM"', bsh)
         self.assertIn('"design_system_version": "5.0.0"', bsh)
-        for pack in (
-            "prism_crystal_3d", "isometric_diorama_3d", "candy_lacquer_studio",
-            "stained_glass_facets", "cyber_hologram_tube", "tactile_clay_soft3d",
-            "horology_microgear", "obsidian_plasma_core",
-        ):
-            self.assertIn(pack, ui_js, f"Missing approved STORM PRISM pack: {pack}")
+        for pack in ("minimal", "studio_3d", "neo_enamel", "vector_ink", "duotone_pro"):
+            self.assertIn(pack, ui_js, f"Missing restored STORM MONOLITH pack: {pack}")
         for sym in (
-            "StormPrismIcons", "StormPlatformIcons", "StormLanguageFlags",
+            "StormPrismIcons", "StormMonolithIcons", "StormPlatformIcons", "StormLanguageFlags",
             "StormSafeHtml", "StormDialog", "StormEcoPerf", "StormVirtualList",
             "StormCrashShield", "StormConsentLog", "StormLegalFooter", "StormVersionBadge",
             "data-storm-ico-slot",
@@ -2364,7 +2362,7 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         je_fast = lib.split("json_esc()")[1].split("strip_spaces()")[0]
         self.assertNotIn("*) \n            printf '%s' \"$1\" | tr", je_fast)
         self.assertIn("STORM_CTRL_SET=", lib)
-        self.assertNotIn('html[data-storm-iconpack="studio_3d"]', css)
+        self.assertIn('html[data-storm-iconpack="studio_3d"]', css)
         self.assertNotIn('html[data-storm-iconpack="neon_prism"]', css)
         self.assertIn("13種類のテーマ", rm)
         self.assertIn("STORM PRISM", rm)
@@ -2397,7 +2395,8 @@ class TestStormAssetsAndLogic(unittest.TestCase):
             self.assertLessEqual(abs(T - B), 1, f"{fn} off-center Y: T={T} B={B}")
         self.assertNotIn(b"\r", svg_raw)
         self.assertNotIn("<linearGradient", svg)
-        self.assertIn('rx="4"', svg)
+        self.assertNotIn('<rect x="0" y="0" width="36" height="36"', svg)
+        self.assertIn("var(--ico-violet, #8b5cf6)", svg)
 
         # P0-402: Volumetric animated StormPrismIcons across >=38 icons, all sidebar nav items & 5 tabs
         for k in ("wifi", "router", "speed", "usb", "globe", "sliders"):
@@ -2431,21 +2430,30 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
         asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
 
-        # All 38/38 catalog entries must have explicit glyph() case renderers (zero hexagon fallbacks)
+        # All 38/38 catalog entries must have explicit renderers in ALL 5 STORM MONOLITH packs
         m_cat = _re.search(r"var PRISM_ICON_CATALOG = \[(.*?)\];", ui_js, _re.S)
         self.assertIsNotNone(m_cat)
         cat_keys = _re.findall(r'key:\s*"([^"]+)"', m_cat.group(1))
         self.assertEqual(len(cat_keys), 38)
-        m_gl = _re.search(r"function glyph\(key, c1, c2, c3\) \{(.*?)function render\(", ui_js, _re.S)
-        self.assertIsNotNone(m_gl)
-        gl_cases = set(_re.findall(r'case\s+"([^"]+)":', m_gl.group(1)))
-        missing = [k for k in cat_keys if k not in gl_cases]
-        self.assertEqual(missing, [], f"Missing glyph() cases: {missing}")
+        m_s3d = _re.search(r"function renderStudio3D\(key\) \{(.*?)function renderMinimal\(", ui_js, _re.S)
+        self.assertIsNotNone(m_s3d)
+        s3d_cases = set(_re.findall(r'case\s+"([^"]+)":', m_s3d.group(1)))
+        self.assertEqual([k for k in cat_keys if k not in s3d_cases], [])
+        m_min = _re.search(r"function renderMinimal\(key, col(?:, cutout)?\) \{(.*?)function renderDuotone\(", ui_js, _re.S)
+        self.assertIsNotNone(m_min)
+        self.assertIn('renderMinimal(key, "#ffffff", pal.dark)', ui_js)
+        self.assertIn('_lum > 0.179', ui_js)
+        self.assertNotIn('r="9.4" fill="\' + pal[0] + \'" fill-opacity="0.22" stroke="\' + ink + \'" stroke-width="1.4"', ui_js)
+        min_cases = set(_re.findall(r'case\s+"([^"]+)":', m_min.group(1)))
+        self.assertEqual([k for k in cat_keys if k not in min_cases], [])
+        m_duo = _re.search(r"function renderDuotone\(key, col, acc\) \{(.*?)function renderNeoEnamel\(", ui_js, _re.S)
+        self.assertIsNotNone(m_duo)
+        duo_cases = set(_re.findall(r'case\s+"([^"]+)":', m_duo.group(1)))
+        self.assertEqual([k for k in cat_keys if k not in duo_cases], [])
 
-        # Strict <clipPath> containment + zero literal <linearGradient + sync arrowheads
-        self.assertIn("clipPath id=", ui_js)
-        self.assertIn("14.2 7.9h2.8V5.1", ui_js)
-        self.assertIn("9.8 16.1H7v2.8", ui_js)
+        # Zero literal <linearGradient + sync arrowheads + clean unboxed .storm-brand-icon
+        self.assertIn("14.4 7.6h3.2V4.4", ui_js)
+        self.assertIn("9.6 16.4H6.4v3.2", ui_js)
         for txt in (css, ui_js, asp):
             self.assertNotIn("<linearGradient", txt)
 
@@ -2464,11 +2472,6 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         # Symmetric 8-tooth settings gear & block SVG rendering (0 baseline shift)
         self.assertIn("for (var gi = 0; gi < 8; gi++)", ui_js)
         self.assertIn('style="display:block;flex-shrink:0;"', ui_js)
-        # All 8 pack shells wrap inner glyph at exact (12, 12) center
-        self.assertNotIn("translate(12,9.8)", ui_js)
-        self.assertNotIn("translate(12,11.2)", ui_js)
-        self.assertNotIn("translate(12,11.7)", ui_js)
-        self.assertEqual(ui_js.count("translate(12,12) scale("), 8)
         # #storm_center_menu_entry uses class="menu_Icon" matching Asuswrt state.js 1-to-1
         self.assertIn('<td class="menu_Icon">', ui_js)
         self.assertNotIn('<td style="width:28px;padding:0;">\' + renderIconSvg("menu_StormCenter")', ui_js)
@@ -2487,6 +2490,42 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         m_meta = _re.search(r'<div class="storm-page-meta">(.*?)</div>', asp, _re.S)
         self.assertIsNotNone(m_meta)
         self.assertNotIn("STORM PRISM", m_meta.group(1))
+
+    def test_v42_studio_sculpture_icon_monolith_5packs_and_prism_audit(self):
+        import struct
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+
+        # 1. Canonical studio_sculpture_3d 9-layer Windows ICO
+        with open(os.path.join(PROJECT_ROOT, "assets/storm_rt87u_icon.ico"), "rb") as _icof:
+            ico_raw = _icof.read()
+        _, _, id_count = struct.unpack_from("<HHH", ico_raw, 0)
+        self.assertEqual(id_count, 9)
+        layers = sorted((ico_raw[6 + i * 16] or 256) for i in range(id_count))
+        self.assertEqual(layers, [16, 20, 24, 32, 40, 48, 64, 128, 256])
+
+        # 2. Restored 5 STORM MONOLITH packs, zero retired prism_* packs
+        for retired in (
+            "prism_crystal_3d", "isometric_diorama_3d", "candy_lacquer_studio",
+            "stained_glass_facets", "cyber_hologram_tube", "tactile_clay_soft3d",
+            "horology_microgear", "obsidian_plasma_core",
+        ):
+            self.assertNotIn(retired, ui_js, f"Retired pack leaked into storm-ui.js: {retired}")
+            self.assertNotIn(retired, css, f"Retired pack leaked into storm-aurora.css: {retired}")
+            self.assertNotIn(retired, asp, f"Retired pack leaked into STORM_Center.asp: {retired}")
+        self.assertIn('DEFAULT_ICON_PACK: "studio_3d"', ui_js)
+        self.assertIn("5 наборов иконок STORM MONOLITH", ui_js)
+
+        # 3. STORM PRISM polish: st-no-dots light+dark specificity, WCAG accent pill, DEF-045 Overview card
+        self.assertIn('html[data-storm-theme="day"].st-no-dots body', css)
+        self.assertIn('html[data-storm-theme="dream"].st-no-dots body', css)
+        self.assertIn('html[data-storm-theme="elements"].st-no-dots body', css)
+        self.assertIn('html[data-storm-theme="city"].st-no-dots body', css)
+        self.assertIn("var accentFg =", ui_js)
+        self.assertIn('<div class="storm-card-title">Оформление интерфейса</div>', asp)
+        self.assertNotIn('<div class="storm-card-title">Оформление STORM PRISM</div>', asp)
+        self.assertIn("13 тем | 5 структур | 5 наборов", asp)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

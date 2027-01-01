@@ -8944,8 +8944,12 @@ html[data-storm-struct="s5"] #storm-topbar {
   border: 1px solid var(--t-border-hi) !important;
 }
 
-/* Law 89: 8 Approved Volumetric Animated Icon Packs (prism_crystal_3d default; legacy 5-pack rules removed) */
-html[data-storm-iconpack="prism_crystal_3d"] .storm-ico,
+/* Law 89: 5 Restored STORM MONOLITH Animated Icon Packs (studio_3d default) */
+html[data-storm-iconpack="studio_3d"] .storm-ico,
+html[data-storm-iconpack="minimal"] .storm-ico,
+html[data-storm-iconpack="neo_enamel"] .storm-ico,
+html[data-storm-iconpack="vector_ink"] .storm-ico,
+html[data-storm-iconpack="duotone_pro"] .storm-ico,
 html[data-storm-iconpack] .storm-ico {
   will-change: transform;
 }
@@ -9549,12 +9553,39 @@ html[data-storm-theme="city"] body, body.theme-city {
     radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px) !important;
   background-size: 100% 100%, 100% 100%, 22px 22px !important;
 }
-html.st-no-dots body, body.st-no-dots {
+html.st-no-dots body,
+html[data-storm-theme].st-no-dots body,
+body.st-no-dots {
   background-image:
     radial-gradient(ellipse 58% 42% at 24% 38%, rgba(var(--accent-rgb, 139, 92, 246), 0.13), transparent 68%),
     radial-gradient(ellipse 52% 40% at 80% 18%, rgba(56, 189, 248, 0.10), transparent 66%),
     radial-gradient(ellipse 46% 36% at 68% 82%, rgba(var(--accent-rgb, 139, 92, 246), 0.09), transparent 68%) !important;
   background-size: 100% 100%, 100% 100%, 100% 100% !important;
+}
+html[data-storm-theme="day"].st-no-dots body,
+html[data-storm-theme="day"] body.st-no-dots {
+  background-image:
+    radial-gradient(ellipse 68% 58% at 18% 24%, rgba(186, 224, 255, 0.85), transparent 68%),
+    radial-gradient(ellipse 56% 52% at 86% 78%, rgba(165, 214, 255, 0.65), transparent 68%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+}
+html[data-storm-theme="dream"].st-no-dots body {
+  background-image:
+    radial-gradient(ellipse 68% 54% at 22% 28%, rgba(196, 165, 255, 0.68), transparent 68%),
+    radial-gradient(ellipse 52% 46% at 84% 76%, rgba(244, 114, 182, 0.24), transparent 68%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+}
+html[data-storm-theme="elements"].st-no-dots body {
+  background-image:
+    radial-gradient(ellipse 65% 52% at 20% 25%, rgba(231, 226, 208, 0.88), transparent 68%),
+    radial-gradient(ellipse 54% 44% at 82% 78%, rgba(187, 212, 185, 0.45), transparent 68%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+}
+html[data-storm-theme="city"].st-no-dots body {
+  background-image:
+    radial-gradient(ellipse 65% 52% at 22% 24%, rgba(212, 224, 238, 0.78), transparent 68%),
+    radial-gradient(ellipse 55% 48% at 80% 78%, rgba(148, 163, 184, 0.50), transparent 68%) !important;
+  background-size: 100% 100%, 100% 100% !important;
 }
 
 /* Frosted Glass Chrome & Panels (zero backdrop-filter on table rows!) */

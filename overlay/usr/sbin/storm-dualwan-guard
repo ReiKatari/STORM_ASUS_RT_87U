@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.41)
+# STORM ASUS RT-87U - Dual WAN Aggregation & Failover Guard Daemon (1.0.42)
 # Monitors WAN0 and WAN1 (2 ISPs or WAN + USB 4G/LTE modem) with 2-tick hysteresis,
 # overflow-safe 64-bit speed math, bounded USB modem recovery, and per-WAN conntrack flush.
 

@@ -1,11 +1,11 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.41 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.42 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.41"
+STORM_VER = "1.0.42"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
@@ -17,10 +17,10 @@ STORM_THEME_INIT_JS = (
     'm=localStorage.getItem("storm_ui_anim")||"full",'
     'f=localStorage.getItem("storm_ui_font")||"Century Gothic",'
     'st=localStorage.getItem("storm_ui_struct")||"s1",'
-    'ip=localStorage.getItem("storm_ui_iconpack")||"prism_crystal_3d",'
+    'ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",'
     'vw=localStorage.getItem("storm_ui_view")||"flagship",'
     'sc=localStorage.getItem("storm_ui_scale")||"1";'
-    'if(tm[t])t=tm[t];if(lm[a])a=lm[a];'
+    'if(tm[t])t=tm[t];if(lm[a])a=lm[a];if(["minimal","studio_3d","neo_enamel","vector_ink","duotone_pro"].indexOf(ip)<0)ip="studio_3d";if(localStorage.getItem("storm_dots")==="0")d.classList.add("st-no-dots");'
     'd.setAttribute("data-storm-theme",t);'
     'd.setAttribute("data-theme",t);'
     'd.setAttribute("data-storm-accent",a);'
@@ -1247,7 +1247,7 @@ def patch_www_sources():
             f's.src = "/storm/storm-ui.js?v={STORM_VER}";',
             txt,
         )
-    assert txt.startswith("/* STORM_EARLY_THEME_V1 */") and "data-storm-theme" in txt[:900], "state.js early theme post-condition failed"
+    assert txt.startswith("/* STORM_EARLY_THEME_V1 */") and "data-storm-theme" in txt[:1200], "state.js early theme post-condition failed"
     assert f'/storm/storm-ui.js?v={STORM_VER}' in txt, "state.js storm-ui.js version post-condition failed"
     if txt != orig_state:
         write_text(state_js_path, txt)

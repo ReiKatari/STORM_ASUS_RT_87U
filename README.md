@@ -26,7 +26,7 @@
 
 - **Системные демоны и скрипты (POSIX/BusyBox Shell)**: 13 модульных служб и общая библиотека `storm-lib.sh` в каталоге `overlay/` (`storm-oc-boot`, `storm-oc-apply`, `storm-thermal-guard`, `storm-dualwan-guard`, `storm-net-tune`, `storm-vpn-director`, `storm-adblock`, `storm-speedtest`, `storm-game-boost`, `storm-iot-led`, `storm-net-tools`, `storm-alerts`, `storm-ops`).
 - **Автоматизация сборки и верификации (Python)**: 8 сценариев в каталоге `scripts/` для извлечения бинарных блобов, применения патчей, сборки образа `.trx` и автоматической верификации релизных артефактов.
-- **Веб-интерфейс STORM AURORA FLUID (CSS / JavaScript / SVG / WOFF2)**: кастомные стили, интерактивная телеметрия, SVG-графики в реальном времени, векторные иконки `--ico-*` и 13 динамических тем (STORM MIDNIGHT по умолчанию), 13 акцентов, 5 структур навигации, 8 объёмных наборов иконок (prism_crystal_3d по умолчанию), 4 вида, автономные локальные шрифты Century Gothic, ресайз сайдбара, горячие клавиши (F11, Ctrl+K, F1), пропорциональные окна 90% x 90% с размытием, единые таблицы, 12-сегментный LED-индикатор и тематические ПКМ-меню.
+- **Веб-интерфейс STORM AURORA FLUID (CSS / JavaScript / SVG / WOFF2)**: кастомные стили, интерактивная телеметрия, SVG-графики в реальном времени, векторные иконки `--ico-*` и 13 динамических тем (STORM MIDNIGHT по умолчанию), 13 акцентов, 5 структур навигации, 5 наборов иконок STORM MONOLITH (studio_3d по умолчанию), 4 вида, автономные локальные шрифты Century Gothic, ресайз сайдбара, горячие клавиши (F11, Ctrl+K, F1), пропорциональные окна 90% x 90% с размытием, единые таблицы, 12-сегментный LED-индикатор и тематические ПКМ-меню.
 - **Сетевой и системный стек прошивки**: ядро и патчи Asuswrt-Merlin, `dnsmasq`, `stubby` (DNS-over-TLS), `OpenVPN`, `fq_codel`, `nf_conntrack`, Dropbear SSH, JFFS, Entware (USB) и аппаратное ускорение `CTF + FA`.
 
 ## Ключевые возможности
@@ -71,7 +71,7 @@
 
 **Leistungsstarke Custom-Firmware für den ASUS RT-AC87U auf Basis von Asuswrt-Merlin mit aktuellen ASUS-Treibern und der STORM AURORA FLUID Oberfläche.**
 
-- STORM PRISM (STORM AURORA FLUID) Design mit 13 Themes (STORM MIDNIGHT Standard), 13 Akzentfarben, 11 Schriftarten, 8 volumetrische SVG-Icon-Pakete (prism_crystal_3d) und lokalen WOFF2-Century-Gothic-Schriften.
+- STORM PRISM (STORM AURORA FLUID) Design mit 13 Themes (STORM MIDNIGHT Standard), 13 Akzentfarben, 11 Schriftarten, 5 STORM MONOLITH SVG-Icon-Pakete (studio_3d) und lokalen WOFF2-Century-Gothic-Schriften.
 - Echtzeit-Telemetrie aller drei Temperatursensoren (BCM4709, BCM4360, Quantenna QSR1000) samt SVG-Verlaufsdiagramm im RAM ohne NAND-Verschleiss.
 - Sicheres Standard-Overclocking (1200,800 MHz) mit fester 800-MHz-DDR3-Sperre, automatischem Boot-Rollback-Watchdog und 3-stufigem STORM Thermal Guard.
 - Dual-WAN-Aggregation mit Watchdog, VPN Director samt IPv6 Kill Switch, dnsmasq-AdBlock, DNS-over-TLS (stubby) und integriertem WAN1/WAN2-Speedtest.
@@ -90,7 +90,7 @@ Laden Sie das .trx-Image samt SHA256SUMS.txt herunter, prüfen Sie die Prüfsumm
 
 **Custom high-performance firmware for the ASUS RT-AC87U router built on Asuswrt-Merlin with updated ASUS binary drivers and the STORM AURORA FLUID interface.**
 
-- STORM PRISM (STORM AURORA FLUID) UI featuring 13 themes (STORM MIDNIGHT default), 13 WCAG AA accents, 11 fonts, 8 volumetric animated SVG icon packs (prism_crystal_3d), and offline WOFF2 Century Gothic typography.
+- STORM PRISM (STORM AURORA FLUID) UI featuring 13 themes (STORM MIDNIGHT default), 13 WCAG AA accents, 11 fonts, 5 STORM MONOLITH animated SVG icon packs (studio_3d), and offline WOFF2 Century Gothic typography.
 - Live RAM-backed telemetry across all 3 hardware thermal sensors (BCM4709 CPU, BCM4360 2.4 GHz, Quantenna QSR1000 5 GHz) with interactive SVG charts.
 - Safe default 1200,800 MHz CPU overclock with strict 800 MHz DDR3 lock, automatic Boot-Rollback Watchdog, and 3-tier STORM Thermal Guard protection.
 - Dual WAN balancing/failover daemon, policy-based VPN Director with multi-source IPv6 Kill Switch, dnsmasq AdBlock, stubby DNS-over-TLS, and dual-WAN Speedtest.
@@ -337,7 +337,7 @@ Tai tep .trx va SHA256SUMS.txt, kiem tra ma bam SHA-256, cap nhat qua giao dien 
 
 **Asuswrt-Merlinをベースに最新ASUSバイナリドライバとSTORM AURORA FLUIDデザインを統合したASUS RT-AC87U向け高性能カスタムファームウェア。**
 
-- 13種類のテーマ(STORM MIDNIGHT 標準)、13色のアクセント、11種類のフォント、8種の立体アニメーションSVGアイコンパック(prism_crystal_3d)、オフラインCentury Gothic WOFF2を備えたSTORM PRISM UI。
+- 13種類のテーマ(STORM MIDNIGHT 標準)、13色のアクセント、11種類のフォント、5種のSTORM MONOLITH SVGアイコンパック(studio_3d)、オフラインCentury Gothic WOFF2を備えたSTORM PRISM UI。
 - 3つのハードウェア温度センサー(BCM4709、BCM4360、Quantenna QSR1000)とCPU負荷をRAM上でリアルタイム監視し、NANDフラッシュ摩耗を防止。
 - 800MHz DDR3固定による安全な1200,800MHzオーバークロック、Boot-Rollbackウォッチドッグ、3段階STORM Thermal Guard保護を搭載。
 - Dual WAN負荷分散・フェイルオーバー監視、IPv6 Kill Switch付きVPN Director、dnsmasq AdBlock、stubby DNS-over-TLS、回線別Speedtestを統合。

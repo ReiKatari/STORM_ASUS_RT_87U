@@ -288,7 +288,7 @@ def verify_trx(trx_path, manifest_path=None):
     check("Global JS Injection & Zero-FOUC Early Theme (state.js)",
           f"storm-ui.js?v={storm_ver}" in state_js
           and "data-storm-theme" in state_js
-          and 0 <= state_js.find("data-storm-theme") < 900,
+          and 0 <= state_js.find("data-storm-theme") < 1200,
           f"early theme init at top + auto-loads storm-ui.js?v={storm_ver}")
     check("STORM Login Screen & Early Theme (Main_Login.asp)",
           "STORM ASUS RT-87U" in login_asp and storm_ver in login_asp
@@ -530,7 +530,7 @@ def verify_trx(trx_path, manifest_path=None):
           and ".hyp-switch-card" in aurora_css
           and "<linearGradient" not in aurora_css
           and "STORM PRISM" in ui_js
-          and "prism_crystal_3d" in ui_js
+          and all(pk in ui_js for pk in ("studio_3d", "minimal", "neo_enamel", "vector_ink", "duotone_pro")) and "prism_crystal_3d" not in ui_js
           and "StormSafeHtml" in ui_js
           and "StormEcoPerf" in ui_js
           and "StormCrashShield" in ui_js
@@ -594,8 +594,8 @@ def verify_trx(trx_path, manifest_path=None):
           and "MENU_PRISM_KEYS" in ui_js
           and "storm-tab-ico" in sc_asp
           and "local _KP_ROOT" in lib_sh
-          and 'rx="4"' in logo_svg.decode("utf-8", errors="replace"),
-          "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle, DEF-047 LivePreview/ModalStack, volumetric nav/tab icons, _kill_child_tree local & PBR SVG mark")
+          and '<rect x="0" y="0" width="36" height="36"' not in logo_svg.decode("utf-8", errors="replace"),
+          "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle, DEF-047 LivePreview/ModalStack, volumetric nav/tab icons, _kill_child_tree local & unboxed studio_sculpture_3d SVG mark")
 
     # Record top-20 largest files for flash budget visibility
     top_files = sorted(((p, info.get("size", 0)) for p, info in sq.files.items()), key=lambda x: x[1], reverse=True)[:20]
