@@ -1,5 +1,5 @@
 {
-  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.41.trx",
+  "trx_path": "/out/STORM_ASUS_RT-87U_1.0.42.trx",
   "checks": [
     {
       "name": "TRX Magic",
@@ -9,22 +9,22 @@
     {
       "name": "TRX Length",
       "ok": true,
-      "detail": "hdr=39,526,400 file=39,526,400"
+      "detail": "hdr=39,510,016 file=39,510,016"
     },
     {
       "name": "TRX Flash Ceiling",
       "ok": true,
-      "detail": "37.70 MB <= 60 MB"
+      "detail": "37.68 MB <= 60 MB"
     },
     {
       "name": "TRX Inverted CRC32",
       "ok": true,
-      "detail": "hdr=0x46b90507 calc=0x46b90507"
+      "detail": "hdr=0xc5f5abcd calc=0xc5f5abcd"
     },
     {
       "name": "TRX Partition Offset Bounds",
       "ok": true,
-      "detail": "off0=28 off1=1702968 off2=0 len=39526400"
+      "detail": "off0=28 off1=1702968 off2=0 len=39510016"
     },
     {
       "name": "ASUS Model Tail (RT-AC87U)",
@@ -34,7 +34,7 @@
     {
       "name": "Kernel LZMA Decompress",
       "ok": true,
-      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@7d934b7cab1b) (gcc version 4.5.3 (Buildroot 2012.02) ) #62 SMP PREEM"
+      "detail": "4,076,256 B | 2.6.36.4brcmarm (root@1da8e1901812) (gcc version 4.5.3 (Buildroot 2012.02) ) #64 SMP PREEM"
     },
     {
       "name": "SquashFS 4.0 XZ Walk",
@@ -199,7 +199,7 @@
     {
       "name": "STORM Custom Favicon Applied",
       "ok": true,
-      "detail": "sha=c2c3f075bbdbc2ca"
+      "detail": "sha=79b512da4ea07e2a"
     },
     {
       "name": "Global CSS Inline (index_style.css, zero @import)",
@@ -214,12 +214,12 @@
     {
       "name": "Global JS Injection & Zero-FOUC Early Theme (state.js)",
       "ok": true,
-      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.41"
+      "detail": "early theme init at top + auto-loads storm-ui.js?v=1.0.42"
     },
     {
       "name": "STORM Login Screen & Early Theme (Main_Login.asp)",
       "ok": true,
-      "detail": "branded login + zero-FOUC early theme (1.0.41)"
+      "detail": "branded login + zero-FOUC early theme (1.0.42)"
     },
     {
       "name": "Lean CSS Architecture (zero 3x dup + no QIS_wizard double aurora CSS)",
@@ -259,7 +259,7 @@
     {
       "name": "httpd C Endpoint (storm_telemetry + storm_cmd + v31 JSON/cmds + cached qtn_temp + setsid + CSRF/POST)",
       "ok": true,
-      "detail": "compiled into /usr/sbin/httpd (ver=1.0.41, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
+      "detail": "compiled into /usr/sbin/httpd (ver=1.0.42, cached /tmp/storm_qtn_temp, setsid, CSRF, v31 endpoints)"
     },
     {
       "name": "ej_storm_telemetry Zero Synchronous get_qtn_temperature()",
@@ -319,12 +319,12 @@
     {
       "name": "SVG Asset Clean LF (storm_logo.svg)",
       "ok": true,
-      "detail": "size=1303 B, zero CR bytes"
+      "detail": "size=1470 B, zero CR bytes"
     },
     {
-      "name": "Version Parity (1.0.41)",
+      "name": "Version Parity (1.0.42)",
       "ok": true,
-      "detail": "all UI/14 daemon headers/C components match 1.0.41, stale=[]"
+      "detail": "all UI/14 daemon headers/C components match 1.0.42, stale=[]"
     },
     {
       "name": "VPN Director Hook in vpnrouting.sh (rgw=0/1 + route-pre-down args)",
@@ -359,7 +359,7 @@
     {
       "name": "Council Security, Stability & RMA Hardening",
       "ok": true,
-      "detail": "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle, DEF-047 LivePreview/ModalStack, volumetric nav/tab icons, _kill_child_tree local & PBR SVG mark"
+      "detail": "verified atomic lock, OC T_NOW<=0 fix, VPN BLOCK/IPv6 guard, IoT L2/L3 FWD, masked secrets, RMA bundle, DEF-047 LivePreview/ModalStack, volumetric nav/tab icons, _kill_child_tree local & unboxed studio_sculpture_3d SVG mark"
     },
     {
       "name": "Fresh 2026 Mozilla CA Bundle (Stubby DoT + curl TLS)",
@@ -383,9 +383,9 @@
     }
   ],
   "passed": true,
-  "size": 39526400,
-  "sha256": "d4ae4621a031bf4e8036078162cdbe8e772e8efd3b17343f0c6d56bc6dc9caa8",
-  "version": "1.0.41",
+  "size": 39510016,
+  "sha256": "8675fde3160c7fb0515147cf2e5310f32ec5c5076b5327d408b74b3ba8c7c7c8",
+  "version": "1.0.42",
   "top_20_largest_files": [
     {
       "path": "/usr/lib/libsmbclient.so.0",
