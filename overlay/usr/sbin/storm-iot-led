@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.40)
+# STORM ASUS RT-87U - Guest Network Pro (IoT Wizard) + Stealth LED Scheduler (1.0.41)
 # Firewall-hook invariant: 'iot_tc' makes 0 service calls and 0 nvram commit calls.
 
 LOG_TAG="STORM-IOT-LED"

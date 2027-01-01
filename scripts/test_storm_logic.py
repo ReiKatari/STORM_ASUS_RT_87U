@@ -2456,5 +2456,37 @@ class TestStormAssetsAndLogic(unittest.TestCase):
         self.assertEqual(asp.count('data-storm-ico-sz="18"'), 5)
         self.assertIn('data-storm-ico-sz="22"', ui_js)
 
+    def test_v41_icon_centering_table_sidebar_and_symmetric_shells(self):
+        import re as _re
+        css = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-aurora.css"))
+        ui_js = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/storm/storm-ui.js"))
+
+        # Symmetric 8-tooth settings gear & block SVG rendering (0 baseline shift)
+        self.assertIn("for (var gi = 0; gi < 8; gi++)", ui_js)
+        self.assertIn('style="display:block;flex-shrink:0;"', ui_js)
+        # All 8 pack shells wrap inner glyph at exact (12, 12) center
+        self.assertNotIn("translate(12,9.8)", ui_js)
+        self.assertNotIn("translate(12,11.2)", ui_js)
+        self.assertNotIn("translate(12,11.7)", ui_js)
+        self.assertEqual(ui_js.count("translate(12,12) scale("), 8)
+        # #storm_center_menu_entry uses class="menu_Icon" matching Asuswrt state.js 1-to-1
+        self.assertIn('<td class="menu_Icon">', ui_js)
+        self.assertNotIn('<td style="width:28px;padding:0;">\' + renderIconSvg("menu_StormCenter")', ui_js)
+        # Real-router table sidebar & collapsed centering CSS invariants
+        self.assertIn("td.menu_Icon {", css)
+        self.assertIn("display: table-cell !important;", css)
+        self.assertIn("html.storm-sidebar-collapsed #mainMenu .menuClicked table,", css)
+        self.assertIn("html.storm-sidebar-collapsed #mainMenu .menu_clicked table,", css)
+        self.assertIn(".storm-ico { display: block; flex-shrink: 0;", css)
+        self.assertIn(".storm-ctx-ico svg { width: 16px; height: 16px; display: block; }", css)
+        self.assertIn(".storm-nav-ico, .storm-tab-ico, [data-storm-ico-slot] {", css)
+        self.assertNotIn("<linearGradient", ui_js)
+        self.assertNotIn("<linearGradient", css)
+        # DEF-045 (P2-002): STORM PRISM badge strictly inside Settings/Appearance, never in main page subtitle
+        asp = read_utf8(os.path.join(PROJECT_ROOT, "overlay/www/STORM_Center.asp"))
+        m_meta = _re.search(r'<div class="storm-page-meta">(.*?)</div>', asp, _re.S)
+        self.assertIsNotNone(m_meta)
+        self.assertNotIn("STORM PRISM", m_meta.group(1))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,9 +1,9 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.40)
+# STORM ASUS RT-87U - Boot Overclock Manager & Auto-Rollback Watchdog (1.0.41)
 # Ensures default safe 1200,800 OC with automatic rollback to 1000,800 on instability.
 
 LOG_TAG="STORM-OC-BOOT"
-STORM_VER="1.0.40"
+STORM_VER="1.0.41"
 STORM_SCHEMA_TARGET="2"
 VERIFY_PID_FILE="/var/run/storm-oc-verify.pid"
 

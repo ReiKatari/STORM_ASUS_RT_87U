@@ -1307,9 +1307,9 @@ table.content > tbody > tr > td > div[style*="-172"],
 #mainMenu .menu td:first-child,
 #mainMenu .menuClicked td:first-child,
 #mainMenu .menu_clicked td:first-child {
-  width: 28px !important;
+  width: 24px !important;
   padding: 0 !important;
-  text-align: left !important;
+  text-align: center !important;
   vertical-align: middle !important;
 }
 
@@ -1350,9 +1350,25 @@ table.content > tbody > tr > td > div[style*="-172"],
   height: 24px !important;
   background-image: none !important;
   vertical-align: middle !important;
+  text-align: center !important;
+  padding: 0 !important;
+}
+td.menu_Icon {
+  display: table-cell !important;
+  width: 24px !important;
+  height: 24px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  padding: 0 !important;
+}
+span.menu_Icon,
+div.menu_Icon {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  flex-shrink: 0 !important;
 }
 
 .menu_Desc {
@@ -8809,6 +8825,8 @@ html[data-storm-theme="city"] .storm-rollback-alert {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  margin: 0 auto !important;
+  line-height: 0 !important;
   flex: 0 0 22px !important;
 }
 
@@ -8857,8 +8875,23 @@ html[data-icon-only="1"] #mainMenu .menuClicked {
   padding: 6px 4px !important;
 }
 html.storm-sidebar-collapsed #mainMenu .menu table,
-html[data-icon-only="1"] #mainMenu .menu table {
+html.storm-sidebar-collapsed #mainMenu .menuClicked table,
+html.storm-sidebar-collapsed #mainMenu .menu_clicked table,
+html[data-icon-only="1"] #mainMenu .menu table,
+html[data-icon-only="1"] #mainMenu .menuClicked table,
+html[data-icon-only="1"] #mainMenu .menu_clicked table {
   width: auto !important;
+  margin: 0 auto !important;
+}
+html.storm-sidebar-collapsed #mainMenu .menu td:first-child,
+html.storm-sidebar-collapsed #mainMenu .menuClicked td:first-child,
+html.storm-sidebar-collapsed #mainMenu .menu_clicked td:first-child,
+html[data-icon-only="1"] #mainMenu .menu td:first-child,
+html[data-icon-only="1"] #mainMenu .menuClicked td:first-child,
+html[data-icon-only="1"] #mainMenu .menu_clicked td:first-child {
+  width: auto !important;
+  padding: 0 !important;
+  text-align: center !important;
 }
 html.storm-sidebar-collapsed #mainMenu .storm-nav-ico,
 html[data-icon-only="1"] #mainMenu .storm-nav-ico {
@@ -10173,7 +10206,7 @@ input[type="checkbox"].storm-switch:checked::after {
 .storm-ctx-item.is-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.52); }
 .storm-ctx-item:disabled { opacity: 0.45; cursor: default; }
 .storm-ctx-ico { width: 16px; height: 16px; flex: 0 0 16px; display: inline-flex; align-items: center; justify-content: center; }
-.storm-ctx-ico svg { width: 15px; height: 15px; display: block; }
+.storm-ctx-ico svg { width: 16px; height: 16px; display: block; }
 .storm-ctx-lbl { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .storm-ctx-kbd {
   flex: 0 0 auto;
@@ -10258,7 +10291,7 @@ a.hv-facet-field.hv-icon-tile, .hv-icon-tile,
 .storm-flag-svg { width: 100%; height: 100%; display: block; }
 
 /* Law 89 (DEF-043): Volumetric Animated Icons (GPU-only transform + opacity) */
-.storm-ico { display: inline-block; flex-shrink: 0; overflow: visible; transform-origin: 50% 50%; transition: transform 0.22s var(--st-ease-spring), opacity 0.18s ease; }
+.storm-ico { display: block; flex-shrink: 0; overflow: visible; transform-origin: 50% 50%; transition: transform 0.22s var(--st-ease-spring), opacity 0.18s ease; }
 .storm-ico :is(.si-spin,.si-orbit,.si-swing,.si-lid,.si-flap,.si-shackle,.si-zoom,.si-dip,.si-nudge,.si-rocket,.si-pages,.si-bar-1,.si-bar-2,.si-bar-3,.si-sheen,.si-twinkle,.si-pulse,.si-cursor) {
   transform-box: fill-box; transform-origin: center; transition: transform 0.26s var(--st-ease-spring), opacity 0.2s ease;
 }
@@ -10323,13 +10356,13 @@ a.hv-facet-field.hv-icon-tile, .hv-icon-tile,
 }
 
 /* STORM PRISM 5.0.0 - DEF-047 LivePreview & Volumetric In-App Tab/Nav Icons */
-.storm-nav-ico, .storm-tab-ico {
+.storm-nav-ico, .storm-tab-ico, [data-storm-ico-slot] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   vertical-align: middle;
   flex-shrink: 0;
-  line-height: 1;
+  line-height: 0;
 }
 .storm-tab-btn {
   display: inline-flex;

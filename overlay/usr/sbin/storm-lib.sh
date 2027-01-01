@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.40)
+# STORM ASUS RT-87U - Shared BusyBox ash Library (1.0.41)
 # Compatible with BusyBox 1.25.1 ash (no bashisms, no timeout, no mktemp).
 
 STORM_NL='

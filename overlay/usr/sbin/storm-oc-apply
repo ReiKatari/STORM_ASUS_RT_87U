@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.40)
+# STORM ASUS RT-87U - Safe Overclock Apply Utility (1.0.41)
 # RAM frequency is strictly locked at 800 MHz to prevent BCM4709 CFE bootloop.
 
 PROFILE="$1"
