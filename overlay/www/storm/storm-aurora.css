@@ -4853,7 +4853,7 @@ html[data-storm-theme="day"] body:not(.storm-in-iframe),
 html[data-storm-theme="day"] body.bg:not(.storm-in-iframe) {
   background-color: var(--storm-bg) !important;
   background-image: none !important;
-  color: #0f172a !important;
+  color: #000000 !important;
 }
 html[data-storm-theme] .menu_clicked,
 html[data-storm-theme] .menuClicked,
@@ -8992,12 +8992,17 @@ html[data-storm-struct="s5"] #storm-topbar {
   border: 1px solid var(--t-border-hi) !important;
 }
 
-/* Law 89: 5 Restored STORM MONOLITH Animated Icon Packs (studio_3d default) */
-html[data-storm-iconpack="studio_3d"] .storm-ico,
-html[data-storm-iconpack="minimal"] .storm-ico,
-html[data-storm-iconpack="neo_enamel"] .storm-ico,
-html[data-storm-iconpack="vector_ink"] .storm-ico,
-html[data-storm-iconpack="duotone_pro"] .storm-ico,
+/* Law 89: 10 Crisp Unboxed STORM PRISM Icon Packs (sculpted_toy_hd default) */
+html[data-storm-iconpack="sculpted_toy_hd"] .storm-ico,
+html[data-storm-iconpack="ultra_gloss_3d"] .storm-ico,
+html[data-storm-iconpack="jewel_enamel_chrome"] .storm-ico,
+html[data-storm-iconpack="hyper_vector_25d"] .storm-ico,
+html[data-storm-iconpack="studio_cel_vivid"] .storm-ico,
+html[data-storm-iconpack="anodized_neon_precision"] .storm-ico,
+html[data-storm-iconpack="crisp_optical_glass"] .storm-ico,
+html[data-storm-iconpack="vivid_porcelain_3d"] .storm-ico,
+html[data-storm-iconpack="premium_ink_vivid"] .storm-ico,
+html[data-storm-iconpack="luxe_electro_3d"] .storm-ico,
 html[data-storm-iconpack] .storm-ico {
   will-change: transform;
 }
@@ -10337,6 +10342,10 @@ html[data-storm-theme] .storm-modal-card button.storm-theme-chip[data-theme]:not
   background-color: rgba(255, 255, 255, 0.90) !important;
   border-color: rgba(15, 23, 42, 0.22) !important;
 }
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) body,
+html[data-storm-theme="day"] body:not(.storm-in-iframe) {
+  color: #000000 !important;
+}
 a.storm-skip-link, .storm-skip-link,
 button.storm-oc-card, .storm-oc-card,
 div.storm-alert-events, .storm-alert-events,
@@ -10364,12 +10373,92 @@ a.hv-facet-field.hv-icon-tile, .hv-icon-tile,
 }
 .storm-legal-footer {
   position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 6px 12px; padding: 7px 14px; min-height: 30px; width: 100%; box-sizing: border-box;
+  gap: 6px 14px; padding: 8px 76px 8px 14px; min-height: 34px; width: 100%; max-width: 100%; box-sizing: border-box;
   border-top: 1px solid var(--st-line); background: var(--st-pane-grad);
-  color: var(--t-fg); font-size: 11.5px; margin-top: 12px;
+  color: var(--t-fg); font-size: 11.5px; line-height: 1.35; margin-top: 12px;
 }
-.storm-legal-copy { font-weight: 700; }
-.storm-legal-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.storm-legal-copy { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.storm-copyright-sign { font-family: inherit; font-weight: 700; font-style: normal; }
+.storm-legal-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.storm-legal-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 3px 9px; border-radius: 6px !important;
+  border: 1px solid var(--st-line-hi); background: var(--st-control-bg);
+  color: var(--t-fg); font-family: inherit; font-size: 11px; font-weight: 700;
+  line-height: 1.25; cursor: pointer; white-space: nowrap; box-sizing: border-box;
+}
+.storm-legal-link:hover { border-color: var(--accent, #8b5cf6); }
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) .storm-legal-footer {
+  color: #000000; background: rgba(255, 255, 255, 0.90); border-top-color: rgba(15, 23, 42, 0.16);
+}
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) .storm-legal-link {
+  color: #000000; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.24);
+}
+.storm-cookie-banner {
+  position: fixed; left: 16px; bottom: 16px; z-index: 9850;
+  width: min(460px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 8px !important;
+  border: 1px solid var(--t-border-hi); background: var(--t-surf); color: var(--t-fg);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.52); display: flex; flex-direction: column; gap: 8px;
+  box-sizing: border-box;
+}
+.storm-cookie-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.storm-cookie-title { font-size: 13px; font-weight: 700; }
+.storm-cookie-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border-radius: 6px !important;
+  border: 1px solid var(--st-line-hi); background: var(--st-control-bg);
+  color: var(--t-fg); font-size: 14px; font-weight: 700; cursor: pointer; flex: 0 0 auto;
+}
+.storm-cookie-text { margin: 0; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.storm-cookie-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.storm-cookie-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 5px 12px; border-radius: 6px !important;
+  border: 1px solid var(--st-line-hi); background: var(--st-control-bg);
+  color: var(--t-fg); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.storm-cookie-btn.is-primary { border-color: var(--accent, #8b5cf6); background: var(--accent, #8b5cf6); color: var(--accent-fg, #ffffff); }
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) .storm-cookie-banner {
+  color: #000000; background: #ffffff; border-color: rgba(15, 23, 42, 0.24);
+}
+:is(html[data-storm-theme="day"], html[data-storm-theme="dream"], html[data-storm-theme="elements"], html[data-storm-theme="city"]) :is(.storm-cookie-close, .storm-cookie-btn:not(.is-primary)) {
+  color: #000000; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.24);
+}
+.storm-shield-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.storm-shield-active img, .storm-shield-active svg { -webkit-user-drag: none; }
+.storm-shield-active :is(input, textarea, select, [contenteditable="true"], pre, code, [data-allow-copy="1"], a[download], [data-storm-download], input[type="file"]) {
+  -webkit-user-select: text; user-select: text;
+}
+/* 10-pack icon grid: full-word wrapping, zero clipping/ellipsis */
+#storm-theme-drawer .storm-iconpack-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+#storm-theme-drawer .storm-iconpack-chip {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  min-height: 36px !important;
+  padding: 5px 8px !important;
+  text-align: left !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+#storm-theme-drawer .storm-iconpack-lbl {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.2 !important;
+  font-size: 11px !important;
+}
+@media (max-width: 640px) {
+  .storm-legal-footer { padding: 8px 12px; gap: 6px 10px; }
+  #storm-theme-drawer .storm-iconpack-grid { grid-template-columns: 1fr !important; }
+}
 .storm-platform-svg { width: 19px; height: 19px; display: block; flex: 0 0 auto; }
 .storm-lang-flag { width: 22px; height: 15px; display: inline-flex; border-radius: 3px; overflow: hidden; border: 1px solid rgba(148,163,184,0.45); }
 .storm-flag-svg { width: 100%; height: 100%; display: block; }
@@ -10538,7 +10627,7 @@ a.hv-facet-field.hv-icon-tile, .hv-icon-tile,
 }
 
 
-/* STORM MONOLITH 1.0.44 Unified Icon Centering */
+/* STORM PRISM 1.0.45 Unified Icon Centering */
 .storm-nm-medallion .storm-ico,
 .storm-nm-ico-slot,
 .storm-ctx-ico .storm-ico,

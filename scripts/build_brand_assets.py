@@ -1,4 +1,4 @@
-"""Build canonical STORM MONOLITH studio_sculpture_3d (Var. 5) unboxed transparent RGBA icons, 9-layer ICO, and token-safe SVG mark."""
+"""Build canonical STORM PRISM sculpted_toy_hd (Var. 10) unboxed transparent RGBA icons, 9-layer ICO, and token-safe SVG mark."""
 import argparse
 import os
 from collections import deque
@@ -153,7 +153,7 @@ def extract_unboxed_sculpture_1024(src_img, boost_contrast=True):
     by1, bx1 = nz.max(axis=0)
     L, R = int(bx0), int(CANVAS_SIZE - 1 - bx1)
     T, B = int(by0), int(CANVAS_SIZE - 1 - by1)
-    print(f"Extracted unboxed studio_sculpture_3d ({'light' if is_light_bg else 'dark'}-bg) bbox=({bx0},{by0},{bx1},{by1}) size={bx1-bx0+1}x{by1-by0+1} L={L} R={R} T={T} B={B} dLR={L-R} dTB={T-B}")
+    print(f"Extracted unboxed sculpted_toy_hd ({'light' if is_light_bg else 'dark'}-bg) bbox=({bx0},{by0},{bx1},{by1}) size={bx1-bx0+1}x{by1-by0+1} L={L} R={R} T={T} B={B} dLR={L-R} dTB={T-B}")
     return out
 
 
@@ -163,7 +163,7 @@ def resize_crisp(icon_1024, size, sharpen_small=True):
     if sharpen_small and size <= 48:
         r, g, b, a = out.split()
         rgb = Image.merge("RGB", (r, g, b)).filter(
-            ImageFilter.UnsharpMask(radius=0.6, percent=55, threshold=4)
+            ImageFilter.UnsharpMask(radius=0.6, percent=55, threshold=2)
         )
         out = Image.merge("RGBA", (*rgb.split(), a))
     return purge_transparent_rgb(out)
@@ -183,7 +183,7 @@ def save_multi_ico(icon_1024, out_path, sizes):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Build canonical STORM MONOLITH studio_sculpture_3d (Var. 5) unboxed icons, 9-layer ICO, and token-safe SVG mark."
+        description="Build canonical STORM PRISM sculpted_toy_hd (Var. 10) unboxed icons, 9-layer ICO, and token-safe SVG mark."
     )
     parser.add_argument(
         "--source",
@@ -210,7 +210,7 @@ def main():
         rgb_master.save(fav_master_dst, format="JPEG", quality=95, subsampling=0)
         img = raw_copy.convert("RGBA")
 
-    # Unboxed 1024x1024 studio_sculpture_3d master (zero tile, zero border, zero screws, zero text)
+    # Unboxed 1024x1024 sculpted_toy_hd master (zero tile, zero border, zero screws, zero text, zero blur)
     icon_1024 = extract_unboxed_sculpture_1024(img, boost_contrast=True)
     icon_1024.save(os.path.join(ASSETS_DIR, "icon.png"), optimize=True)
 

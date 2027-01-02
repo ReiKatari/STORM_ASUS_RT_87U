@@ -90,7 +90,7 @@ Laden Sie das .trx-Image samt SHA256SUMS.txt herunter, prüfen Sie die Prüfsumm
 
 **Custom high-performance firmware for the ASUS RT-AC87U router built on Asuswrt-Merlin with updated ASUS binary drivers and the STORM AURORA FLUID interface.**
 
-- STORM PRISM (STORM AURORA FLUID) UI featuring 13 themes (STORM MIDNIGHT default), 13 WCAG AA accents, 11 fonts, 5 STORM MONOLITH animated SVG icon packs (studio_3d), and offline WOFF2 Century Gothic typography.
+- STORM PRISM (STORM AURORA FLUID) UI featuring 13 themes (STORM MIDNIGHT default), 13 WCAG AA accents, 11 fonts, 10 STORM PRISM crisp unboxed SVG icon packs (sculpted_toy_hd), and offline WOFF2 Century Gothic typography.
 - Live RAM-backed telemetry across all 3 hardware thermal sensors (BCM4709 CPU, BCM4360 2.4 GHz, Quantenna QSR1000 5 GHz) with interactive SVG charts.
 - Safe default 1200,800 MHz CPU overclock with strict 800 MHz DDR3 lock, automatic Boot-Rollback Watchdog, and 3-tier STORM Thermal Guard protection.
 - Dual WAN balancing/failover daemon, policy-based VPN Director with multi-source IPv6 Kill Switch, dnsmasq AdBlock, stubby DNS-over-TLS, and dual-WAN Speedtest.
@@ -337,7 +337,7 @@ Tai tep .trx va SHA256SUMS.txt, kiem tra ma bam SHA-256, cap nhat qua giao dien 
 
 **Asuswrt-Merlinをベースに最新ASUSバイナリドライバとSTORM AURORA FLUIDデザインを統合したASUS RT-AC87U向け高性能カスタムファームウェア。**
 
-- 13種類のテーマ(STORM MIDNIGHT 標準)、13色のアクセント、11種類のフォント、5種のSTORM MONOLITH SVGアイコンパック(studio_3d)、オフラインCentury Gothic WOFF2を備えたSTORM PRISM UI。
+- 13種類のテーマ(STORM MIDNIGHT 標準)、13色のアクセント、11種類のフォント、10種のSTORM PRISM SVGアイコンパック(sculpted_toy_hd)、オフラインCentury Gothic WOFF2を備えたSTORM PRISM UI。
 - 3つのハードウェア温度センサー(BCM4709、BCM4360、Quantenna QSR1000)とCPU負荷をRAM上でリアルタイム監視し、NANDフラッシュ摩耗を防止。
 - 800MHz DDR3固定による安全な1200,800MHzオーバークロック、Boot-Rollbackウォッチドッグ、3段階STORM Thermal Guard保護を搭載。
 - Dual WAN負荷分散・フェイルオーバー監視、IPv6 Kill Switch付きVPN Director、dnsmasq AdBlock、stubby DNS-over-TLS、回線別Speedtestを統合。

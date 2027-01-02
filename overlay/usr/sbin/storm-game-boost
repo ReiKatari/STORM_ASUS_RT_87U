@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.44)
+# STORM ASUS RT-87U - Game Boost: Open NAT + Gear Accelerator + Anti-Bufferbloat (1.0.45)
 # Uses live iptables nat STORM_OPENNAT chain (hooked into VSERVER) + xt_DSCP + kernel sch_fq_codel.
 # Firewall-hook invariant: 0 service calls, 0 nvram commit calls.
 

@@ -9,7 +9,7 @@
   if (window.__STORM_UI_BOOTED) return;
   window.__STORM_UI_BOOTED = true;
 
-  var STORM_VERSION = "1.0.44";
+  var STORM_VERSION = "1.0.45";
   function stormNoteErr(scope, err) { try { var b = window.__STORM_DIAG_ERRS || (window.__STORM_DIAG_ERRS = []); if (b.length < 32) b.push(scope + ":" + String(err && err.message ? err.message : err)); } catch (e2) { window.__STORM_DIAG_LAST = scope; } }
   var domObs = null;
   var domObsTargets = [];
@@ -246,11 +246,16 @@
   ];
 
   var ICON_PACKS = [
-    { id: "minimal",     label: "1. Простой минимал",            labelEn: "1. Minimal" },
-    { id: "studio_3d",   label: "2. Цветной объем (Деталь 3D)",  labelEn: "2. Color 3D (Studio)" },
-    { id: "neo_enamel",  label: "3. Цветной бейдж (Стекло)",     labelEn: "3. Color Badge (Glass)" },
-    { id: "vector_ink",  label: "4. Цветной вектор (Контур)",    labelEn: "4. Color Vector (Ink)" },
-    { id: "duotone_pro", label: "5. Архитектурный дуотон",       labelEn: "5. Architectural Duotone" }
+    { id: "sculpted_toy_hd",         label: "1. Точеная 3D-Миниатюра HD",          labelEn: "1. Sculpted Toy HD 3D" },
+    { id: "ultra_gloss_3d",          label: "2. Ультра-четкий Нео-3D Глянец",      labelEn: "2. Ultra-Gloss Neo-3D" },
+    { id: "jewel_enamel_chrome",     label: "3. Ювелирная Эмаль и Хром",           labelEn: "3. Jewel Enamel & Chrome" },
+    { id: "hyper_vector_25d",        label: "4. Кристальный Гипер-Вектор 2.5D",    labelEn: "4. Hyper Vector 2.5D" },
+    { id: "studio_cel_vivid",        label: "5. Нео-Поп Цел-Шейдинг 3D",           labelEn: "5. Studio Cel Vivid 3D" },
+    { id: "anodized_neon_precision", label: "6. Анодированный Титан и Неон",       labelEn: "6. Anodized Titanium & Neon" },
+    { id: "crisp_optical_glass",     label: "7. Оптический Кристалл",              labelEn: "7. Crisp Optical Glass" },
+    { id: "vivid_porcelain_3d",      label: "8. Глазурованная 3D-Керамика HD",     labelEn: "8. Vivid Porcelain 3D HD" },
+    { id: "premium_ink_vivid",       label: "9. Премиум Иллюстрация (Ink & Vivid)",labelEn: "9. Premium Ink & Vivid" },
+    { id: "luxe_electro_3d",         label: "10. Кибер-Золото и Электро",          labelEn: "10. Cyber Gold & Electro" }
   ];
 
   var LAYOUT_VIEWS = [
@@ -327,7 +332,7 @@
     for (var i = 0; i < ICON_PACKS.length; i++) {
       if (ICON_PACKS[i].id === k) return k;
     }
-    return "studio_3d";
+    return "sculpted_toy_hd";
   }
 
   function normalizeViewId(id) {
@@ -908,7 +913,7 @@
     getSaved("storm_ui_font", "Century Gothic"),
     {
       struct: getSaved("storm_ui_struct", "s1"),
-      iconPack: getSaved("storm_ui_iconpack", "studio_3d"),
+      iconPack: getSaved("storm_ui_iconpack", "sculpted_toy_hd"),
       view: getSaved("storm_ui_view", "flagship"),
       uiScale: getSaved("storm_ui_scale", "1")
     }
@@ -951,7 +956,7 @@
     var curM = html.getAttribute("data-storm-anim") || "full";
     var curF = html.getAttribute("data-storm-font") || "Century Gothic";
     var curS = html.getAttribute("data-storm-struct") || "s1";
-    var curI = html.getAttribute("data-storm-iconpack") || "studio_3d";
+    var curI = html.getAttribute("data-storm-iconpack") || "sculpted_toy_hd";
     var curV = html.getAttribute("data-storm-view") || "flagship";
     var curIO = (html.getAttribute("data-icon-only") === "1") || html.classList.contains("storm-sidebar-collapsed");
     var curSc = html.style.getPropertyValue("--storm-ui-scale") || getSaved("storm_ui_scale", "1");
@@ -1063,11 +1068,16 @@
       s5: "5. Плавающий остров"
     };
     var PACK_LABELS = {
-      minimal: "Простой минимал",
-      studio_3d: "Цветной объем (Деталь 3D)",
-      neo_enamel: "Цветной бейдж (Стекло)",
-      vector_ink: "Цветной вектор (Контур)",
-      duotone_pro: "Архитектурный дуотон"
+      sculpted_toy_hd: "Точеная 3D-Миниатюра HD",
+      ultra_gloss_3d: "Ультра-четкий Нео-3D Глянец",
+      jewel_enamel_chrome: "Ювелирная Эмаль и Хром",
+      hyper_vector_25d: "Кристальный Гипер-Вектор 2.5D",
+      studio_cel_vivid: "Нео-Поп Цел-Шейдинг 3D",
+      anodized_neon_precision: "Анодированный Титан и Неон",
+      crisp_optical_glass: "Оптический Кристалл",
+      vivid_porcelain_3d: "Глазурованная 3D-Керамика HD",
+      premium_ink_vivid: "Премиум Иллюстрация (Ink & Vivid)",
+      luxe_electro_3d: "Кибер-Золото и Электро"
     };
     function findById(arr, id, fallback) {
       for (var i = 0; i < arr.length; i++) {
@@ -1083,7 +1093,7 @@
         font: html.getAttribute("data-storm-font") || getSaved("storm_ui_font", "Century Gothic"),
         struct: html.getAttribute("data-storm-struct") || getSaved("storm_ui_struct", "s1"),
         view: html.getAttribute("data-storm-view") || getSaved("storm_ui_view", "flagship"),
-        iconPack: html.getAttribute("data-storm-iconpack") || getSaved("storm_ui_iconpack", "studio_3d"),
+        iconPack: html.getAttribute("data-storm-iconpack") || getSaved("storm_ui_iconpack", "sculpted_toy_hd"),
         scale: Math.round(clampUiScale(getSaved("storm_ui_scale", "1")) * 100)
       };
     }
@@ -1231,9 +1241,9 @@
         '<span class="hyp-switch-desc">' + (en ? 'Compact sidebar mode (Ctrl+B)' : 'Компактная боковая панель (Ctrl+B)') + '</span></span>' +
         '<input type="checkbox" class="hv-switch-input" id="storm-drawer-icononly">' +
       '</label>' +
-      '<div class="storm-drawer-sec">' + (en ? '5 STORM MONOLITH Icon Packs' : '5 наборов иконок STORM MONOLITH') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
+      '<div class="storm-drawer-sec">' + (en ? '10 STORM PRISM Icon Packs' : '10 наборов иконок STORM PRISM') + '</div><div class="hyp-option-grid hyp-option-grid-2 storm-iconpack-grid">';
     ICON_PACKS.forEach(function (ip) {
-      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false" style="display:flex;align-items:center;gap:6px;justify-content:flex-start;">' + StormPrismIcons.render("sparkles", 18, ip.id) + '<span>' + escHtml(en ? ip.labelEn : ip.label) + '</span></button>';
+      html += '<button type="button" class="hv-btn hyp-opt-btn storm-iconpack-chip" data-iconpack="' + ip.id + '" aria-pressed="false">' + StormPrismIcons.render("router", 20, ip.id) + '<span class="storm-iconpack-lbl">' + escHtml(en ? ip.labelEn : ip.label) + '</span></button>';
     });
     html += '</div><div class="storm-drawer-sec">' + (en ? '4 Layout Views' : '4 вида интерфейса') + '</div><div class="hyp-option-grid hyp-option-grid-2">';
     LAYOUT_VIEWS.forEach(function (vw) {
@@ -1927,7 +1937,7 @@
     }
     var onStormCenter = /STORM_Center\.asp/i.test(window.location.pathname);
     var en = isEnglishUi();
-    var curPackTop = normalizeIconPackId(document.documentElement.getAttribute("data-storm-iconpack") || getSaved("storm_ui_iconpack", "studio_3d"));
+    var curPackTop = normalizeIconPackId(document.documentElement.getAttribute("data-storm-iconpack") || getSaved("storm_ui_iconpack", "sculpted_toy_hd"));
     var bar = document.createElement("div");
     bar.id = "storm-topbar";
 
@@ -2253,7 +2263,7 @@
       }
     }
 
-    // Replace old flat blue Guest Network icon with STORM MONOLITH medallion
+    // Replace old flat blue Guest Network icon with STORM PRISM medallion
     var gImg = document.getElementById("guest_image");
     if (gImg && !gImg.getAttribute("data-storm-guest")) {
       gImg.setAttribute("data-storm-guest", "1");
@@ -2267,7 +2277,7 @@
       gImg.parentNode.replaceChild(gWrap, gImg);
     }
 
-    // Hydrate QoS Quick Setup medallions with STORM MONOLITH icon packs
+    // Hydrate QoS Quick Setup medallions with STORM PRISM icon packs
     var qosIcoMap = {
       Game: "emulator", Game_act: "emulator",
       Media: "play", Media_act: "play",
@@ -2472,7 +2482,7 @@
 
   function getActivePrismPack() {
     var html = document.documentElement;
-    return normalizeIconPackId((html && html.getAttribute("data-storm-iconpack")) || getSaved("storm_ui_iconpack", "studio_3d"));
+    return normalizeIconPackId((html && html.getAttribute("data-storm-iconpack")) || getSaved("storm_ui_iconpack", "sculpted_toy_hd"));
   }
 
   function hydratePrismIconSlots(packId) {
@@ -3200,9 +3210,9 @@
 
 
   /* ==========================================================================
-   * STORM PRISM (5.0.0) - LAWS 83-89 RUNTIME SUITE (DEF-035..DEF-043)
-   * Default theme: STORM MIDNIGHT (t03) | Default pack: studio_3d (5 STORM MONOLITH packs)
-   * 5 restored STORM MONOLITH animated icon packs (studio_3d default) | 43 icons | zero inline SVG gradients
+   * STORM PRISM (5.0.0) - 10 CRISP UNBOXED ICON PACKS (sculpted_toy_hd default)
+   * viewBox 0 0 32 32 | geometricPrecision | 0 blur filters | 0 inline SVG gradients
+   * 43 canonical + router/context keys | var(--ico-*) aware
    * ========================================================================== */
   var PRISM_ICON_CATALOG = [
     { key: "home",      label: "Главная",        program: "STORM HOME",       anim: "flap" },
@@ -3244,377 +3254,423 @@
     { key: "globe",     label: "WAN и интернет", program: "STORM RT-87U",     anim: "orbit" },
     { key: "sliders",   label: "Система",        program: "STORM RT-87U",     anim: "spin" },
     { key: "copy",      label: "Копировать",     program: "STORM PRISM",      anim: "flap" },
-    { key: "selectAll", label: "Выделить всё",   program: "STORM PRISM",      anim: "zoom" },
+    { key: "selectAll", label: "Выделить все",   program: "STORM PRISM",      anim: "zoom" },
     { key: "sidebar",   label: "Боковое меню",   program: "STORM PRISM",      anim: "flap" },
     { key: "fullscreen",label: "Полный экран",   program: "STORM PRISM",      anim: "zoom" },
     { key: "save",      label: "Сохранить",      program: "STORM PRISM",      anim: "dip" }
   ];
 
   var PRISM_PACK_IDS = [
-    "minimal",
-    "studio_3d",
-    "neo_enamel",
-    "vector_ink",
-    "duotone_pro"
+    "sculpted_toy_hd",
+    "ultra_gloss_3d",
+    "jewel_enamel_chrome",
+    "hyper_vector_25d",
+    "studio_cel_vivid",
+    "anodized_neon_precision",
+    "crisp_optical_glass",
+    "vivid_porcelain_3d",
+    "premium_ink_vivid",
+    "luxe_electro_3d"
   ];
 
-  var MONOLITH_MINIMAL_COLORS = {
-    home: "#3b82f6", folder: "#f59e0b", layers: "#8b5cf6", chart: "#06b6d4",
-    shield: "#10b981", settings: "#6366f1", search: "#0ea5e9", play: "#ec4899",
-    cloud: "#0284c7", cpu: "#84cc16", lock: "#d97706", palette: "#f43f5e",
-    torrent: "#06b6d4", reader: "#10b981", launcher: "#6366f1", music: "#ec4899",
-    tags: "#f59e0b", remote: "#3b82f6", archive: "#d97706", installer: "#6366f1",
-    emulator: "#8b5cf6", vpn: "#0ea5e9", minerva: "#7c3aed", keys: "#eab308",
-    terminal: "#10b981", database: "#0284c7", legal: "#d97706", bell: "#f59e0b",
-    trash: "#ef4444", sync: "#14b8a6", download: "#06b6d4", sparkles: "#ec4899",
-    wifi: "#06b6d4", router: "#8b5cf6", speed: "#f59e0b", usb: "#f97316",
-    globe: "#10b981", sliders: "#6366f1",
-    copy: "#38bdf8", selectAll: "#8b5cf6", sidebar: "#06b6d4", fullscreen: "#10b981", save: "#14b8a6"
-  };
-
-  var MONOLITH_ENAMEL_PAL = {
-    home:      { bg: "#2563eb", dark: "#1e40af", hi: "#93c5fd", a: "#fbbf24" },
-    folder:    { bg: "#d97706", dark: "#92400e", hi: "#fde68a", a: "#38bdf8" },
-    layers:    { bg: "#7c3aed", dark: "#4c1d95", hi: "#ddd6fe", a: "#34d399" },
-    chart:     { bg: "#0891b2", dark: "#155e75", hi: "#a5f3fc", a: "#fbbf24" },
-    shield:    { bg: "#059669", dark: "#065f46", hi: "#a7f3d0", a: "#fde047" },
-    settings:  { bg: "#4f46e5", dark: "#312e81", hi: "#c7d2fe", a: "#fb923c" },
-    search:    { bg: "#0284c7", dark: "#075985", hi: "#bae6fd", a: "#f472b6" },
-    play:      { bg: "#db2777", dark: "#831843", hi: "#fbcfe8", a: "#fde047" },
-    cloud:     { bg: "#0369a1", dark: "#0c4a6e", hi: "#7dd3fc", a: "#34d399" },
-    cpu:       { bg: "#4d7c0f", dark: "#365314", hi: "#d9f99d", a: "#38bdf8" },
-    lock:      { bg: "#b45309", dark: "#78350f", hi: "#fcd34d", a: "#60a5fa" },
-    palette:   { bg: "#e11d48", dark: "#881337", hi: "#fecdd3", a: "#fde047" },
-    torrent:   { bg: "#0e7490", dark: "#164e63", hi: "#67e8f9", a: "#34d399" },
-    reader:    { bg: "#047857", dark: "#064e3b", hi: "#6ee7b7", a: "#fde047" },
-    launcher:  { bg: "#4338ca", dark: "#312e81", hi: "#a5b4fc", a: "#fb923c" },
-    music:     { bg: "#be185d", dark: "#831843", hi: "#f9a8d4", a: "#22d3ee" },
-    tags:      { bg: "#c2410c", dark: "#7c2d12", hi: "#fdba74", a: "#fde047" },
-    remote:    { bg: "#1d4ed8", dark: "#1e3a8a", hi: "#93c5fd", a: "#34d399" },
-    archive:   { bg: "#b45309", dark: "#78350f", hi: "#fcd34d", a: "#e2e8f0" },
-    installer: { bg: "#4f46e5", dark: "#312e81", hi: "#c7d2fe", a: "#34d399" },
-    emulator:  { bg: "#6d28d9", dark: "#4c1d95", hi: "#c4b5fd", a: "#38bdf8" },
-    vpn:       { bg: "#0284c7", dark: "#075985", hi: "#7dd3fc", a: "#34d399" },
-    minerva:   { bg: "#6d28d9", dark: "#2e1065", hi: "#c4b5fd", a: "#fde047" },
-    keys:      { bg: "#ca8a04", dark: "#713f12", hi: "#fef08a", a: "#38bdf8" },
-    terminal:  { bg: "#047857", dark: "#022c22", hi: "#6ee7b7", a: "#fde047" },
-    database:  { bg: "#1e40af", dark: "#172554", hi: "#93c5fd", a: "#34d399" },
-    legal:     { bg: "#065f46", dark: "#022c22", hi: "#6ee7b7", a: "#fde047" },
-    bell:      { bg: "#ea580c", dark: "#7c2d12", hi: "#fdba74", a: "#fef08a" },
-    trash:     { bg: "#b91c1c", dark: "#7f1d1d", hi: "#fca5a5", a: "#e2e8f0" },
-    sync:      { bg: "#0f766e", dark: "#134e4a", hi: "#5eead4", a: "#38bdf8" },
-    download:  { bg: "#0891b2", dark: "#164e63", hi: "#67e8f9", a: "#34d399" },
-    sparkles:  { bg: "#9333ea", dark: "#581c87", hi: "#d8b4fe", a: "#fde047" },
-    wifi:      { bg: "#0e7490", dark: "#155e75", hi: "#67e8f9", a: "#34d399" },
-    router:    { bg: "#5b21b6", dark: "#2e1065", hi: "#c4b5fd", a: "#22d3ee" },
-    speed:     { bg: "#c2410c", dark: "#7c2d12", hi: "#fdba74", a: "#fde047" },
-    usb:       { bg: "#b45309", dark: "#78350f", hi: "#fcd34d", a: "#38bdf8" },
-    globe:     { bg: "#047857", dark: "#064e3b", hi: "#6ee7b7", a: "#38bdf8" },
-    sliders:   { bg: "#4338ca", dark: "#312e81", hi: "#a5b4fc", a: "#22d3ee" },
-    copy:      { bg: "#0284c7", dark: "#075985", hi: "#bae6fd", a: "#34d399" },
-    selectAll: { bg: "#6d28d9", dark: "#4c1d95", hi: "#ddd6fe", a: "#fbbf24" },
-    sidebar:   { bg: "#0e7490", dark: "#155e75", hi: "#67e8f9", a: "#a78bfa" },
-    fullscreen:{ bg: "#047857", dark: "#064e3b", hi: "#6ee7b7", a: "#fde047" },
-    save:      { bg: "#0f766e", dark: "#134e4a", hi: "#5eead4", a: "#38bdf8" }
-  };
-
-  var PRISM_PAL = {
-    home: ["#3b82f6", "#1d4ed8", "#fbbf24"], folder: ["#fbbf24", "#b45309", "#38bdf8"],
-    layers: ["#a855f7", "#4f46e5", "#34d399"], chart: ["#06b6d4", "#1d4ed8", "#fbbf24"],
-    shield: ["#10b981", "#047857", "#fde047"], settings: ["#94a3b8", "#6366f1", "#fb7185"],
-    search: ["#38bdf8", "#0369a1", "#fde047"], play: ["#ec4899", "#7e22ce", "#fde047"],
-    cloud: ["#38bdf8", "#0284c7", "#34d399"], cpu: ["#84cc16", "#15803d", "#38bdf8"],
-    lock: ["#f59e0b", "#1e3a8a", "#fde047"], palette: ["#f43f5e", "#7c3aed", "#fde047"],
-    torrent: ["#00d4ff", "#2563eb", "#10b981"], reader: ["#10b981", "#0284c7", "#fbbf24"],
-    launcher: ["#38bdf8", "#6d28d9", "#f97316"], music: ["#ec4899", "#9333ea", "#22d3ee"],
-    tags: ["#fbbf24", "#ea580c", "#fde047"], remote: ["#38bdf8", "#1d4ed8", "#34d399"],
-    archive: ["#f59e0b", "#c2410c", "#fde047"], installer: ["#818cf8", "#4338ca", "#34d399"],
-    emulator: ["#a855f7", "#334155", "#38bdf8"], vpn: ["#3b82f6", "#06b6d4", "#10b981"],
-    minerva: ["#8b5cf6", "#06b6d4", "#facc15"], keys: ["#fde047", "#b45309", "#38bdf8"],
-    terminal: ["#10b981", "#0e7490", "#fde047"], database: ["#38bdf8", "#1e40af", "#34d399"],
-    legal: ["#fbbf24", "#065f46", "#fde047"], bell: ["#fbbf24", "#ea580c", "#ef4444"],
-    trash: ["#fb7185", "#475569", "#dc2626"], sync: ["#34d399", "#0284c7", "#6366f1"],
-    download: ["#22d3ee", "#059669", "#38bdf8"], sparkles: ["#f472b6", "#6366f1", "#fde047"],
-    wifi: ["#06b6d4", "#10b981", "#38bdf8"], router: ["#8b5cf6", "#06b6d4", "#d946ef"],
-    speed: ["#f59e0b", "#ef4444", "#fde047"], usb: ["#f97316", "#eab308", "#38bdf8"],
-    globe: ["#22c55e", "#0ea5e9", "#fde047"], sliders: ["#818cf8", "#6366f1", "#22d3ee"],
-    copy: ["#38bdf8", "#0284c7", "#22d3ee"], selectAll: ["#a855f7", "#6366f1", "#fbbf24"],
-    sidebar: ["#22d3ee", "#8b5cf6", "#38bdf8"], fullscreen: ["#34d399", "#059669", "#fde047"],
-    save: ["#10b981", "#06b6d4", "#fde047"]
-  };
-
   var StormPrismIcons = (function () {
+    var PAL = {
+
+    home:      ["#5ec5ff", "#2563eb", "#1d4ed8", "#ffbe2e", "#ff4d6d", "#0b1942"],
+    folder:    ["#ffe066", "#ff9f1c", "#d97706", "#38d9ff", "#fff6c2", "#472104"],
+    layers:    ["#c77dff", "#7b2cbf", "#3c096c", "#00f5d4", "#ffbe0b", "#1c0436"],
+    chart:     ["#5ce1e6", "#00a6fb", "#00509d", "#ff4d6d", "#64ff9e", "#042240"],
+    shield:    ["#64ff9e", "#00d66c", "#009148", "#ffe600", "#38f9ff", "#04331b"],
+    settings:  ["#b892ff", "#7209b7", "#480ca8", "#00f5d4", "#ffd166", "#1e0542"],
+    search:    ["#67f3ff", "#00b4d8", "#0077b6", "#ff5c8a", "#ffd166", "#062c43"],
+    play:      ["#ff70a6", "#ff006e", "#b5179e", "#ffd166", "#00f5d4", "#3d0220"],
+    cloud:     ["#90e0ef", "#0096c7", "#023e8a", "#ffd166", "#ff5c8a", "#031e42"],
+    cpu:       ["#a7f34d", "#55b800", "#2f6f00", "#38f9ff", "#ffd166", "#163300"],
+    lock:      ["#ffe169", "#ff9f1c", "#cc5803", "#38f9ff", "#e2e8f0", "#3d1d02"],
+    palette:   ["#ff8fab", "#ff0054", "#9b2226", "#ffd166", "#00f5d4", "#3b0316"],
+    torrent:   ["#5ce1e6", "#00a6fb", "#1e40af", "#ff4d94", "#ffd166", "#062040"],
+    reader:    ["#64ff9e", "#00b86b", "#046c4e", "#ffe066", "#38bdf8", "#042c1d"],
+    launcher:  ["#a78bfa", "#6366f1", "#3730a3", "#ff9f1c", "#38f9ff", "#1a154d"],
+    music:     ["#ff70a6", "#e11d74", "#831843", "#00f5d4", "#ffd166", "#3b0520"],
+    tags:      ["#ffd166", "#f97316", "#b45309", "#ff4d6d", "#38bdf8", "#421a03"],
+    remote:    ["#60a5fa", "#2563eb", "#1e3a8a", "#34d399", "#fbbf24", "#091b42"],
+    archive:   ["#fde047", "#f59e0b", "#b45309", "#38bdf8", "#f8fafc", "#3e1d02"],
+    installer: ["#818cf8", "#4f46e5", "#312e81", "#34d399", "#ffd166", "#19154a"],
+    emulator:  ["#c084fc", "#7c3aed", "#4c1d95", "#38f9ff", "#ffbe0b", "#20084a"],
+    vpn:       ["#38f9ff", "#0284c7", "#075985", "#4dff88", "#ffd166", "#042840"],
+    minerva:   ["#c77dff", "#6d28d9", "#2e1065", "#ffe066", "#38f9ff", "#19063b"],
+    keys:      ["#fef08a", "#eab308", "#a16207", "#38f9ff", "#ff70a6", "#3a2302"],
+    terminal:  ["#64ff9e", "#059669", "#064e3b", "#ffe066", "#38f9ff", "#03261b"],
+    database:  ["#7dd3fc", "#0284c7", "#1e3a8a", "#34d399", "#ffd166", "#061d40"],
+    legal:     ["#6ee7b7", "#059669", "#065f46", "#ffd166", "#38bdf8", "#032a1f"],
+    bell:      ["#fde047", "#f97316", "#c2410c", "#ff4d6d", "#ffffff", "#421602"],
+    trash:     ["#ff8fa3", "#ef4444", "#991b1b", "#ffd166", "#cbd5e1", "#3c0707"],
+    sync:      ["#5eead4", "#0d9488", "#115e59", "#38bdf8", "#ffd166", "#042a28"],
+    download:  ["#56f0d1", "#00c2a8", "#00877a", "#ffd166", "#38bdf8", "#03302b"],
+    sparkles:  ["#f0abfc", "#c026d3", "#701a75", "#fde047", "#38f9ff", "#2e0632"]    ,
+    wifi:      ["#38f9ff", "#0284c7", "#075985", "#34d399", "#ffd166", "#042840"],
+    router:    ["#a78bfa", "#2563eb", "#1d4ed8", "#22d3ee", "#ffd166", "#0b1942"],
+    speed:     ["#ffd166", "#f97316", "#c2410c", "#38f9ff", "#ff4d6d", "#421a03"],
+    usb:       ["#fbbf24", "#d97706", "#92400e", "#38bdf8", "#34d399", "#3d1d02"],
+    globe:     ["#64ff9e", "#0ea5e9", "#0369a1", "#ffd166", "#34d399", "#042840"],
+    sliders:   ["#a78bfa", "#4f46e5", "#312e81", "#22d3ee", "#ffd166", "#19154a"],
+    copy:      ["#7dd3fc", "#0284c7", "#0369a1", "#34d399", "#fde047", "#062040"],
+    selectAll: ["#c77dff", "#7c3aed", "#4c1d95", "#ffd166", "#38f9ff", "#1c0436"],
+    sidebar:   ["#5ce1e6", "#2563eb", "#1e3a8a", "#c084fc", "#34d399", "#062040"],
+    fullscreen:["#6ee7b7", "#059669", "#065f46", "#ffd166", "#38bdf8", "#03261b"],
+    save:      ["#5eead4", "#0d9488", "#0f766e", "#ffd166", "#38bdf8", "#042a28"]
+    };
+
     function normPack(pid) {
-      var k = String(pid || "studio_3d");
-      return PRISM_PACK_IDS.indexOf(k) >= 0 ? k : "studio_3d";
+      var k = String(pid || "sculpted_toy_hd").toLowerCase().trim();
+      return PRISM_PACK_IDS.indexOf(k) >= 0 ? k : "sculpted_toy_hd";
     }
 
-    // 1. STORM MONOLITH studio_3d (default) - unboxed full-color volumetric vector (zero inline gradient tags)
-    function renderStudio3D(key) {
-      var p = PRISM_PAL[key] || PRISM_PAL.home;
-      var c1 = p[0], c2 = p[1], c3 = p[2];
-      var gTeeth = "";
-      if (key === "settings") {
-        for (var gi = 0; gi < 8; gi++) {
-          gTeeth += '<rect x="10.4" y="2.8" width="3.2" height="3.0" rx="0.8" fill="#4f46e5" transform="rotate(' + (gi * 45) + ' 12 12)"/>';
-        }
+    /* Solid crisp multi-facet studio style profiles (zero inline SVG gradient IDs, Law 61 compliant) */
+    function buildStyle(pk, p) {
+      var c1 = p[0], c2 = p[1], c3 = p[2], a1 = p[3], a2 = p[4], ink = p[5];
+      var f1 = c2, f2 = a1, f3 = c3;
+      var st = 'stroke="' + ink + '" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"';
+      var useSlash = false, useGlint = true, useBevel = true, useNeon = false, useChrome = false, useCel = false;
+
+      if (pk === "sculpted_toy_hd") {
+        f1 = c2; f2 = a1; f3 = a2;
+        st = 'stroke="' + ink + '" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"';
+      } else if (pk === "ultra_gloss_3d") {
+        f1 = c1; f2 = a1; f3 = c3;
+        st = 'stroke="' + ink + '" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round"';
+        useBevel = false; useChrome = true;
+      } else if (pk === "jewel_enamel_chrome") {
+        f1 = c3; f2 = a1; f3 = c2;
+        st = 'stroke="#e2e8f0" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"';
+        useBevel = false; useChrome = true;
+      } else if (pk === "hyper_vector_25d") {
+        f1 = c1; f2 = c2; f3 = c3;
+        st = 'stroke="#ffffff" stroke-opacity="0.72" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round"';
+        useGlint = false; useBevel = true;
+      } else if (pk === "studio_cel_vivid") {
+        f1 = c1; f2 = a1; f3 = c2;
+        st = 'stroke="#070914" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"';
+        useSlash = true; useGlint = false; useBevel = false; useCel = true;
+      } else if (pk === "anodized_neon_precision") {
+        f1 = "#1b2238"; f2 = a2; f3 = c1;
+        st = 'stroke="' + c1 + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+        useGlint = false; useBevel = false; useNeon = true;
+      } else if (pk === "crisp_optical_glass") {
+        f1 = c1; f2 = a2; f3 = a1;
+        st = 'stroke="#38f9ff" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"';
+        useSlash = true; useBevel = false;
+      } else if (pk === "vivid_porcelain_3d") {
+        f1 = c1; f2 = "#fff3b0"; f3 = a2;
+        st = 'stroke="' + c3 + '" stroke-width="1.05" stroke-linejoin="round" stroke-linecap="round"';
+        useBevel = false; useChrome = true;
+      } else if (pk === "premium_ink_vivid") {
+        f1 = c2; f2 = a1; f3 = c3;
+        st = 'stroke="' + ink + '" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"';
+        useBevel = true;
+      } else {
+        /* luxe_electro_3d */
+        f1 = c2; f2 = "#38f9ff"; f3 = a2;
+        st = 'stroke="#ffd166" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"';
+        useBevel = false; useNeon = true;
       }
-      switch (key) {
-        case "home": return '<g class="si-flap"><path d="M4.5 11.2 12 5l7.5 6.2V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20v-8.8Z" fill="#2563eb"/><path d="M12 5l7.5 6.2V20a1.5 1.5 0 0 1-1.5 1.5H12V5Z" fill="#1d4ed8"/><path d="M16 4.5h2.6v4.4L16 6.8V4.5Z" fill="#f97316"/><path d="M2.2 11.4 12 3.2l9.8 8.2-1.5 1.8L12 6.3 3.7 13.2l-1.5-1.8Z" fill="#f59e0b"/><path d="M12 3.2l9.8 8.2-1.5 1.8L12 6.3V3.2Z" fill="#ea580c"/><path d="M9.3 14.5a2.7 2.7 0 0 1 5.4 0v7H9.3v-7Z" fill="#fbbf24"/><path d="M12 11.8a2.7 2.7 0 0 1 2.7 2.7v7H12v-9.7Z" fill="#d97706"/><circle cx="12" cy="9.4" r="1.7" fill="#bae6fd" stroke="#ffffff" stroke-width="0.9"/><circle cx="13.4" cy="17.6" r="0.7" fill="#ffffff"/></g>';
-        case "folder": return '<g class="si-flap"><path d="M2.5 6.5A2 2 0 0 1 4.5 4.5h4.8l2.2 2.2h8a2 2 0 0 1 2 2v9.8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-12Z" fill="#d97706"/><rect x="5" y="7.5" width="14" height="5.5" rx="1.2" fill="#f8fafc"/><path d="M7.2 9.2h6.8M7.2 11h4.6" stroke="#38bdf8" stroke-width="1.2" stroke-linecap="round"/><path d="M2.5 10.2h19v8.3a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8.3Z" fill="#f59e0b"/><path d="M2.5 10.2h19v2.2h-19v-2.2Z" fill="#fde68a" fill-opacity="0.55"/><rect x="8.8" y="13.8" width="6.4" height="2.4" rx="1.2" fill="#2563eb"/><rect x="9.6" y="14.4" width="4.8" height="0.9" rx="0.45" fill="#93c5fd"/></g>';
-        case "layers": return '<g class="si-flap"><path d="m12 13.8 9.2-4.6v2.2L12 16l-9.2-4.6V9.2l9.2 4.6Z" fill="#0d9488"/><path d="m12 17.8 9.2-4.6v2.2L12 20l-9.2-4.6v-2.2l9.2 4.6Z" fill="#10b981"/><path d="m12 10.4 9.2-4.5L12 1.8 2.8 5.9 12 10.4Z" fill="#8b5cf6"/><path d="m12 10.4 9.2-4.5L12 1.8v8.6Z" fill="#6d28d9"/><path d="m12 14.4 9.2-4.5-2.6-1.3L12 11.9 5.4 8.6 2.8 9.9 12 14.4Z" fill="#38bdf8"/><path d="m12 14.4 9.2-4.5-2.6-1.3L12 11.9v2.5Z" fill="#0284c7"/><path d="m7.2 5.9 4.8-2.2 4.8 2.2-4.8 2.2-4.8-2.2Z" fill="#ddd6fe" fill-opacity="0.55"/></g>';
-        case "chart": return '<g class="si-sheen"><rect x="2.5" y="3.5" width="19" height="17" rx="3.2" fill="#1e293b"/><rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="#0f172a"/><path d="M5 16.5h14M5 12h14M5 7.5h14" stroke="#334155" stroke-width="0.9"/><rect class="si-bar-1" x="5.5" y="12.5" width="2.8" height="5.5" rx="0.9" fill="#38bdf8"/><rect class="si-bar-2" x="9.6" y="9.2" width="2.8" height="8.8" rx="0.9" fill="#f59e0b"/><rect class="si-bar-3" x="13.7" y="10.8" width="2.8" height="7.2" rx="0.9" fill="#a855f7"/><rect x="17.2" y="6.8" width="2.2" height="11.2" rx="0.9" fill="#10b981"/><path d="M5.5 11.8 10.4 7.8l4 2.4 4.2-4.2" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18.6" cy="6" r="1.8" fill="#fbbf24" stroke="#ffffff" stroke-width="0.9"/></g>';
-        case "shield": return '<g class="si-sheen"><path d="M12 2.4 4.2 5.6v5.8c0 5.1 3.3 9.2 7.8 10.6 4.5-1.4 7.8-5.5 7.8-10.6V5.6L12 2.4Z" fill="#059669"/><path d="M12 2.4v19.6c4.5-1.4 7.8-5.5 7.8-10.6V5.6L12 2.4Z" fill="#047857"/><path d="M12 4.1 5.8 6.6v4.6c0 4 2.5 7.3 6.2 8.6 3.7-1.3 6.2-4.6 6.2-8.6V6.6L12 4.1Z" fill="#10b981"/><path d="M12 4.1v15.7c3.7-1.3 6.2-4.6 6.2-8.6V6.6L12 4.1Z" fill="#0d9488"/><path d="M12 2.4 4.2 5.6v1.6L12 4.1l7.8 3.1V5.6L12 2.4Z" fill="#fbbf24"/><path d="m8.4 12.1 2.5 2.5 5-5.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>';
-        case "settings": return '<g class="si-spin">' + gTeeth + '<circle cx="12" cy="12" r="7.2" fill="#4f46e5"/><circle cx="12" cy="12" r="5.3" fill="#818cf8"/><circle cx="12" cy="12" r="3.6" fill="#f59e0b"/><circle cx="12" cy="12" r="2.0" fill="#ffffff"/><circle cx="12" cy="12" r="0.95" fill="#ef4444"/></g>';
-        case "search": return '<g class="si-zoom"><path d="m14.8 14.8 6.0 6.0-2.1 2.1-6.0-6.0 2.1-2.1Z" fill="#ea580c"/><path d="m16.4 16.4 4.2 4.2-1.0 1.0-4.2-4.2 1.0-1.0Z" fill="#fbbf24"/><circle cx="10.4" cy="10.4" r="7.1" fill="#2563eb"/><circle cx="10.4" cy="10.4" r="5.2" fill="#38bdf8"/><circle cx="10.4" cy="10.4" r="3.9" fill="#e0f2fe"/><path d="M7.6 8.2a3.5 3.5 0 0 1 4.4-1.0" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></g>';
-        case "play": return '<g class="si-nudge"><rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill="#db2777"/><path d="M12 3.5h5A4.5 4.5 0 0 1 21.5 8v8a4.5 4.5 0 0 1-4.5 4.5h-5v-17Z" fill="#be185d"/><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v2H4.5v-2Z" fill="#fbcfe8" fill-opacity="0.32"/><path d="M9.4 7.8 17.2 12 9.4 16.2V7.8Z" fill="#fde047"/><path d="M9.4 7.8 17.2 12H9.4V7.8Z" fill="#ffffff" fill-opacity="0.72"/></g>';
-        case "cloud": return '<g class="si-dip"><path d="M6.8 17.5H5.8a4.3 4.3 0 0 1-.4-8.6 5.8 5.8 0 0 1 11.4-1.2 4 4 0 0 1 1.8 7.8H17" fill="#0284c7"/><path d="M6.8 16.3H6a3.6 3.6 0 0 1-.3-7.2 5 5 0 0 1 9.9-1 3.3 3.3 0 0 1 1.5 6.4" fill="#38bdf8"/><circle cx="12" cy="16.2" r="5" fill="#10b981" stroke="#ffffff" stroke-width="1.1"/><path d="M12 13.4v5.2m0 0-2.1-2.1M12 18.6l2.1-2.1" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>';
-        case "cpu": return '<g class="si-pulse"><path d="M8.5 2.5v3.2M12 2.5v3.2M15.5 2.5v3.2M8.5 18.3v3.2M12 18.3v3.2M15.5 18.3v3.2M2.5 8.5h3.2M2.5 12h3.2M2.5 15.5h3.2M18.3 8.5h3.2M18.3 12h3.2M18.3 15.5h3.2" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/><rect x="5.4" y="5.4" width="13.2" height="13.2" rx="2.6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/><rect x="7.8" y="7.8" width="8.4" height="8.4" rx="1.6" fill="#84cc16"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.9" fill="#0ea5e9"/><circle cx="12" cy="12" r="1.2" fill="#fde047"/></g>';
-        case "lock": return '<g class="si-shackle"><path d="M7.8 10.5V7.8a4.2 4.2 0 1 1 8.4 0v2.7" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11.2" rx="2.8" fill="#2563eb"/><path d="M12 10h4.7a2.8 2.8 0 0 1 2.8 2.8v5.6a2.8 2.8 0 0 1-2.8 2.8H12V10Z" fill="#1d4ed8"/><rect x="4.5" y="10" width="15" height="2.4" rx="1.2" fill="#93c5fd" fill-opacity="0.45"/><circle cx="12" cy="14.8" r="1.8" fill="#fde047"/><path d="M12 16v2.4" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/></g>';
-        case "palette": return '<g class="si-sheen"><path d="M12 2.8a9.2 9.2 0 1 0 0 18.4h1.6a2.2 2.2 0 0 0 0-4.4h-.8a1.7 1.7 0 0 1 0-3.4h2.5a5.8 5.8 0 0 0 5.9-5.8A4.8 4.8 0 0 0 12 2.8Z" fill="#f59e0b"/><path d="M12 2.8a9.2 9.2 0 0 0-8.6 6h17.5a5.4 5.4 0 0 0-8.9-6Z" fill="#fde68a" fill-opacity="0.42"/><circle cx="7.6" cy="11.2" r="1.8" fill="#ef4444" stroke="#ffffff" stroke-width="0.7"/><circle cx="10.4" cy="7.2" r="1.8" fill="#3b82f6" stroke="#ffffff" stroke-width="0.7"/><circle cx="15.2" cy="7.6" r="1.8" fill="#10b981" stroke="#ffffff" stroke-width="0.7"/><circle cx="8.2" cy="15.6" r="1.6" fill="#a855f7" stroke="#ffffff" stroke-width="0.7"/></g>';
-        case "torrent": return '<g class="si-orbit"><path d="M12 4.2a7.8 7.8 0 1 1-6.8 4" stroke="#06b6d4" stroke-width="2.4" stroke-linecap="round"/><path d="M5.2 4.8v3.6h3.6" stroke="#8b5cf6" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/></g><g class="si-dip"><path d="M12 7.2v7.6m0 0-3-3m3 3 3-3" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>';
-        case "reader": return '<g class="si-pages"><path d="M3.6 6.8C6.4 5.8 9.4 6.2 12 7.8v11C9.4 17.2 6.4 16.8 3.6 17.8V6.8Z" fill="#f8fafc" stroke="#10b981" stroke-width="1.2" stroke-linejoin="round"/><path d="M20.4 6.8c-2.8-1-5.8-.6-8.4 1v11c2.6-1.6 5.6-2 8.4-1V6.8Z" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 7.8v11" stroke="#f59e0b" stroke-width="1.6"/><path d="M6.2 10.6h3.8M6.2 13.2h3.4M14 10.6h3.8M14 13.2h3.2" stroke="#0284c7" stroke-width="1.1" stroke-linecap="round"/></g>';
-        case "launcher": return '<g class="si-rocket"><path d="M15.6 3.6c2.6-.1 4.4.8 4.4 4.4-1.4 2.8-3.8 5.2-6.6 6.6L9 10.2c1.4-2.8 3.8-5.2 6.6-6.6Z" fill="#e0f2fe" stroke="#2563eb" stroke-width="1.0" stroke-linejoin="round"/><circle cx="14.6" cy="9.4" r="1.7" fill="#6366f1" stroke="#ffffff" stroke-width="0.8"/><path d="M9 10.2 5.4 10.8l2.6 2.6ZM13.4 14.6l-.6 3.6-2.6-2.6Z" fill="#f97316"/><path d="M8.1 15.9c-2 .5-3 1.7-3.3 3.7 2-.2 3.2-1.2 3.7-3.3Z" fill="#fde047" stroke="#ef4444" stroke-width="0.6"/></g>';
-        case "music": return '<path d="M5.2 13.4V11a6.8 6.8 0 0 1 13.6 0v2.4" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round"/><rect x="3.8" y="12.2" width="3.6" height="6.8" rx="1.4" fill="#ec4899"/><rect x="16.6" y="12.2" width="3.6" height="6.8" rx="1.4" fill="#8b5cf6"/><rect class="si-bar-1" x="9" y="12.6" width="1.7" height="5.8" rx="0.85" fill="#fbbf24"/><rect class="si-bar-2" x="11.15" y="9.8" width="1.7" height="8.6" rx="0.85" fill="#38bdf8"/><rect class="si-bar-3" x="13.3" y="11.8" width="1.7" height="6.6" rx="0.85" fill="#34d399"/>';
-        case "tags": return '<g class="si-swing"><path d="M4.6 12.2 12.2 4.6h7v7l-7.6 7.6a1.5 1.5 0 0 1-2.1 0l-4.9-4.9a1.5 1.5 0 0 1 0-2.1Z" fill="#fbbf24" stroke="#ea580c" stroke-width="1.0" stroke-linejoin="round"/><circle cx="15.5" cy="8.5" r="1.7" fill="#1e1b4b"/><path d="M8.6 12.4 12 15.8" stroke="#7c2d12" stroke-width="1.4" stroke-linecap="round"/></g>';
-        case "remote": return '<rect x="3.2" y="5" width="13.4" height="9.6" rx="1.8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/><rect x="4.8" y="6.6" width="10.2" height="6.4" rx="0.9" fill="#2563eb"/><path d="M7.6 17.4h4.8" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/><g class="si-pulse"><rect x="14.6" y="10" width="6.2" height="9.4" rx="1.3" fill="#0f172a" stroke="#10b981" stroke-width="1.2"/><rect x="15.8" y="11.4" width="3.8" height="5.2" rx="0.6" fill="#06b6d4" fill-opacity="0.55"/><circle cx="17.7" cy="17.8" r="0.7" fill="#34d399"/></g>';
-        case "archive": return '<rect x="4.2" y="8.2" width="15.6" height="11.4" rx="1.8" fill="#f59e0b"/><path d="M12 8.2h7.8v9.6a1.8 1.8 0 0 1-1.8 1.8H12Z" fill="#d97706"/><g class="si-flap"><rect x="3" y="4.8" width="18" height="4.2" rx="1.2" fill="#fde68a"/></g><rect x="10.4" y="4.8" width="3.2" height="14.8" fill="#e2e8f0"/><rect x="11" y="11.2" width="2" height="3.2" rx="0.6" fill="#1e293b"/>';
-        case "installer": return '<path d="M12 3.4 19.6 7.8v8.4L12 20.6 4.4 16.2V7.8L12 3.4Z" fill="#6366f1"/><path d="M12 3.4 19.6 7.8 12 12.2 4.4 7.8Z" fill="#c7d2fe" fill-opacity="0.6"/><path d="M12 12.2 19.6 7.8v8.4L12 20.6Z" fill="#4338ca"/><g class="si-dip"><path d="M12 8.2v6.6m0 0-2.7-2.7m2.7 2.7 2.7-2.7" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g>';
-        case "emulator": return '<g class="si-nudge"><rect x="2.8" y="7.4" width="18.4" height="9.8" rx="4.6" fill="#475569" stroke="#a855f7" stroke-width="1.2"/><path d="M7.6 10.3v4.2M5.5 12.4h4.2" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.4" cy="11.1" r="1.1" fill="#ef4444"/><circle cx="17.6" cy="12.4" r="1.1" fill="#38bdf8"/><circle cx="15.4" cy="13.7" r="1.1" fill="#10b981"/><circle cx="13.2" cy="12.4" r="1.1" fill="#fbbf24"/></g>';
-        case "vpn": return '<circle cx="12" cy="12" r="6.2" fill="#2563eb"/><path d="M6.4 12h11.2M12 5.9c2 1.8 2 10.4 0 12.2M12 5.9c-2 1.8-2 10.4 0 12.2" stroke="#bae6fd" stroke-width="1.05"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-24 12 12)" stroke="#34d399" stroke-width="1.65"/></g>';
-        case "minerva": return '<path d="M12 3.2 4.8 6.2v5.4c0 4.6 3.1 8.3 7.2 9.6 4.1-1.3 7.2-5 7.2-9.6V6.2L12 3.2Z" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.6" stroke-linejoin="round"/><path class="si-sheen" d="M13 6.8 8.6 13h3.2l-1 4.6L15.4 11h-3.2l.8-4.2Z" fill="#38bdf8"/>';
-        case "keys": return '<g class="si-nudge"><circle cx="7.8" cy="12" r="4.1" stroke="#fbbf24" stroke-width="2.3"/><circle cx="7.8" cy="12" r="1.35" fill="#38bdf8"/><path d="M12 12h8.2M16.4 12v3M19 12v2.2" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/></g>';
-        case "terminal": return '<rect x="3" y="4.8" width="18" height="14.4" rx="2.4" fill="#0f172a" stroke="#475569" stroke-width="1.2"/><path d="m7 9.4 3.2 2.6L7 14.6" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect class="si-cursor" x="12" y="13.5" width="5.2" height="2" rx="0.7" fill="#38bdf8"/>';
-        case "database": return '<path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" fill="#2563eb"/><ellipse cx="12" cy="7" rx="7" ry="2.8" fill="#7dd3fc"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8" stroke="#e0f2fe" stroke-width="1.1"/><g class="si-pulse"><circle cx="16" cy="10.4" r="1" fill="#34d399"/><circle cx="16" cy="15.1" r="1" fill="#fde047"/></g>';
-        case "legal": return '<path d="M12 4.6v14.2M8 19h8" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><g class="si-swing"><path d="M5.2 7.8h13.6" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round"/><path d="M6 7.8 3.8 13h4.4L6 7.8Zm12 0-2.2 5.2h4.4L18 7.8Z" fill="#fde68a" stroke="#d97706" stroke-width="0.6" stroke-linejoin="round"/></g>';
-        case "bell": return '<g class="si-swing"><path d="M12 4a5 5 0 0 0-5 5v3.6L5 15.8h14l-2-3.2V9a5 5 0 0 0-5-5Z" fill="#f59e0b"/><path d="M12 4a5 5 0 0 1 5 5v3.6l2 3.2h-7Z" fill="#d97706"/><circle cx="12" cy="18.2" r="1.9" fill="#fde047"/><circle cx="17.2" cy="6.6" r="2.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8"/></g>';
-        case "trash": return '<g class="si-lid"><path d="M5.4 7h13.2M9.2 7V4.8h5.6V7" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/></g><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="#64748b"/><path d="M10.2 11v6.2M13.8 11v6.2" stroke="#0f172a" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>';
-        case "sync": return '<g class="si-orbit"><path d="M6 10.8A6.2 6.2 0 0 1 17 7.6" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/><path d="M14.4 7.6h3.2V4.4" stroke="#34d399" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 13.2A6.2 6.2 0 0 1 7 16.4" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><path d="M9.6 16.4H6.4v3.2" stroke="#6366f1" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/></g>';
-        case "download": return '<g class="si-dip"><path d="M12 4.6v9.8m0 0-3.6-3.6M12 14.4l3.6-3.6" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M5 16.6v2a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="#10b981" stroke-width="2.1" stroke-linecap="round"/>';
-        case "sparkles": return '<g class="si-twinkle"><path d="M12 3.8 13.9 9.6 19.8 11.5 13.9 13.4 12 19.2 10.1 13.4 4.2 11.5 10.1 9.6Z" fill="#f472b6"/><path d="M12 6.6 13.1 10.4 16.9 11.5 13.1 12.6 12 16.4 10.9 12.6 7.1 11.5 10.9 10.4Z" fill="#fde047"/><circle cx="6.2" cy="5.8" r="1.3" fill="#38bdf8"/><circle cx="17.8" cy="17.4" r="1.3" fill="#818cf8"/></g>';
-        case "wifi": return '<g class="si-pulse"><path d="M3.6 8.8a12 12 0 0 1 16.8 0" stroke="#06b6d4" stroke-width="2.4" stroke-linecap="round"/><path d="M7 12.2a7.2 7.2 0 0 1 10 0" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.4" r="2.4" fill="#10b981" stroke="#ffffff" stroke-width="0.8"/></g>';
-        case "router": return '<path d="M5.8 11.4V5.6M10 11.4V4.4M14 11.4V4.4M18.2 11.4V5.6" stroke="#38bdf8" stroke-width="2.0" stroke-linecap="round"/><rect x="3" y="11" width="18" height="8.2" rx="2.2" fill="#4f46e5"/><path d="M3 15.2h18v1.8a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 17Z" fill="#312e81"/><path d="M5.8 15.1h12.4" stroke="#d946ef" stroke-width="1.3" stroke-linecap="round"/><g class="si-sheen"><circle cx="7.4" cy="15.1" r="1.2" fill="#22d3ee"/><circle cx="12" cy="15.1" r="1.2" fill="#34d399"/><circle cx="16.6" cy="15.1" r="1.2" fill="#fbbf24"/></g>';
-        case "speed": return '<path d="M3.8 17.6a8.8 8.8 0 1 1 16.4 0" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/><path d="M12 6.8a8.8 8.8 0 0 1 8.2 10.8" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" fill="none"/><g class="si-nudge"><path d="M12 15.4 16 9.2" stroke="#fde047" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="15.4" r="2.2" fill="#2563eb" stroke="#ffffff" stroke-width="0.8"/></g>';
-        case "usb": return '<g class="si-dip"><path d="M12 4.4v13.2" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/><path d="m9.2 7.2 2.8-2.8 2.8 2.8" stroke="#fde047" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.2 7.8 9.8V8.4M12 14l4.2-2.4V9.8" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.8" cy="7.6" r="1.6" fill="#34d399"/><rect x="14.5" y="7.8" width="3" height="3" rx="0.6" fill="#38bdf8"/><circle cx="12" cy="17.8" r="2" fill="#f59e0b"/></g>';
-        case "globe": return '<circle cx="12" cy="12" r="8.2" fill="#0284c7"/><circle cx="12" cy="12" r="8.2" fill="#10b981" fill-opacity="0.32"/><g class="si-orbit"><ellipse cx="12" cy="12" rx="3.6" ry="8" stroke="#fde047" stroke-width="1.35"/><path d="M4 12h16M5.2 8.2h13.6M5.2 15.8h13.6" stroke="#e0f2fe" stroke-width="1.1"/></g>';
-        case "sliders": return '<path d="M4 6.8h16M4 12h16M4 17.2h16" stroke="#94a3b8" stroke-width="2.0" stroke-linecap="round"/><g class="si-spin"><circle cx="8.8" cy="6.8" r="2.6" fill="#38bdf8" stroke="#ffffff" stroke-width="0.7"/><circle cx="15.4" cy="12" r="2.6" fill="#a855f7" stroke="#ffffff" stroke-width="0.7"/><circle cx="10.2" cy="17.2" r="2.6" fill="#10b981" stroke="#ffffff" stroke-width="0.7"/></g>';
-        case "copy": return '<g class="si-flap"><rect x="4" y="3.5" width="11.5" height="13.5" rx="2.4" fill="#6366f1"/><rect x="8.5" y="7" width="11.5" height="13.5" rx="2.4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.9"/><path d="M11 11.2h6.5M11 14.2h6.5M11 17.2h4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></g>';
-        case "selectAll": return '<g class="si-zoom"><rect x="3.5" y="3.5" width="17" height="17" rx="3.4" fill="#6d28d9" stroke="#c4b5fd" stroke-width="1.2"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="#8b5cf6"/><path d="M12 8.5v7M8.5 12h7" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></g>';
-        case "sidebar": return '<g class="si-flap"><rect x="2.8" y="4.2" width="18.4" height="15.6" rx="3" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/><path d="M5.8 4.2h4.2v15.6H5.8a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3Z" fill="#06b6d4"/><path d="M12.6 8.5h6M12.6 12h6M12.6 15.5h4" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round"/><circle cx="6.4" cy="8.5" r="1.1" fill="#fde047"/><circle cx="6.4" cy="12" r="1.1" fill="#ffffff"/></g>';
-        case "fullscreen": return '<g class="si-zoom"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.4" fill="#065f46" fill-opacity="0.32" stroke="#34d399" stroke-width="1.2"/><path d="M8.5 4.2H4.2v4.3M15.5 4.2h4.3v4.3M19.8 15.5v4.3h-4.3M4.2 15.5v4.3h4.3" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="9" width="6" height="6" rx="1.4" fill="#fde047"/></g>';
-        case "save": return '<g class="si-dip"><path d="M4.5 3.5h11.6L20 7.4V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3 19V5a1.5 1.5 0 0 1 1.5-1.5Z" fill="#059669"/><rect x="6.6" y="3.5" width="7.4" height="5.2" rx="0.9" fill="#e0f2fe"/><rect x="11.2" y="4.6" width="1.8" height="3" rx="0.4" fill="#0284c7"/><rect x="6.2" y="12.2" width="11.6" height="8.3" rx="1.2" fill="#f8fafc"/><path d="M8.4 15h7.2M8.4 17.8h4.8" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/></g>';
-        default: return '<path d="M12 3.8 19.6 8v8L12 20.2 4.4 16V8Z" fill="' + c1 + '" stroke="' + c3 + '" stroke-width="1.2"/>';
-      }
+
+      return {
+        f1: f1, f2: f2, f3: f3, a1: a1, a2: a2, ink: ink, st: st,
+        useSlash: useSlash, useGlint: useGlint, useBevel: useBevel,
+        useNeon: useNeon, useChrome: useChrome, useCel: useCel
+      };
     }
 
-    // 2. STORM MONOLITH minimal - crisp solid monoline single-color vector
-    function renderMinimal(key, col, cutout) {
-      var co = cutout || "#ffffff";
-      switch (key) {
-        case "home": return '<path d="M4 11 12 4.5 20 11v8.5h-5.5v-5h-5v5H4V11Z" fill="' + col + '"/>';
-        case "folder": return '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.5l2 2H19A1.5 1.5 0 0 1 20.5 9v9A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18V7Z" fill="' + col + '"/>';
-        case "layers": return '<path d="m12 3.5 9 4.8-9 4.8-9-4.8 9-4.8Z" fill="' + col + '"/><path d="m3 12.6 9 4.8 9-4.8M3 16.4l9 4.8 9-4.8" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
-        case "chart": return '<rect x="3" y="4.5" width="18" height="15" rx="3" fill="' + col + '"/><path d="M6.5 14h2.5l2-5 2.5 7 1.8-3.6H17.5" stroke="' + co + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "shield": return '<path d="M12 3 5 6v5.5c0 4.6 3 8.2 7 9.5 4-1.3 7-4.9 7-9.5V6l-7-3Z" fill="' + col + '"/><path d="m9 12 2.2 2.2 4.2-4.4" stroke="' + co + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "settings": return '<path d="M4 7.5h16M4 12h16M4 16.5h16" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="9" cy="7.5" r="2.4" fill="' + col + '"/><circle cx="15.5" cy="12" r="2.4" fill="' + col + '"/><circle cx="10.5" cy="16.5" r="2.4" fill="' + col + '"/>';
-        case "search": return '<circle cx="10.5" cy="10.5" r="6.5" fill="' + col + '"/><path d="m15.5 15.5 4.5 4.5" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/>';
-        case "play": return '<path d="M7 5.2 19 12 7 18.8V5.2Z" fill="' + col + '"/>';
-        case "cloud": return '<path d="M7 16.5H6a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.6-1.1A3.7 3.7 0 0 1 17.5 16H16" fill="' + col + '"/><path d="M12 11v8.5m0 0-3-3m3 3 3-3" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "cpu": return '<rect x="6" y="6" width="12" height="12" rx="2.4" fill="' + col + '"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="' + co + '"/>';
-        case "lock": return '<path d="M8 10.5V7.8a4 4 0 1 1 8 0v2.7" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10.5" rx="2.5" fill="' + col + '"/>';
-        case "palette": return '<path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.4a2.1 2.1 0 0 0 0-4.2h-.7a1.6 1.6 0 0 1 0-3.2H15a5.5 5.5 0 0 0 5.5-5.5A4.1 4.1 0 0 0 12 3.5Z" fill="' + col + '"/>';
-        case "torrent": return '<path d="M12 4a8 8 0 1 1-6.9 4" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/><path d="M5 4.8v3.6h3.6" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5v7.5m0 0-3-3m3 3 3-3" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "reader": return '<path d="M4 7c2.8-1 5.6-.6 8 .8v11c-2.4-1.4-5.2-1.8-8-.8V7Zm16 0c-2.8-1-5.6-.6-8 .8v11c2.4-1.4 5.2-1.8 8-.8V7Z" fill="' + col + '"/>';
-        case "launcher": return '<path d="M15 4c3 0 5 1 5 5-1.5 3-4 5.5-7 7L8 11c1.5-3 4-5.5 7-7Z" fill="' + col + '"/><path d="M7.5 16.5c-2 .4-2.8 1.4-3 3.2 1.8-.2 2.8-1 3.2-3l-.2-.2Z" fill="' + col + '"/>';
-        case "music": return '<path d="M5 13.5V11a7 7 0 0 1 14 0v2.5" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/><rect x="4" y="12.5" width="3.5" height="6.5" rx="1.4" fill="' + col + '"/><rect x="16.5" y="12.5" width="3.5" height="6.5" rx="1.4" fill="' + col + '"/><rect x="9.5" y="12" width="1.8" height="6" rx="0.9" fill="' + col + '"/><rect x="12.7" y="10" width="1.8" height="8" rx="0.9" fill="' + col + '"/>';
-        case "tags": return '<path d="M4.5 11.4 11.4 4.5H19v7.6l-6.9 6.9a1.5 1.5 0 0 1-2.1 0l-5.5-5.5a1.5 1.5 0 0 1 0-2.1Z" fill="' + col + '"/><circle cx="15.3" cy="8.7" r="1.5" fill="' + co + '"/>';
-        case "remote": return '<rect x="3.5" y="5.5" width="13.5" height="9.5" rx="1.8" fill="' + col + '"/><rect x="14.2" y="10" width="6.2" height="9" rx="1.2" fill="' + col + '" stroke="' + co + '" stroke-width="1"/>';
-        case "archive": return '<rect x="4" y="8.5" width="16" height="11" rx="2" fill="' + col + '"/><rect x="3" y="4.5" width="18" height="4" rx="1.2" fill="' + col + '"/><rect x="10.5" y="5" width="3" height="14" fill="' + co + '" fill-opacity="0.72"/>';
-        case "installer": return '<path d="M12 3.5 19.5 7.8v8.4L12 20.5 4.5 16.2V7.8L12 3.5Z" fill="' + col + '"/><path d="M12 8.2v6.6m0 0-2.6-2.6m2.6 2.6 2.6-2.6" stroke="' + co + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "emulator": return '<rect x="3" y="7.5" width="18" height="10" rx="4.5" fill="' + col + '"/><path d="M7.8 10.6v3.8M5.9 12.5h3.8" stroke="' + co + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.4" cy="11.2" r="1" fill="' + co + '"/><circle cx="17.2" cy="13.6" r="1" fill="' + co + '"/>';
-        case "vpn": return '<circle cx="12" cy="12" r="7.5" fill="' + col + '"/><path d="M5 12h14M12 4.5c2.2 2 2.2 13 0 15M12 4.5c-2.2 2-2.2 13 0 15" stroke="' + co + '" stroke-width="1.4"/>';
-        case "minerva": return '<path d="M12 3.2 4.8 6.2v5.4c0 4.6 3.1 8.3 7.2 9.6 4.1-1.3 7.2-5 7.2-9.6V6.2L12 3.2Z" fill="' + col + '"/><path d="M13 6.8 8.6 13h3.2l-1 4.6L15.4 11h-3.2l.8-4.2Z" fill="' + co + '"/>';
-        case "keys": return '<circle cx="8" cy="12" r="4" fill="' + col + '"/><circle cx="8" cy="12" r="1.4" fill="' + co + '"/><path d="M12 12h8.2M16.5 12v3M19 12v2.2" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round"/>';
-        case "terminal": return '<rect x="3" y="4.8" width="18" height="14.4" rx="2.4" fill="' + col + '"/><path d="m7 9.4 3 2.6-3 2.6M12.2 14.6h4.8" stroke="' + co + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "database": return '<ellipse cx="12" cy="7" rx="7" ry="2.8" fill="' + col + '"/><path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" fill="' + col + '"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8" stroke="' + co + '" stroke-width="1.3"/>';
-        case "legal": return '<path d="M12 4.5v14.2M8 19h8M5.2 8h13.6" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/><path d="M6 8 4 13h4L6 8Zm12 0-2 5h4l-2-5Z" fill="' + col + '"/>';
-        case "bell": return '<path d="M12 4a5 5 0 0 0-5 5v3.6L5 15.8h14l-2-3.2V9a5 5 0 0 0-5-5Z" fill="' + col + '"/><circle cx="12" cy="18.2" r="1.9" fill="' + col + '"/>';
-        case "trash": return '<path d="M5.5 7h13M9.2 7V5h5.6v2" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="' + col + '"/>';
-        case "sync": return '<path d="M6.8 9.6A5.6 5.6 0 0 1 16.8 9M14 9h3V6M17.2 14.4A5.6 5.6 0 0 1 7.2 15M10 15H7v3" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "download": return '<path d="M12 4.5v10m0 0-3.6-3.6M12 14.5l3.6-3.6" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16.8v2a1.4 1.4 0 0 0 1.4 1.4h11.2a1.4 1.4 0 0 0 1.4-1.4v-2" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
-        case "sparkles": return '<path d="M12 3.8 13.8 9 19 10.8 13.8 12.6 12 17.8 10.2 12.6 5 10.8 10.2 9 12 3.8Z" fill="' + col + '"/><path d="M18.2 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="' + col + '"/>';
-        case "wifi": return '<path d="M3.8 9.2a11.6 11.6 0 0 1 16.4 0M7.2 12.6a6.8 6.8 0 0 1 9.6 0" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="16.6" r="2.2" fill="' + col + '"/>';
-        case "router": return '<path d="M6 11.5V6M10 11.5V4.8M14 11.5V4.8M18 11.5V6" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/><rect x="3.2" y="11.2" width="17.6" height="7.8" rx="2" fill="' + col + '"/><circle cx="7.6" cy="15.1" r="1.2" fill="' + co + '"/><circle cx="12" cy="15.1" r="1.2" fill="' + co + '"/><circle cx="16.4" cy="15.1" r="1.2" fill="' + co + '"/>';
-        case "speed": return '<path d="M4.2 17.4a8.4 8.4 0 1 1 15.6 0" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round"/><path d="M12 15.2 15.8 9.2" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="15.2" r="2" fill="' + col + '"/>';
-        case "usb": return '<path d="M12 4.4v13M9.4 7l2.6-2.6L14.6 7M12 12.4 8 10V8.2M12 14l4-2.4V9.8" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.8" r="1.9" fill="' + col + '"/>';
-        case "globe": return '<circle cx="12" cy="12" r="7.8" stroke="' + col + '" stroke-width="2"/><path d="M4.4 12h15.2M12 4.2c2.3 2 2.3 13.6 0 15.6M12 4.2c-2.3 2-2.3 13.6 0 15.6" stroke="' + col + '" stroke-width="1.5"/>';
-        case "sliders": return '<path d="M4 7h16M4 12h16M4 17h16" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="8.8" cy="7" r="2.3" fill="' + col + '"/><circle cx="15.2" cy="12" r="2.3" fill="' + col + '"/><circle cx="10.2" cy="17" r="2.3" fill="' + col + '"/>';
-        case "copy": return '<rect x="8.5" y="8" width="11" height="12" rx="2.2" fill="' + col + '"/><path d="M6 16H5a1.8 1.8 0 0 1-1.8-1.8V5.8A1.8 1.8 0 0 1 5 4h7.8a1.8 1.8 0 0 1 1.8 1.8V6.5" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
-        case "selectAll": return '<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="' + col + '"/><path d="M12 8v8M8 12h8" stroke="' + co + '" stroke-width="2.2" stroke-linecap="round"/>';
-        case "sidebar": return '<rect x="3" y="4.5" width="18" height="15" rx="2.6" stroke="' + col + '" stroke-width="2"/><path d="M9 4.5v15" stroke="' + col + '" stroke-width="2"/><rect x="4" y="5.5" width="4.5" height="13" rx="1.4" fill="' + col + '"/>';
-        case "fullscreen": return '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="' + col + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "save": return '<path d="M5 4h11l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V5.5A1.5 1.5 0 0 1 5 4Z" fill="' + col + '"/><rect x="7.5" y="4" width="6.5" height="4.8" rx="0.8" fill="' + co + '"/><rect x="7" y="13" width="10" height="7.5" rx="1" fill="' + co + '"/>';
-        default: return '<path d="M4 11 12 4.5 20 11v8.5h-5.5v-5h-5v5H4V11Z" fill="' + col + '"/>';
-      }
+    function buildBody(k, s) {
+
+    const f1 = s.f1, f2 = s.f2, f3 = s.f3, st = s.st, ink = s.ink, a1 = s.a1, a2 = s.a2;
+    let b = "";
+    switch (k) {
+      case "home":
+        if (s.useBevel) b += '<path d="M6.5 14.5L17 6l10.5 8.5v12.2a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M5.5 14L16 4.8 26.5 14v12a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V14z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M3 15L16 3.5 29 15l-2.1 2.3L16 7.8 5.1 17.3z" fill="' + f2 + '" ' + st + '/>';
+        b += '<rect x="13" y="18.2" width="6" height="9.8" rx="1.6" fill="' + f3 + '" ' + st + '/>';
+        b += '<circle cx="17.1" cy="23.2" r="0.9" fill="#ffffff"/>';
+        b += '<circle cx="16" cy="12.6" r="2.1" fill="#ffffff" fill-opacity="0.92" stroke="' + ink + '" stroke-width="0.6"/>';
+        break;
+      case "folder":
+        if (s.useBevel) b += '<path d="M4.5 9.2h9l2.4 2.8h12.6a1.8 1.8 0 0 1 1.8 1.8v12a2 2 0 0 1-2 2h-22a2 2 0 0 1-2-2V11z" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M3.5 8.2a2 2 0 0 1 2-2h6.8l2.5 3h11.7a2 2 0 0 1 2 2v13.6a2 2 0 0 1-2 2h-21a2 2 0 0 1-2-2V8.2z" fill="' + f3 + '" ' + st + '/>';
+        b += '<rect x="7" y="10.2" width="18" height="4.4" rx="1.1" fill="#ffffff" fill-opacity="0.92" stroke="' + ink + '" stroke-width="0.65"/>';
+        b += '<path d="M3 13.8a1.8 1.8 0 0 1 1.8-1.8h22.4a1.8 1.8 0 0 1 1.8 1.8l-1.4 11.4a2 2 0 0 1-2 1.8H6.4a2 2 0 0 1-2-1.8L3 13.8z" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="11.5" y="18.2" width="9" height="2.6" rx="1.3" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "layers":
+        b += '<path d="M4 22l12 6.2 12-6.2-2.6-1.4L16 25.4l-9.4-4.8L4 22z" fill="' + f3 + '" ' + st + '/>';
+        b += '<path d="M4 16.2l12 6.2 12-6.2-2.6-1.4L16 19.6l-9.4-4.8L4 16.2z" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M16 4.2l12 6.2-12 6.2-12-6.2L16 4.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M16 7.3l5.9 3.1-5.9 3.1-5.9-3.1z" fill="#ffffff" fill-opacity="0.34"/>';
+        break;
+      case "chart":
+        if (s.useBevel) b += '<rect x="4" y="25.5" width="25" height="3.2" rx="1.4" fill="' + ink + '" opacity="0.4"/>';
+        b += '<rect x="5" y="15.5" width="5.6" height="10.2" rx="1.6" fill="' + f3 + '" ' + st + '/>';
+        b += '<rect x="13.2" y="10.2" width="5.6" height="15.5" rx="1.6" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="21.4" y="5.2" width="5.6" height="20.5" rx="1.6" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M6.5 11.4l9.5-5.6 9.2-1.8" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<circle cx="7.8" cy="11.2" r="1.8" fill="' + a2 + '" stroke="#ffffff" stroke-width="0.8"/>';
+        b += '<circle cx="16" cy="5.8" r="1.8" fill="' + a1 + '" stroke="#ffffff" stroke-width="0.8"/>';
+        b += '<rect x="3.4" y="25.2" width="25.2" height="3.4" rx="1.5" fill="' + f1 + '" ' + st + '/>';
+        break;
+      case "shield":
+        if (s.useBevel) b += '<path d="M17 4.4L6.5 8.6v8.2c0 6.8 4.4 11.4 10.5 13.6 6.1-2.2 10.5-6.8 10.5-13.6V8.6L17 4.4z" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M16 3.2L5.5 7.4v8.2c0 6.8 4.4 11.4 10.5 13.6 6.1-2.2 10.5-6.8 10.5-13.6V7.4L16 3.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M16 6.4l-7.6 3v6.2c0 4.9 3.1 8.5 7.6 10.2 4.5-1.7 7.6-5.3 7.6-10.2V9.4L16 6.4z" fill="' + f3 + '" fill-opacity="0.42" stroke="#ffffff" stroke-width="0.7" stroke-opacity="0.75"/>';
+        b += '<path d="M11.2 16.2l3.4 3.5 6.4-6.9" stroke="' + f2 + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<path d="M11.2 16.2l3.4 3.5 6.4-6.9" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>';
+        break;
+      case "settings":
+        b += '<g class="si-gear"><path d="M13.6 3.2h4.8l.9 3.1a9.8 9.8 0 0 1 2.4 1l2.8-1.5 3.4 3.4-1.5 2.8c.4.8.8 1.6 1 2.4l3.1.9v4.8l-3.1.9a9.8 9.8 0 0 1-1 2.4l1.5 2.8-3.4 3.4-2.8-1.5a9.8 9.8 0 0 1-2.4 1l-.9 3.1h-4.8l-.9-3.1a9.8 9.8 0 0 1-2.4-1l-2.8 1.5-3.4-3.4 1.5-2.8a9.8 9.8 0 0 1-1-2.4l-3.1-.9v-4.8l3.1-.9a9.8 9.8 0 0 1 1-2.4l-1.5-2.8 3.4-3.4 2.8 1.5a9.8 9.8 0 0 1 2.4-1l.9-3.1z" transform="translate(1.5 1.5) scale(0.90)" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="16" r="6.8" fill="' + f2 + '" ' + st + '/><circle cx="16" cy="16" r="3.4" fill="#0d1324" stroke="#ffffff" stroke-width="1.1"/></g>';
+        break;
+      case "search":
+        b += '<path d="M20.2 20.2L27.4 27.4" stroke="' + f2 + '" stroke-width="5.2" stroke-linecap="round"/>';
+        b += '<circle cx="13.8" cy="13.8" r="9.3" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="13.8" cy="13.8" r="6.3" fill="#0d172e" fill-opacity="0.52" stroke="#ffffff" stroke-width="0.9"/>';
+        b += '<circle cx="13.8" cy="13.8" r="4.6" fill="' + f3 + '" fill-opacity="0.72"/>';
+        b += '<path d="M9.6 11.4a4.8 4.8 0 0 1 6.2-1.6" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round"/>';
+        break;
+      case "play":
+        if (s.useBevel) b += '<path d="M8.4 6.2a2.2 2.2 0 0 1 3.3-1.9l16.2 9.8a2.2 2.2 0 0 1 0 3.8l-16.2 9.8a2.2 2.2 0 0 1-3.3-1.9z" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M6.8 6a2.3 2.3 0 0 1 3.5-2l16.5 10a2.3 2.3 0 0 1 0 4l-16.5 10a2.3 2.3 0 0 1-3.5-2V6z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M10.4 9.5L22.2 16l-11.8 6.5V9.5z" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.85" stroke-linejoin="round"/>';
+        b += '<path d="M14.2 13l-1.4 3.4h2.2l-1.2 3.2 3.6-4.2h-2.1l1.2-2.4z" fill="' + f3 + '" stroke="' + ink + '" stroke-width="0.45" stroke-linejoin="round"/>';
+        break;
+      case "cloud":
+        if (s.useBevel) b += '<path d="M10.5 26h13.8a5.4 5.4 0 0 0 .9-10.7 7.4 7.4 0 0 0-14.2-2.1 5.6 5.6 0 0 0-.5 12.8z" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M9.5 24.8h13.8a5.4 5.4 0 0 0 .9-10.7 7.4 7.4 0 0 0-14.2-2.1 5.6 5.6 0 0 0-.5 12.8z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M16 12.5l4.2 4.6h-2.5v4.6h-3.4v-4.6h-2.5z" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "cpu":
+        b += '<path d="M10 3v4M16 3v4M22 3v4M10 25v4M16 25v4M22 25v4M3 10h4M3 16h4M3 22h4M25 10h4M25 16h4M25 22h4" stroke="' + f2 + '" stroke-width="2.4" stroke-linecap="round"/>';
+        b += '<rect x="6.5" y="6.5" width="19" height="19" rx="3.4" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="10.8" y="10.8" width="10.4" height="10.4" rx="2" fill="' + f3 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="16" r="2.6" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.9"/>';
+        break;
+      case "lock":
+        b += '<path d="M10.2 13.8V10a5.8 5.8 0 0 1 11.6 0v3.8" fill="none" stroke="' + f3 + '" stroke-width="3.6" stroke-linecap="round"/>';
+        b += '<rect x="5.8" y="13.2" width="20.4" height="14.8" rx="3.2" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="19.8" r="2.7" fill="' + ink + '" stroke="#ffffff" stroke-width="0.8"/>';
+        b += '<path d="M14.7 21.8h2.6l.6 3.6h-3.8z" fill="' + ink + '"/>';
+        b += '<circle cx="16" cy="19.8" r="1.2" fill="' + a1 + '"/>';
+        break;
+      case "palette":
+        b += '<path d="M16 3.5C9.1 3.5 3.5 8.8 3.5 15.6c0 5.4 3.5 9.9 8.7 11.4 1.9.5 3.5-.8 3.5-2.6 0-1.1-.8-1.9-.8-3 0-1.5 1.2-2.6 2.7-2.6h3.2c4.4 0 7.7-3.1 7.7-7.2 0-4.6-5.5-8.1-12.5-8.1z" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="10.2" cy="14.2" r="2.4" fill="#ffbe0b" stroke="' + ink + '" stroke-width="0.7"/>';
+        b += '<circle cx="14.4" cy="9.4" r="2.4" fill="#00f5d4" stroke="' + ink + '" stroke-width="0.7"/>';
+        b += '<circle cx="20.6" cy="9.8" r="2.4" fill="#3a86ff" stroke="' + ink + '" stroke-width="0.7"/>';
+        b += '<circle cx="23.4" cy="14.8" r="2.2" fill="#8338ec" stroke="' + ink + '" stroke-width="0.7"/>';
+        b += '<circle cx="10.6" cy="20.4" r="2.2" fill="#ff006e" stroke="' + ink + '" stroke-width="0.7"/>';
+        break;
+      case "torrent":
+        b += '<polygon points="16,4.5 26,10.2 26,21.8 16,27.5 6,21.8 6,10.2" fill="none" stroke="' + f1 + '" stroke-width="3.2" stroke-linejoin="round"/>';
+        b += '<circle cx="16" cy="4.5" r="2.7" fill="#ff4d6d" ' + st + '/><circle cx="26" cy="10.2" r="2.7" fill="#ffd166" ' + st + '/>';
+        b += '<circle cx="26" cy="21.8" r="2.7" fill="#34d399" ' + st + '/><circle cx="16" cy="27.5" r="2.7" fill="#38bdf8" ' + st + '/>';
+        b += '<circle cx="6" cy="21.8" r="2.7" fill="#c084fc" ' + st + '/><circle cx="6" cy="10.2" r="2.7" fill="#22d3ee" ' + st + '/>';
+        b += '<path d="M17.2 8.8L11.5 17h4.2l-1.4 6.2L20.5 15h-4.2z" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round"/>';
+        break;
+      case "reader":
+        b += '<path d="M4.2 6.8C9 6.2 13 7.6 16 9.8V26c-3-2-7-3.2-11.8-2.6V6.8z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M27.8 6.8C23 6.2 19 7.6 16 9.8V26c3-2 7-3.2 11.8-2.6V6.8z" fill="' + f3 + '" ' + st + '/>';
+        b += '<path d="M7.5 11.8h5.2M7.5 15.8h5.2M19.3 11.8h5.2M19.3 15.8h5.2" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>';
+        b += '<path d="M22.2 6.4v6.2l1.8-1.4 1.8 1.4V6.4z" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "launcher":
+        b += '<path d="M16 3.5c4.8 3.2 7.5 8.8 7.5 14.5l-7.5 3.6-7.5-3.6c0-5.7 2.7-11.3 7.5-14.5z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M8.5 18l-4 5.2 4.8-1.2zM23.5 18l4 5.2-4.8-1.2z" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="12.8" r="3" fill="' + f3 + '" stroke="#ffffff" stroke-width="1.1"/>';
+        b += '<path d="M12.8 22.6L16 29l3.2-6.4z" fill="#ffd166" stroke="#ff4d6d" stroke-width="0.9" stroke-linejoin="round"/>';
+        break;
+      case "music":
+        b += '<path d="M5.5 18v-3a10.5 10.5 0 0 1 21 0v3" fill="none" stroke="' + f1 + '" stroke-width="3.2" stroke-linecap="round"/>';
+        b += '<rect x="4" y="15.5" width="5.8" height="10.8" rx="2.6" fill="' + f2 + '" ' + st + '/>';
+        b += '<rect x="22.2" y="15.5" width="5.8" height="10.8" rx="2.6" fill="' + f3 + '" ' + st + '/>';
+        b += '<path d="M12.5 24v-5M16 24v-8M19.5 24v-4" stroke="' + a1 + '" stroke-width="2.1" stroke-linecap="round"/>';
+        break;
+      case "tags":
+        b += '<path d="M4.2 5.2h11.2l12.4 12.4-10.2 10.2L5.2 15.4 4.2 5.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="10.6" cy="11.2" r="2.5" fill="#0d1324" stroke="#ffffff" stroke-width="1.1"/>';
+        b += '<path d="M13.8 18.8l5.6-5.6M16.8 21.8l5.6-5.6" stroke="' + f2 + '" stroke-width="1.9" stroke-linecap="round"/>';
+        break;
+      case "remote":
+        b += '<rect x="3.5" y="5.2" width="20.5" height="14.5" rx="2.6" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M9.5 24.8h8.5M13.7 19.8v5" stroke="' + f3 + '" stroke-width="2.4" stroke-linecap="round"/>';
+        b += '<rect x="17.8" y="11.8" width="10.6" height="15.8" rx="2.2" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="23.1" cy="24.2" r="1.1" fill="#ffffff"/>';
+        break;
+      case "archive":
+        b += '<rect x="5" y="5.5" width="22" height="21" rx="3" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M13.5 5.5h5v10h-5z" fill="' + f3 + '" stroke="' + ink + '" stroke-width="0.9"/>';
+        b += '<path d="M14.2 8h3.6M14.2 11h3.6M14.2 14h3.6" stroke="' + ink + '" stroke-width="1.1" stroke-linecap="round"/>';
+        b += '<rect x="13" y="16.2" width="6" height="6.8" rx="1.6" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="19.6" r="1.2" fill="#0d1324"/>';
+        break;
+      case "installer":
+        b += '<path d="M16 3.8l11.6 6.2v12L16 28.2 4.4 22V10L16 3.8z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M4.4 10L16 16.2 27.6 10" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.8"/>';
+        b += '<path d="M16 10.2v11.2M12 17.8l4 4 4-4" stroke="' + f2 + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+        break;
+      case "emulator":
+        b += '<path d="M8.5 8.5h15a6.5 6.5 0 0 1 6.2 8.2l-1.5 5.4a4.2 4.2 0 0 1-7.2 1.8L18.5 21h-5L11 23.9a4.2 4.2 0 0 1-7.2-1.8l-1.5-5.4a6.5 6.5 0 0 1 6.2-8.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M9.8 12.6v5.2M7.2 15.2h5.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>';
+        b += '<circle cx="21.5" cy="13.2" r="1.4" fill="#ffbe0b"/><circle cx="24.2" cy="15.4" r="1.4" fill="#ff4d6d"/>';
+        b += '<circle cx="21.5" cy="17.6" r="1.4" fill="#34d399"/><circle cx="18.8" cy="15.4" r="1.4" fill="#38bdf8"/>';
+        break;
+      case "vpn":
+        b += '<circle cx="16" cy="16" r="11.8" fill="' + f1 + '" ' + st + '/>';
+        b += '<ellipse cx="16" cy="16" rx="5.5" ry="11.6" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.8"/>';
+        b += '<path d="M4.5 16h23M6.5 10.2h19M6.5 21.8h19" stroke="' + f3 + '" stroke-width="1.15" stroke-opacity="0.85"/>';
+        b += '<circle cx="22.8" cy="9.2" r="3.4" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.9"/>';
+        break;
+      case "minerva":
+        b += '<path d="M16 3.2L4.8 9.2v8.2c0 6.2 4.5 10 11.2 11.8 6.7-1.8 11.2-5.6 11.2-11.8V9.2L16 3.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M17.4 8.2l-5.8 8.6h4.2l-1.4 6.8 6-9.2h-4.2z" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round"/>';
+        break;
+      case "keys":
+        b += '<circle cx="11.2" cy="16" r="6.8" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="11.2" cy="16" r="2.8" fill="#0d1324" stroke="#ffffff" stroke-width="0.9"/>';
+        b += '<path d="M17.8 16h10.5M23.2 16v4.6M26.8 16v3.4" stroke="' + f2 + '" stroke-width="3.2" stroke-linecap="round"/>';
+        break;
+      case "terminal":
+        b += '<rect x="3.5" y="5.5" width="25" height="21" rx="3.4" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="6" y="8" width="20" height="16" rx="2" fill="#0b1320" stroke="#ffffff" stroke-width="0.6" stroke-opacity="0.45"/>';
+        b += '<path d="M9.5 12.2l4.2 3.8-4.2 3.8" stroke="' + f2 + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<line x1="15.8" y1="19.8" x2="22.2" y2="19.8" stroke="' + a1 + '" stroke-width="2.3" stroke-linecap="round"/>';
+        break;
+      case "database":
+        b += '<path d="M5.5 9.5v13c0 2.8 4.7 5 10.5 5s10.5-2.2 10.5-5v-13" fill="' + f1 + '" ' + st + '/>';
+        b += '<ellipse cx="16" cy="9.5" rx="10.5" ry="4.6" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M5.5 16c0 2.6 4.7 4.6 10.5 4.6S26.5 18.6 26.5 16" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.8"/>';
+        break;
+      case "legal":
+        b += '<path d="M16 4.5v22M9.5 26.5h13M6.5 9.2h19" stroke="' + f2 + '" stroke-width="2.4" stroke-linecap="round"/>';
+        b += '<path d="M7.5 9.2l-3.5 7.4h7zM24.5 9.2L21 16.6h7z" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="5.5" r="2" fill="' + a1 + '" stroke="' + ink + '" stroke-width="0.6"/>';
+        break;
+      case "bell":
+        b += '<path d="M16 4.2a2.2 2.2 0 0 1 2.2 2.2v1.1c4.1.9 6.6 4.3 6.6 9.3v4.4l2.2 2.6H5l2.2-2.6v-4.4c0-5 2.5-8.4 6.6-9.3V6.4A2.2 2.2 0 0 1 16 4.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M12.8 25.2a3.3 3.3 0 0 0 6.4 0z" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="22.8" cy="8.8" r="2.8" fill="#ff4d6d" stroke="#ffffff" stroke-width="0.9"/>';
+        break;
+      case "trash":
+        b += '<path d="M5.5 8.8h21M12.2 5h7.6l1 3.8h-9.6z" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M8 9.2h16l-1.4 17.2a2.4 2.4 0 0 1-2.4 2.2h-8.4a2.4 2.4 0 0 1-2.4-2.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M13 13.8v10M16 13.8v10M19 13.8v10" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.85"/>';
+        break;
+      case "sync":
+        b += '<path d="M6.8 14.5A9.6 9.6 0 0 1 23.4 9.2l2.1-2.1v7h-7l2.5-2.5a6.6 6.6 0 0 0-11 4.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M25.2 17.5a9.6 9.6 0 0 1-16.6 5.3l-2.1 2.1v-7h7l-2.5 2.5a6.6 6.6 0 0 0 11-4.2z" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "download":
+        if (s.useBevel) b += '<rect x="5" y="23" width="23" height="6" rx="2" fill="' + ink + '" opacity="0.4"/>';
+        b += '<path d="M4.2 21.8h4.2l1.6 3.2h12l1.6-3.2h4.2a1.6 1.6 0 0 1 1.6 1.6v3.2a2 2 0 0 1-2 2H4.6a2 2 0 0 1-2-2v-3.2a1.6 1.6 0 0 1 1.6-1.6z" fill="' + f3 + '" ' + st + '/>';
+        b += '<path d="M12.6 4.2h6.8a1.2 1.2 0 0 1 1.2 1.2v8.4h4.2c1.1 0 1.6 1.3.9 2.1l-8.8 8.6a1.3 1.3 0 0 1-1.8 0L6.3 15.9c-.7-.8-.2-2.1.9-2.1h4.2V5.4a1.2 1.2 0 0 1 1.2-1.2z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M14.2 6.8h3.6v7.4h-3.6z" fill="' + f2 + '" fill-opacity="0.9"/>';
+        break;
+      case "sparkles":
+        b += '<path d="M14 3.5l2.7 7.6 7.6 2.7-7.6 2.7L14 24.1l-2.7-7.6-7.6-2.7 7.6-2.7z" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M23.5 18.2l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="24" cy="7.5" r="2.2" fill="' + a1 + '" stroke="#ffffff" stroke-width="0.7"/>';
+        break;
+      case "wifi":
+        b += '<path d="M4.2 12.2a16.8 16.8 0 0 1 23.6 0" fill="none" stroke="' + f1 + '" stroke-width="3.2" stroke-linecap="round"/>';
+        b += '<path d="M8.2 16.6a11.2 11.2 0 0 1 15.6 0" fill="none" stroke="' + f3 + '" stroke-width="3" stroke-linecap="round"/>';
+        b += '<path d="M12.2 21a5.8 5.8 0 0 1 7.6 0" fill="none" stroke="' + f2 + '" stroke-width="2.8" stroke-linecap="round"/>';
+        b += '<circle cx="16" cy="25.2" r="2.7" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "router":
+        b += '<path d="M6.8 18.2V9.8M11.6 17.6V8.2M20.4 17.6V8.2M25.2 18.2V9.8" stroke="' + f3 + '" stroke-width="2.6" stroke-linecap="round"/>';
+        b += '<path d="M10.4 7.2a8.2 8.2 0 0 1 11.2 0" fill="none" stroke="' + a2 + '" stroke-width="2.1" stroke-linecap="round"/>';
+        b += '<path d="M13 10.6a4.4 4.4 0 0 1 6 0" fill="none" stroke="' + a1 + '" stroke-width="1.9" stroke-linecap="round"/>';
+        b += '<rect x="3.5" y="17.2" width="25" height="9.4" rx="2.6" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M6 19.4h20" stroke="#ffffff" stroke-width="1" stroke-opacity="0.65" stroke-linecap="round"/>';
+        b += '<circle cx="8.6" cy="22.4" r="1.4" fill="#34d399"/><circle cx="12.8" cy="22.4" r="1.4" fill="#38bdf8"/><circle cx="17" cy="22.4" r="1.4" fill="#ffd166"/>';
+        b += '<rect x="20.4" y="21.1" width="5.2" height="2.6" rx="1.1" fill="' + f2 + '"/>';
+        break;
+      case "speed":
+        b += '<path d="M4.6 22.8a12 12 0 1 1 22.8 0" fill="none" stroke="' + f3 + '" stroke-width="3.6" stroke-linecap="round"/>';
+        b += '<path d="M4.6 22.8a12 12 0 0 1 16.4-14.6" fill="none" stroke="' + f1 + '" stroke-width="3.6" stroke-linecap="round"/>';
+        b += '<path d="M16 19.6l6.8-7.4" stroke="' + f2 + '" stroke-width="3" stroke-linecap="round"/>';
+        b += '<circle cx="16" cy="19.6" r="3" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="19.6" r="1.1" fill="#ffffff"/>';
+        break;
+      case "usb":
+        b += '<path d="M16 5.2v18.4" stroke="' + f1 + '" stroke-width="3" stroke-linecap="round"/>';
+        b += '<path d="M12.6 8.6L16 4.8l3.4 3.8" fill="none" stroke="' + f1 + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<path d="M16 17.8l-5.6-3.2v-3.2M16 19.6l5.6-3.2v-2.4" fill="none" stroke="' + f3 + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<circle cx="10.4" cy="10.4" r="2.2" fill="' + f2 + '" ' + st + '/>';
+        b += '<rect x="19.4" y="10.6" width="4.4" height="4.4" rx="1" fill="' + a1 + '" ' + st + '/>';
+        b += '<circle cx="16" cy="24.8" r="2.9" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "globe":
+        b += '<circle cx="16" cy="16" r="11.8" fill="' + f1 + '" ' + st + '/>';
+        b += '<ellipse cx="16" cy="16" rx="5.2" ry="11.5" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.88"/>';
+        b += '<path d="M4.4 16h23.2M6.8 10.2h18.4M6.8 21.8h18.4" stroke="' + f3 + '" stroke-width="1.3" stroke-opacity="0.88"/>';
+        b += '<circle cx="16" cy="16" r="2.2" fill="' + f2 + '" stroke="#ffffff" stroke-width="0.7"/>';
+        break;
+      case "sliders":
+        b += '<path d="M5 8.8h22M5 16h22M5 23.2h22" stroke="' + f3 + '" stroke-width="2.8" stroke-linecap="round"/>';
+        b += '<circle cx="11.4" cy="8.8" r="3.4" fill="' + f2 + '" ' + st + '/>';
+        b += '<circle cx="21" cy="16" r="3.4" fill="' + f1 + '" ' + st + '/>';
+        b += '<circle cx="13.2" cy="23.2" r="3.4" fill="' + a2 + '" ' + st + '/>';
+        break;
+      case "copy":
+        b += '<rect x="4.8" y="4.8" width="15" height="17" rx="2.8" fill="' + f3 + '" ' + st + '/>';
+        b += '<rect x="12.2" y="10.2" width="15" height="17" rx="2.8" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M15.8 15.8h7.8M15.8 19.6h7.8M15.8 23.4h5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>';
+        break;
+      case "selectAll":
+        b += '<rect x="4.6" y="4.6" width="22.8" height="22.8" rx="4.2" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="8.2" y="8.2" width="15.6" height="15.6" rx="2.4" fill="' + f3 + '" fill-opacity="0.45" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="3 2.4"/>';
+        b += '<path d="M16 11v10M11 16h10" stroke="' + f2 + '" stroke-width="2.8" stroke-linecap="round"/>';
+        break;
+      case "sidebar":
+        b += '<rect x="3.8" y="5.6" width="24.4" height="20.8" rx="3.4" fill="' + f1 + '" ' + st + '/>';
+        b += '<path d="M7.2 5.6h6.4v20.8H7.2a3.4 3.4 0 0 1-3.4-3.4V9a3.4 3.4 0 0 1 3.4-3.4z" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M16.8 11.4h7.8M16.8 16h7.8M16.8 20.6h5.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>';
+        break;
+      case "fullscreen":
+        b += '<path d="M11.6 4.8H5.4v6.2M20.4 4.8h6.2v6.2M26.6 21v6.2h-6.2M5.4 21v6.2h6.2" fill="none" stroke="' + f1 + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+        b += '<rect x="11.4" y="11.4" width="9.2" height="9.2" rx="1.8" fill="' + f2 + '" ' + st + '/>';
+        break;
+      case "save":
+        b += '<path d="M5.6 4.6h15.8l5 5V25a2.4 2.4 0 0 1-2.4 2.4H5.6A2.4 2.4 0 0 1 3.2 25V7a2.4 2.4 0 0 1 2.4-2.4z" fill="' + f1 + '" ' + st + '/>';
+        b += '<rect x="8.8" y="4.6" width="10.4" height="6.8" rx="1.1" fill="#e2e8f0" ' + st + '/>';
+        b += '<rect x="8" y="16.2" width="16" height="11.2" rx="1.6" fill="' + f2 + '" ' + st + '/>';
+        b += '<path d="M11.2 19.8h9.6M11.2 23.4h6.8" stroke="' + ink + '" stroke-width="1.3" stroke-linecap="round"/>';
+        break;
+      default:
+        b += '<circle cx="16" cy="16" r="10.5" fill="' + f1 + '" ' + st + '/>';
     }
 
-    // 3. STORM MONOLITH duotone_pro - architectural 2-tone outline + soft accent fill
-    function renderDuotone(key, col, acc) {
-      switch (key) {
-        case "home": return '<path d="M4 10.5 12 4l8 6.5V19.5H4v-9Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M9.5 19.5v-5.5h5v5.5" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "folder": return '<path d="M3.5 6.5h6l2 2h9v11h-17v-13Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/>';
-        case "layers": return '<path d="M12 4 3.5 8.5 12 13l8.5-4.5L12 4Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M3.5 13 12 17.5 20.5 13M3.5 17 12 21.5 20.5 17" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "chart": return '<path d="M4 19.5h16M6.5 16v-4M12 16V7.5M17.5 16v-7" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.6" fill="' + acc + '"/>';
-        case "shield": return '<path d="M12 3.5 5 6.2v5.3c0 4.4 2.9 8 7 9.3 4.1-1.3 7-4.9 7-9.3V6.2L12 3.5Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="m9.2 12 2 2 3.8-4" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "settings": return '<circle cx="12" cy="12" r="3" fill="' + acc + '" fill-opacity="0.22" stroke="' + acc + '" stroke-width="1.75"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "search": return '<circle cx="10.8" cy="10.8" r="6.5" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="m15.8 15.8 4.4 4.4" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "play": return '<path d="M7 5.5 18.5 12 7 18.5v-13Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/>';
-        case "cloud": return '<path d="M7 16.5H6a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.6-1.1 3.7 3.7 0 0 1 1.7 7.1" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><path d="M12 11.5v7.5m0 0-2.5-2.5M12 19l2.5-2.5" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "cpu": return '<rect x="6" y="6" width="12" height="12" rx="2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><rect x="9.5" y="9.5" width="5" height="5" fill="' + acc + '"/>';
-        case "lock": return '<path d="M8 10.5V7.8a4 4 0 1 1 8 0v2.7" stroke="' + acc + '" stroke-width="1.75"/><rect x="5" y="10.5" width="14" height="10" rx="2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/>';
-        case "palette": return '<path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.4a2.1 2.1 0 0 0 0-4.2h-.7a1.6 1.6 0 0 1 0-3.2H15a5.5 5.5 0 0 0 5.5-5.5A4.1 4.1 0 0 0 12 3.5Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/>';
-        case "torrent": return '<path d="M12 4a8 8 0 1 1-6.9 4" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><path d="M5 4.8v3.6h3.6" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5v7.5m0 0-3-3m3 3 3-3" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "reader": return '<path d="M4 7c2.8-1 5.6-.6 8 .8v11c-2.4-1.4-5.2-1.8-8-.8V7Zm16 0c-2.8-1-5.6-.6-8 .8v11c2.4-1.4 5.2-1.8 8-.8V7Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/>';
-        case "launcher": return '<path d="M15 4c3 0 5 1 5 5-1.5 3-4 5.5-7 7L8 11c1.5-3 4-5.5 7-7Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M7.5 16.5c-2 .4-2.8 1.4-3 3.2 1.8-.2 2.8-1 3.2-3" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "music": return '<path d="M5 13.5V11a7 7 0 0 1 14 0v2.5" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><rect x="4" y="12.5" width="3.5" height="6.5" rx="1.4" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><rect x="16.5" y="12.5" width="3.5" height="6.5" rx="1.4" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M10.4 13v5M13.6 10.5v7.5" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "tags": return '<path d="M4.5 11.4 11.4 4.5H19v7.6l-6.9 6.9a1.5 1.5 0 0 1-2.1 0l-5.5-5.5a1.5 1.5 0 0 1 0-2.1Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><circle cx="15.3" cy="8.7" r="1.4" fill="' + acc + '"/>';
-        case "remote": return '<rect x="3.5" y="5.5" width="13.5" height="9.5" rx="1.8" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><rect x="14.2" y="10" width="6.2" height="9" rx="1.2" fill="' + acc + '" fill-opacity="0.22" stroke="' + acc + '" stroke-width="1.75"/>';
-        case "archive": return '<rect x="4" y="8.5" width="16" height="11" rx="2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><rect x="3" y="4.5" width="18" height="4" rx="1.2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M12 5v14" stroke="' + acc + '" stroke-width="1.8"/>';
-        case "installer": return '<path d="M12 3.5 19.5 7.8v8.4L12 20.5 4.5 16.2V7.8L12 3.5Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 8.2v6.6m0 0-2.6-2.6m2.6 2.6 2.6-2.6" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "emulator": return '<rect x="3" y="7.5" width="18" height="10" rx="4.5" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M7.8 10.6v3.8M5.9 12.5h3.8" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="15.4" cy="11.2" r="1.1" fill="' + acc + '"/><circle cx="17.2" cy="13.6" r="1.1" fill="' + acc + '"/>';
-        case "vpn": return '<circle cx="12" cy="12" r="7.5" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M5 12h14M12 4.5c2.2 2 2.2 13 0 15M12 4.5c-2.2 2-2.2 13 0 15" stroke="' + acc + '" stroke-width="1.5"/>';
-        case "minerva": return '<path d="M12 3.2 4.8 6.2v5.4c0 4.6 3.1 8.3 7.2 9.6 4.1-1.3 7.2-5 7.2-9.6V6.2L12 3.2Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M13 6.8 8.6 13h3.2l-1 4.6L15.4 11h-3.2l.8-4.2Z" stroke="' + acc + '" stroke-width="1.6" stroke-linejoin="round"/>';
-        case "keys": return '<circle cx="8" cy="12" r="4" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M12 12h8.2M16.5 12v3M19 12v2.2" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "terminal": return '<rect x="3" y="4.8" width="18" height="14.4" rx="2.4" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="m7 9.4 3 2.6-3 2.6" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 14.6h4.8" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/>';
-        case "database": return '<ellipse cx="12" cy="7" rx="7" ry="2.8" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" stroke="' + col + '" stroke-width="1.75"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8" stroke="' + acc + '" stroke-width="1.75"/>';
-        case "legal": return '<path d="M12 4.5v14.2M8 19h8M5.2 8h13.6" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><path d="M6 8 4 13h4L6 8Zm12 0-2 5h4l-2-5Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + acc + '" stroke-width="1.5" stroke-linejoin="round"/>';
-        case "bell": return '<path d="M12 4a5 5 0 0 0-5 5v3.6L5 15.8h14l-2-3.2V9a5 5 0 0 0-5-5Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><circle cx="12" cy="18.2" r="1.6" fill="' + acc + '"/>';
-        case "trash": return '<path d="M5.5 7h13M9.2 7V5h5.6v2" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/>';
-        case "sync": return '<path d="M6.8 9.6A5.6 5.6 0 0 1 16.8 9M14 9h3V6" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.2 14.4A5.6 5.6 0 0 1 7.2 15M10 15H7v3" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>';
-        case "download": return '<path d="M12 4.5v10m0 0-3.6-3.6M12 14.5l3.6-3.6" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16.8v2a1.4 1.4 0 0 0 1.4 1.4h11.2a1.4 1.4 0 0 0 1.4-1.4v-2" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "sparkles": return '<path d="M12 3.8 13.8 9 19 10.8 13.8 12.6 12 17.8 10.2 12.6 5 10.8 10.2 9 12 3.8Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><path d="M18.2 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="' + acc + '"/>';
-        case "wifi": return '<path d="M3.8 9.2a11.6 11.6 0 0 1 16.4 0" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 12.6a6.8 6.8 0 0 1 9.6 0" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="2.1" fill="' + acc + '" fill-opacity="0.25" stroke="' + acc + '" stroke-width="1.6"/>';
-        case "router": return '<path d="M6 11.5V6M10 11.5V4.8M14 11.5V4.8M18 11.5V6" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/><rect x="3.2" y="11.2" width="17.6" height="7.8" rx="2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><circle cx="7.6" cy="15.1" r="1.1" fill="' + acc + '"/><circle cx="12" cy="15.1" r="1.1" fill="' + acc + '"/><circle cx="16.4" cy="15.1" r="1.1" fill="' + acc + '"/>';
-        case "speed": return '<path d="M4.2 17.4a8.4 8.4 0 1 1 15.6 0" fill="' + acc + '" fill-opacity="0.16" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.2 15.8 9.2" stroke="' + acc + '" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.8" fill="' + acc + '"/>';
-        case "usb": return '<path d="M12 4.4v13M9.4 7l2.6-2.6L14.6 7" stroke="' + acc + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12.4 8 10V8.2M12 14l4-2.4V9.8" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.8" fill="' + acc + '" fill-opacity="0.25" stroke="' + col + '" stroke-width="1.6"/>';
-        case "globe": return '<circle cx="12" cy="12" r="7.8" fill="' + acc + '" fill-opacity="0.20" stroke="' + col + '" stroke-width="1.75"/><path d="M4.4 12h15.2M12 4.2c2.3 2 2.3 13.6 0 15.6M12 4.2c-2.3 2-2.3 13.6 0 15.6" stroke="' + acc + '" stroke-width="1.4"/>';
-        case "sliders": return '<path d="M4 7h16M4 12h16M4 17h16" stroke="' + col + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="8.8" cy="7" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/><circle cx="15.2" cy="12" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/><circle cx="10.2" cy="17" r="2.2" fill="' + acc + '" fill-opacity="0.3" stroke="' + acc + '" stroke-width="1.6"/>';
-        case "copy": return '<rect x="8.5" y="8" width="11.5" height="12" rx="2.2" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M6 16H5a1.8 1.8 0 0 1-1.8-1.8V5.8A1.8 1.8 0 0 1 5 4h7.8a1.8 1.8 0 0 1 1.8 1.8V6.5" stroke="' + acc + '" stroke-width="1.75" stroke-linecap="round"/>';
-        case "selectAll": return '<rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/><path d="M12 8v8M8 12h8" stroke="' + acc + '" stroke-width="1.9" stroke-linecap="round"/>';
-        case "sidebar": return '<rect x="3" y="4.5" width="18" height="15" rx="2.6" fill="' + acc + '" fill-opacity="0.16" stroke="' + col + '" stroke-width="1.75"/><path d="M9.2 4.5v15" stroke="' + col + '" stroke-width="1.75"/><rect x="3.8" y="5.3" width="4.6" height="13.4" rx="1.2" fill="' + acc + '" fill-opacity="0.36"/>';
-        case "fullscreen": return '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="' + col + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.2" fill="' + acc + '" fill-opacity="0.28" stroke="' + acc + '" stroke-width="1.5"/>';
-        case "save": return '<path d="M5 4h11l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V5.5A1.5 1.5 0 0 1 5 4Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75" stroke-linejoin="round"/><rect x="7.5" y="4" width="6.5" height="4.8" rx="0.6" stroke="' + col + '" stroke-width="1.4"/><rect x="7" y="13" width="10" height="7.5" rx="0.8" fill="' + acc + '" fill-opacity="0.28" stroke="' + acc + '" stroke-width="1.5"/>';
-        default: return '<path d="M4 10.5 12 4l8 6.5V19.5H4v-9Z" fill="' + acc + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="1.75"/>';
-      }
-    }
-
-    // 4. STORM MONOLITH neo_enamel - saturated glass enamel badge with crisp white core glyph
-    function renderNeoEnamel(key) {
-      var pal = MONOLITH_ENAMEL_PAL[key] || MONOLITH_ENAMEL_PAL.home;
-      var inner = "";
-      switch (key) {
-        case "home": inner = '<path d="M6 12.2 12 7l6 5.2v6.3h-4.2v-4h-3.6v4H6v-6.3Z" fill="#ffffff"/><path d="M5 12.2 12 6.2l7 6" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "folder": inner = '<path d="M5.5 8.5A1.5 1.5 0 0 1 7 7h3.5l1.5 1.6H17a1.5 1.5 0 0 1 1.5 1.5v6.4A1.5 1.5 0 0 1 17 18H7a1.5 1.5 0 0 1-1.5-1.5v-8Z" fill="#ffffff"/><rect x="8" y="12.2" width="8" height="2" rx="1" fill="' + pal.a + '"/>'; break;
-        case "layers": inner = '<path d="m12 6.2 6.8 3.4L12 13 5.2 9.6 12 6.2Z" fill="#ffffff"/><path d="m5.6 12.8 6.4 3.2 6.4-3.2M5.6 15.8 12 19l6.4-3.2" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "chart": inner = '<rect x="6" y="12.8" width="2.6" height="5.2" rx="0.9" fill="#ffffff"/><rect x="10.7" y="9.2" width="2.6" height="8.8" rx="0.9" fill="' + pal.a + '"/><rect x="15.4" y="6.8" width="2.6" height="11.2" rx="0.9" fill="#ffffff"/>'; break;
-        case "shield": inner = '<path d="M12 5.6 6.8 7.8v4.2c0 3.4 2.2 6.1 5.2 7.1 3-1 5.2-3.7 5.2-7.1V7.8L12 5.6Z" fill="#ffffff"/><path d="m9.4 12.1 1.8 1.8 3.6-3.7" stroke="' + pal.dark + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "settings": inner = '<circle cx="12" cy="12" r="4.8" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="3.2 2"/><circle cx="12" cy="12" r="2.2" fill="' + pal.a + '"/>'; break;
-        case "search": inner = '<circle cx="10.8" cy="10.8" r="4.6" fill="#ffffff" fill-opacity="0.25" stroke="#ffffff" stroke-width="2.1"/><path d="m14.5 14.5 3.6 3.6" stroke="' + pal.a + '" stroke-width="2.4" stroke-linecap="round"/>'; break;
-        case "play": inner = '<path d="M9 7.2 17.5 12 9 16.8V7.2Z" fill="#ffffff"/><circle cx="16.5" cy="7.2" r="1.4" fill="' + pal.a + '"/>'; break;
-        case "cloud": inner = '<path d="M8 15.5H7.2a3 3 0 0 1-.3-6 4.2 4.2 0 0 1 8.2-.9 2.9 2.9 0 0 1 1.3 5.6" fill="#ffffff"/><path d="M12 11.8v6m0 0-2-2m2 2 2-2" stroke="' + pal.a + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "cpu": inner = '<rect x="7.5" y="7.5" width="9" height="9" rx="1.8" fill="#ffffff"/><rect x="10" y="10" width="4" height="4" rx="0.8" fill="' + pal.a + '"/><path d="M10 5v2.2M14 5v2.2M10 16.8V19M14 16.8V19M5 10h2.2M5 14h2.2M16.8 10H19M16.8 14H19" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>'; break;
-        case "lock": inner = '<path d="M9 11V8.8a3 3 0 1 1 6 0V11" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/><rect x="6.8" y="10.8" width="10.4" height="7.6" rx="2" fill="#ffffff"/><circle cx="12" cy="14.5" r="1.3" fill="' + pal.dark + '"/>'; break;
-        case "palette": inner = '<path d="M12 6a6 6 0 1 0 0 12h1a1.5 1.5 0 0 0 0-3h-.5a1.2 1.2 0 0 1 0-2.4H14a4 4 0 0 0 4-4A3.4 3.4 0 0 0 12 6Z" fill="#ffffff"/><circle cx="9.2" cy="11.2" r="1.1" fill="' + pal.bg + '"/><circle cx="11.4" cy="8.6" r="1.1" fill="' + pal.a + '"/><circle cx="14.5" cy="9.2" r="1.1" fill="#10b981"/>'; break;
-        case "router": inner = '<path d="M6.8 11.2V6.8M10.2 11.2V5.6M13.8 11.2V5.6M17.2 11.2V6.8" stroke="' + pal.a + '" stroke-width="1.8" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="7.2" rx="2" fill="#ffffff"/><circle cx="8" cy="14.6" r="1.2" fill="' + pal.dark + '"/><circle cx="12" cy="14.6" r="1.2" fill="' + pal.bg + '"/><circle cx="16" cy="14.6" r="1.2" fill="' + pal.a + '"/>'; break;
-        case "wifi": inner = '<path d="M5.2 10.2a10 10 0 0 1 13.6 0M8 13.2a6 6 0 0 1 8 0" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.8" r="2.1" fill="' + pal.a + '"/>'; break;
-        case "speed": inner = '<path d="M5.2 16.8a7.4 7.4 0 1 1 13.6 0" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><path d="M12 15.2 15.6 9.8" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.9" fill="#ffffff"/>'; break;
-        case "usb": inner = '<path d="M12 5.4v12M9.8 7.6 12 5.4l2.2 2.2M12 12.6l-3.4-2V9M12 14l3.4-2V10.4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.6" r="1.8" fill="' + pal.a + '"/>'; break;
-        case "globe": inner = '<circle cx="12" cy="12" r="6.6" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.9"/><path d="M5.6 12h12.8M12 5.4c2 1.8 2 11.4 0 13.2M12 5.4c-2 1.8-2 11.4 0 13.2" stroke="' + pal.a + '" stroke-width="1.4"/>'; break;
-        case "sliders": inner = '<path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/><circle cx="9.2" cy="7.5" r="2.1" fill="' + pal.a + '"/><circle cx="14.8" cy="12" r="2.1" fill="#ffffff"/><circle cx="10.4" cy="16.5" r="2.1" fill="' + pal.a + '"/>'; break;
-        case "vpn": inner = '<circle cx="12" cy="12" r="5.6" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="8" ry="3" transform="rotate(-24 12 12)" stroke="' + pal.a + '" stroke-width="1.8"/><circle cx="12" cy="12" r="1.7" fill="#ffffff"/>'; break;
-        case "terminal": inner = '<rect x="4.8" y="6.2" width="14.4" height="11.6" rx="2.2" fill="#ffffff" fill-opacity="0.20" stroke="#ffffff" stroke-width="1.8"/><path d="m7.6 10 2.6 2-2.6 2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 14.2h4" stroke="' + pal.a + '" stroke-width="2" stroke-linecap="round"/>'; break;
-        case "database": inner = '<ellipse cx="12" cy="7.6" rx="6" ry="2.3" fill="#ffffff"/><path d="M6 7.6v8.8c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3V7.6" fill="#ffffff" fill-opacity="0.88"/><path d="M6 12c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3" stroke="' + pal.dark + '" stroke-width="1.4"/><circle cx="15.2" cy="10.4" r="1" fill="' + pal.a + '"/>'; break;
-        case "sync": inner = '<path d="M7.2 10.6A5.2 5.2 0 0 1 16 8M14 8h2.6V5.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.8 13.4A5.2 5.2 0 0 1 8 16M10 16H7.4v2.6" stroke="' + pal.a + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "sparkles": inner = '<path d="M12 5 13.5 9.6 18 11.1 13.5 12.6 12 17.2 10.5 12.6 6 11.1 10.5 9.6Z" fill="#ffffff"/><circle cx="17.2" cy="7.2" r="1.4" fill="' + pal.a + '"/>'; break;
-        case "trash": inner = '<path d="M6.8 8h10.4M9.8 8V6.2h4.4V8" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round"/><path d="M8 9.2h8l-.8 8.4a1.2 1.2 0 0 1-1.2 1.1H10a1.2 1.2 0 0 1-1.2-1.1L8 9.2Z" fill="#ffffff"/><path d="M10.8 11.6v4.6M13.2 11.6v4.6" stroke="' + pal.dark + '" stroke-width="1.3" stroke-linecap="round"/>'; break;
-        case "remote": inner = '<rect x="5" y="6.8" width="10.4" height="7.6" rx="1.6" fill="#ffffff"/><rect x="13.4" y="10.6" width="5.6" height="7.6" rx="1.3" fill="' + pal.a + '" stroke="' + pal.dark + '" stroke-width="1"/><circle cx="16.2" cy="16.4" r="0.8" fill="#ffffff"/>'; break;
-        case "emulator": inner = '<rect x="4.6" y="8" width="14.8" height="8.4" rx="4" fill="#ffffff"/><path d="M8.6 10.8v2.8M7.2 12.2H10" stroke="' + pal.dark + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.6" cy="11.2" r="1" fill="' + pal.bg + '"/><circle cx="16.4" cy="13.2" r="1" fill="' + pal.a + '"/>'; break;
-        case "copy": inner = '<rect x="9" y="8.6" width="9.6" height="10.2" rx="1.8" fill="#ffffff"/><path d="M6.6 14.8H6a1.4 1.4 0 0 1-1.4-1.4V6.4A1.4 1.4 0 0 1 6 5h6.2a1.4 1.4 0 0 1 1.4 1.4V7" stroke="' + pal.a + '" stroke-width="1.9" stroke-linecap="round"/>'; break;
-        case "selectAll": inner = '<rect x="5.4" y="5.4" width="13.2" height="13.2" rx="2.6" fill="#ffffff" fill-opacity="0.24" stroke="#ffffff" stroke-width="1.9"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="' + pal.a + '" stroke-width="2.1" stroke-linecap="round"/>'; break;
-        case "sidebar": inner = '<rect x="4.8" y="6.2" width="14.4" height="11.6" rx="2.2" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/><rect x="5.4" y="6.8" width="4.4" height="10.4" rx="1.2" fill="' + pal.a + '"/>'; break;
-        case "fullscreen": inner = '<path d="M9 5.5H5.5V9M15 5.5h3.5V9M18.5 15v3.5H15M5.5 15v3.5H9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1" fill="' + pal.a + '"/>'; break;
-        case "save": inner = '<path d="M6.2 5.4h9.2l2.8 2.8V17a1.4 1.4 0 0 1-1.4 1.4H6.2A1.4 1.4 0 0 1 4.8 17V6.8a1.4 1.4 0 0 1 1.4-1.4Z" fill="#ffffff"/><rect x="8.2" y="5.4" width="5.2" height="3.8" rx="0.6" fill="' + pal.dark + '"/><rect x="7.4" y="12.2" width="9.2" height="6.2" rx="0.9" fill="' + pal.a + '"/>'; break;
-        default: inner = '<g transform="translate(12,12) scale(0.72) translate(-12,-12)">' + renderMinimal(key, "#ffffff", pal.dark) + '</g>'; break;
-      }
-      return '<rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="' + pal.bg + '"/>' +
-             '<path d="M1.5 15.5h21v1a6 6 0 0 1-6 6h-9a6 6 0 0 1-6-6v-1Z" fill="' + pal.dark + '" fill-opacity="0.45"/>' +
-             '<path d="M3 7a4.5 4.5 0 0 1 4.5-4.5h9A4.5 4.5 0 0 1 21 7v4.2C17.5 12.6 6.5 12.6 3 11.2V7Z" fill="#ffffff" fill-opacity="0.24" class="si-sheen"/>' +
-             '<rect x="2" y="2" width="20" height="20" rx="5.6" fill="none" stroke="' + pal.hi + '" stroke-opacity="0.58" stroke-width="1"/>' +
-             inner;
-    }
-
-    // 5. STORM MONOLITH vector_ink - bold illustrated vector with crisp dark outline
-    function renderVectorInk(key) {
-      var ink = "#0f172a";
-      var core = "";
-      switch (key) {
-        case "home": core = '<path d="M4.5 11 12 4.5 19.5 11v9.5h-15V11Z" fill="#60a5fa" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M2.5 11.5 12 3.2l9.5 8.3" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 11.5 12 3.2l9.5 8.3" stroke="' + ink + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="13.5" width="5" height="7" rx="1" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.4"/><circle cx="12" cy="9.5" r="1.8" fill="#fef08a" stroke="' + ink + '" stroke-width="1.2"/>'; break;
-        case "folder": core = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-12Z" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><rect x="6" y="7.8" width="12" height="4.2" rx="1" fill="#ffffff" stroke="' + ink + '" stroke-width="1.2"/><path d="M3 10.5h18v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-8Z" fill="#fb923c" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="15" r="1.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.1"/><path d="M11.5 15h6" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>'; break;
-        case "layers": core = '<path d="m12 14.5 9-4.5-9-4.5-9 4.5 9 4.5Z" fill="#34d399" stroke="' + ink + '" stroke-width="1.4" stroke-linejoin="round"/><path d="m12 19 9-4.5-9-4.5-9 4.5 9 4.5Z" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.4" stroke-linejoin="round"/><path d="m12 11 9-4.5L12 2 3 6.5 12 11Z" fill="#c084fc" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="6.5" r="1.5" fill="#fde047" stroke="' + ink + '" stroke-width="1"/>'; break;
-        case "chart": core = '<rect x="3" y="4" width="18" height="16" rx="2.6" fill="#f8fafc" stroke="' + ink + '" stroke-width="1.5"/><rect x="5.5" y="12.5" width="3" height="5.5" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.2"/><rect x="10.5" y="9" width="3" height="9" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.2"/><rect x="15.5" y="6.5" width="3" height="11.5" fill="#34d399" stroke="' + ink + '" stroke-width="1.2"/><path d="M5.5 10.5 11.5 6.5l5.5 2" stroke="#f43f5e" stroke-width="1.8" stroke-linecap="round"/>'; break;
-        case "shield": core = '<path d="M12 2.8 4.5 6v5.5c0 4.8 3.2 8.7 7.5 10 4.3-1.3 7.5-5.2 7.5-10V6L12 2.8Z" fill="#34d399" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 2.8v18.7c4.3-1.3 7.5-5.2 7.5-10V6L12 2.8Z" fill="#10b981" stroke="' + ink + '" stroke-width="1.2" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.8-5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "settings": core = '<circle cx="12" cy="12" r="8.2" fill="#818cf8" stroke="' + ink + '" stroke-width="1.5"/><circle cx="12" cy="12" r="4.6" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.4"/><circle cx="12" cy="12" r="1.8" fill="#ffffff" stroke="' + ink + '" stroke-width="1.2"/><circle cx="12" cy="5.5" r="1.2" fill="#34d399"/><circle cx="18.5" cy="12" r="1.2" fill="#f43f5e"/><circle cx="12" cy="18.5" r="1.2" fill="#38bdf8"/><circle cx="5.5" cy="12" r="1.2" fill="#fde047"/>'; break;
-        case "search": core = '<path d="m15 15 5.4 5.4-1.9 1.9-5.4-5.4 1.9-1.9Z" fill="#fb923c" stroke="' + ink + '" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10.5" cy="10.5" r="6.8" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><circle cx="10.5" cy="10.5" r="4.3" fill="#e0f2fe" stroke="' + ink + '" stroke-width="1.2"/><circle cx="8.8" cy="8.8" r="1.2" fill="#ffffff"/>'; break;
-        case "play": core = '<circle cx="12" cy="12" r="9" fill="#f472b6" stroke="' + ink + '" stroke-width="1.5"/><path d="M9.5 7.5 17 12l-7.5 4.5v-9Z" fill="#fde047" stroke="' + ink + '" stroke-width="1.4" stroke-linejoin="round"/>'; break;
-        case "cloud": core = '<path d="M6.8 16.5H5.8a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.6-1.1 3.7 3.7 0 0 1 1.7 7.1H17" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="16.2" r="4.5" fill="#34d399" stroke="' + ink + '" stroke-width="1.4"/><path d="M12 13.8v4.6m0 0-1.9-1.9M12 18.4l1.9-1.9" stroke="' + ink + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "cpu": core = '<path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><rect x="5.5" y="5.5" width="13" height="13" rx="2.2" fill="#a3e635" stroke="' + ink + '" stroke-width="1.5"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.3"/><circle cx="12" cy="12" r="1.3" fill="#fde047"/>'; break;
-        case "lock": core = '<path d="M8 10.5V7.8a4 4 0 1 1 8 0v2.7" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.5"/><rect x="7" y="12.5" width="10" height="6" rx="1.2" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="12" cy="15.5" r="1.4" fill="' + ink + '"/>'; break;
-        case "palette": core = '<path d="M12 3a9 9 0 1 0 0 18h1.5a2.1 2.1 0 0 0 0-4.2h-.7a1.6 1.6 0 0 1 0-3.2H15a5.6 5.6 0 0 0 5.6-5.6A4.5 4.5 0 0 0 12 3Z" fill="#fde68a" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><circle cx="7.8" cy="11" r="1.7" fill="#ef4444" stroke="' + ink + '" stroke-width="1.1"/><circle cx="10.8" cy="7.2" r="1.7" fill="#3b82f6" stroke="' + ink + '" stroke-width="1.1"/><circle cx="15.2" cy="7.8" r="1.7" fill="#10b981" stroke="' + ink + '" stroke-width="1.1"/><circle cx="8.5" cy="15.4" r="1.5" fill="#a855f7" stroke="' + ink + '" stroke-width="1.1"/>'; break;
-        case "router": core = '<path d="M5.8 11.4V5.6M10 11.4V4.4M14 11.4V4.4M18.2 11.4V5.6" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/><rect x="3" y="11" width="18" height="8.2" rx="2.2" fill="#818cf8" stroke="' + ink + '" stroke-width="1.5"/><path d="M5.8 15.2h12.4" stroke="#f472b6" stroke-width="1.5" stroke-linecap="round"/><circle cx="7.4" cy="15.2" r="1.3" fill="#22d3ee" stroke="' + ink + '" stroke-width="0.8"/><circle cx="12" cy="15.2" r="1.3" fill="#34d399" stroke="' + ink + '" stroke-width="0.8"/><circle cx="16.6" cy="15.2" r="1.3" fill="#fbbf24" stroke="' + ink + '" stroke-width="0.8"/>'; break;
-        case "wifi": core = '<path d="M3.6 8.8a12 12 0 0 1 16.8 0" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round"/><path d="M7 12.2a7.2 7.2 0 0 1 10 0" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="16.4" r="2.6" fill="#34d399" stroke="' + ink + '" stroke-width="1.4"/>'; break;
-        case "speed": core = '<path d="M3.8 17.6a8.8 8.8 0 1 1 16.4 0" fill="#fef3c7" fill-opacity="0.22" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><path d="M12 6.8a8.8 8.8 0 0 1 8.2 10.8" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/><path d="M12 15.4 16 9.2" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/><path d="M12 15.4 16 9.2" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15.4" r="2.3" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.3"/>'; break;
-        case "usb": core = '<path d="M12 4.4v13.2M9.2 7.2 12 4.4l2.8 2.8M12 12.2 7.8 9.8V8.4M12 14l4.2-2.4V9.8" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.8" cy="7.6" r="1.8" fill="#34d399" stroke="' + ink + '" stroke-width="1.2"/><rect x="14.4" y="7.6" width="3.2" height="3.2" rx="0.6" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="12" cy="17.8" r="2.2" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.3"/>'; break;
-        case "globe": core = '<circle cx="12" cy="12" r="8.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="3.8" ry="8.2" fill="#34d399" fill-opacity="0.45" stroke="' + ink + '" stroke-width="1.2"/><path d="M3.8 12h16.4M5 8.2h14M5 15.8h14" stroke="#fef08a" stroke-width="1.3"/>'; break;
-        case "sliders": core = '<path d="M4 6.8h16M4 12h16M4 17.2h16" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><circle cx="8.8" cy="6.8" r="2.7" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.4"/><circle cx="15.4" cy="12" r="2.7" fill="#c084fc" stroke="' + ink + '" stroke-width="1.4"/><circle cx="10.2" cy="17.2" r="2.7" fill="#34d399" stroke="' + ink + '" stroke-width="1.4"/>'; break;
-        case "vpn": core = '<circle cx="12" cy="12" r="6.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="9.2" ry="3.4" transform="rotate(-24 12 12)" stroke="#34d399" stroke-width="2.2"/><path d="M6.2 12h11.6" stroke="#e0f2fe" stroke-width="1.2"/>'; break;
-        case "terminal": core = '<rect x="3" y="4.8" width="18" height="14.4" rx="2.6" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><rect x="4.8" y="6.6" width="14.4" height="10.8" rx="1.6" fill="#0f172a"/><path d="m7.2 9.8 3 2.4-3 2.4" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="13.5" width="5" height="2" rx="0.6" fill="#fde047"/>'; break;
-        case "database": core = '<path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><ellipse cx="12" cy="7" rx="7" ry="2.8" fill="#bae6fd" stroke="' + ink + '" stroke-width="1.5"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8" stroke="' + ink + '" stroke-width="1.2"/><circle cx="16" cy="10.4" r="1.1" fill="#34d399"/><circle cx="16" cy="15" r="1.1" fill="#fde047"/>'; break;
-        case "sync": core = '<path d="M6 10.8A6.2 6.2 0 0 1 17 7.6M14.4 7.6h3.2V4.4" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 13.2A6.2 6.2 0 0 1 7 16.4M9.6 16.4H6.4v3.2" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; break;
-        case "sparkles": core = '<path d="M12 3.4 13.9 9.4 20 11.4 13.9 13.4 12 19.4 10.1 13.4 4 11.4 10.1 9.4Z" fill="#f472b6" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7 13 10.4 16.4 11.4 13 12.4 12 15.8 11 12.4 7.6 11.4 11 10.4Z" fill="#fde047"/>'; break;
-        case "trash": core = '<path d="M5.4 7h13.2M9.2 7V4.6h5.6V7" stroke="#fb7185" stroke-width="2.3" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="#cbd5e1" stroke="' + ink + '" stroke-width="1.5"/><path d="M10.2 11v6.2M13.8 11v6.2" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/>'; break;
-        case "remote": core = '<rect x="3.2" y="5" width="13.4" height="9.6" rx="1.8" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><rect x="14.6" y="10" width="6.2" height="9.4" rx="1.3" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><circle cx="17.7" cy="17.2" r="0.9" fill="#fde047"/>'; break;
-        case "emulator": core = '<rect x="2.8" y="7.4" width="18.4" height="9.8" rx="4.6" fill="#c084fc" stroke="' + ink + '" stroke-width="1.5"/><path d="M7.6 10.3v4.2M5.5 12.4h4.2" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="15.4" cy="11.1" r="1.2" fill="#ef4444" stroke="' + ink + '" stroke-width="0.9"/><circle cx="17.6" cy="12.4" r="1.2" fill="#38bdf8" stroke="' + ink + '" stroke-width="0.9"/><circle cx="15.4" cy="13.7" r="1.2" fill="#34d399" stroke="' + ink + '" stroke-width="0.9"/>'; break;
-        case "copy": core = '<rect x="4" y="3.5" width="11.5" height="13.5" rx="2.4" fill="#818cf8" stroke="' + ink + '" stroke-width="1.5"/><rect x="8.5" y="7" width="11.5" height="13.5" rx="2.4" fill="#38bdf8" stroke="' + ink + '" stroke-width="1.5"/><path d="M11 11.4h6.4M11 14.4h6.4" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>'; break;
-        case "selectAll": core = '<rect x="3.5" y="3.5" width="17" height="17" rx="3.4" fill="#c084fc" stroke="' + ink + '" stroke-width="1.5"/><path d="M12 8v8M8 12h8" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>'; break;
-        case "sidebar": core = '<rect x="3" y="4.2" width="18" height="15.6" rx="2.8" fill="#f8fafc" stroke="' + ink + '" stroke-width="1.5"/><path d="M5.8 4.2h4.2v15.6H5.8a2.8 2.8 0 0 1-2.8-2.8V7a2.8 2.8 0 0 1 2.8-2.8Z" fill="#22d3ee" stroke="' + ink + '" stroke-width="1.4"/><path d="M12.6 8.5h5.8M12.6 12h5.8M12.6 15.5h4" stroke="#6366f1" stroke-width="1.7" stroke-linecap="round"/>'; break;
-        case "fullscreen": core = '<path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.4" fill="#fbbf24" stroke="' + ink + '" stroke-width="1.4"/>'; break;
-        case "save": core = '<path d="M4.5 3.5h11.6L20 7.4V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3 19V5a1.5 1.5 0 0 1 1.5-1.5Z" fill="#34d399" stroke="' + ink + '" stroke-width="1.5"/><rect x="6.6" y="3.5" width="7.4" height="5" rx="0.8" fill="#e0f2fe" stroke="' + ink + '" stroke-width="1.2"/><rect x="6.2" y="12.2" width="11.6" height="8.3" rx="1.1" fill="#fde68a" stroke="' + ink + '" stroke-width="1.2"/>'; break;
-        default:
-          var pal = PRISM_PAL[key] || PRISM_PAL.home;
-          return '<circle cx="12" cy="12" r="9.4" fill="' + pal[0] + '" fill-opacity="0.22" stroke="' + pal[0] + '" stroke-opacity="0.88" stroke-width="1.35"/>' +
-                 '<g transform="translate(12,12) scale(0.84) translate(-12,-12)" stroke="' + ink + '" stroke-width="0.35" stroke-linejoin="round">' + renderStudio3D(key) + '</g>';
-      }
-      return '<g class="si-sheen">' + core + '</g>';
+    if (s.useGlint) b += '<path d="M9.5 8.5l4-2.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.88"/>';
+    if (s.useSlash) b += '<path d="M8.5 23.5L15 10" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.58"/>';
+    if (s.useNeon) b += '<circle cx="16" cy="16" r="12.6" fill="none" stroke="' + a1 + '" stroke-width="0.9" stroke-dasharray="3.5 4" opacity="0.85"/>';
+    if (s.useChrome) b += '<circle cx="23.5" cy="8.5" r="1.15" fill="#ffffff"/>';
+    if (s.useCel) b += '<circle cx="24.5" cy="7.5" r="1.1" fill="#ffffff"/>';
+    return b;
     }
 
     function render(key, size, packId, onAccent) {
       var pk = normPack(packId);
-      var k = PRISM_PAL[key] ? key : "home";
-      var sz = size || 18;
-      var body = "";
-      if (pk === "minimal") {
-        body = renderMinimal(k, onAccent ? "currentColor" : (MONOLITH_MINIMAL_COLORS[k] || "#3b82f6"));
-      } else if (pk === "duotone_pro") {
-        var acc = onAccent ? "currentColor" : ("var(--t-accent, " + (PRISM_PAL[k][0] || "#8b5cf6") + ")");
-        body = renderDuotone(k, "currentColor", acc);
-      } else if (pk === "neo_enamel") {
-        body = renderNeoEnamel(k);
-      } else if (pk === "vector_ink") {
-        body = renderVectorInk(k);
-      } else {
-        body = renderStudio3D(k);
-      }
-      return '<svg class="storm-ico si-pack-' + pk + '" data-storm-icon="' + k + '" data-storm-pack="' + pk + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" style="display:block;flex-shrink:0;" aria-hidden="true">' + body + '</svg>';
+      var k = PAL[key] ? key : "home";
+      var sz = size || 20;
+      var s = buildStyle(pk, PAL[k]);
+      var body = buildBody(k, s);
+      var accentTok = (pk === "anodized_neon_precision" || pk === "luxe_electro_3d") ? "color:var(--ico-cyan, " + s.a2 + ");" : "color:var(--ico-violet, " + s.f1 + ");";
+      return '<svg class="storm-ico si-pack-' + pk + '" data-storm-icon="' + k + '" data-storm-pack="' + pk + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" fill="none" shape-rendering="geometricPrecision" style="display:block;flex-shrink:0;' + accentTok + '" aria-hidden="true">' + body + '</svg>';
+    }
+
+    function getProgramIconKey(n) {
+      var s = String(n || "").toLowerCase();
+      if (s.indexOf("rt") >= 0 || s.indexOf("vpn") >= 0) return "vpn";
+      return "shield";
     }
 
     return {
@@ -3622,7 +3678,7 @@
       APPROVED_PACKS: PRISM_PACK_IDS,
       normalizePackId: normPack,
       render: render,
-      getProgramIconKey: function (n) { return String(n || "").toLowerCase().indexOf("rt") >= 0 ? "vpn" : "shield"; }
+      getProgramIconKey: getProgramIconKey
     };
   })();
 
@@ -3853,7 +3909,7 @@
   var StormContextHelp = { show: function (el, msg) { StormTooltip.show(el, msg); }, hide: function () { StormTooltip.hide(); } };
   var StormOnboardingTour = { active: false, start: function () { return false; } };
 
-  /* Law 84: VersionBadge, CookieConsent, LegalFooter & File-Safe SiteShield */
+  /* Law 84 (DEF-037 / DEF-046 / DEF-049): VersionBadge, Dual CookieConsent, LegalFooter & File-Safe SiteShield */
   var StormVersionBadge = {
     render: function (v) { return '<span class="storm-version-badge">' + escHtml(String(v || STORM_VERSION).replace(/^[vV]+/, "")) + '</span>'; }
   };
@@ -3878,39 +3934,215 @@
       if (raw && !ck) { writeCookie(raw); }
       return raw;
     }
+    function closeBanner() {
+      var el = document.getElementById("stormCookieBanner");
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+    function save(analytics) {
+      var raw = JSON.stringify({ essential: true, analytics: !!analytics, ts: new Date().toISOString() });
+      try { if (window.localStorage) window.localStorage.setItem(KEY, raw); } catch (e) { stormNoteErr("cookie_ls_w", e); }
+      writeCookie(raw);
+      setSaved("storm_storage_notice_ok", "1");
+      StormConsentLog.record(analytics ? "cookies_all" : "cookies_essential", true);
+      return raw;
+    }
+    function mount(opts) {
+      var cfg = opts || {};
+      if (IN_IFRAME || !document.body) return null;
+      if (!cfg.force && readStored()) return null;
+      closeBanner();
+      var en = isEnglishUi();
+      var el = document.createElement("aside");
+      el.id = "stormCookieBanner";
+      el.className = "storm-cookie-banner";
+      el.setAttribute("role", "region");
+      el.setAttribute("aria-label", en ? "Cookie Preferences" : "Настройки Cookies");
+      el.innerHTML =
+        '<div class="storm-cookie-head">' +
+          '<span class="storm-cookie-title">' + (en ? 'Cookie & Local Storage Settings' : 'Настройки Cookies и локального хранилища') + '</span>' +
+          '<button type="button" class="storm-cookie-close" id="storm-ck-close" aria-label="' + (en ? 'Close and keep essential' : 'Закрыть и оставить необходимые') + '">&times;</button>' +
+        '</div>' +
+        '<p class="storm-cookie-text">' + (en
+          ? 'STORM ASUS RT-87U stores theme, accent, language, icon pack, and UI preferences locally in localStorage and cookie (1 year, SameSite=Lax). No personal data is sent to third parties.'
+          : 'STORM ASUS RT-87U хранит тему, акцент, язык, набор иконок и настройки интерфейса локально в localStorage и cookie (1 год, SameSite=Lax). Персональные данные третьим лицам не передаются.') + '</p>' +
+        '<div class="storm-cookie-actions">' +
+          '<button type="button" class="storm-cookie-btn" id="storm-ck-essential">' + (en ? 'Essential only' : 'Только необходимые') + '</button>' +
+          '<button type="button" class="storm-cookie-btn is-primary" id="storm-ck-accept">' + (en ? 'Accept all' : 'Принять все') + '</button>' +
+        '</div>';
+      document.body.appendChild(el);
+      document.getElementById("storm-ck-close").addEventListener("click", function () { save(false); closeBanner(); });
+      document.getElementById("storm-ck-essential").addEventListener("click", function () { save(false); closeBanner(); });
+      document.getElementById("storm-ck-accept").addEventListener("click", function () { save(true); closeBanner(); });
+      return el;
+    }
     return {
       KEY: KEY,
-      save: function (analytics) {
-        var raw = JSON.stringify({ essential: true, analytics: !!analytics, ts: new Date().toISOString() });
-        try { if (window.localStorage) window.localStorage.setItem(KEY, raw); } catch (e) { stormNoteErr("cookie_ls_w", e); }
-        writeCookie(raw);
-        setSaved("storm_storage_notice_ok", "1");
-        return raw;
-      },
+      save: save,
+      read: readStored,
+      mount: mount,
+      reopen: function () { return mount({ force: true }); },
       ensure: function () {
         if (readStored()) return;
-        this.save(false);
-        StormConsentLog.record("local_storage_only", true);
+        save(false);
       }
     };
   })();
-  var StormLegalFooter = {
-    ensure: function () {
-      if (IN_IFRAME || document.querySelector(".storm-legal-footer") || !document.body) return;
+
+  var StormLegalFooter = (function () {
+    function openLegalModal(kind) {
+      var isPrivacy = (kind === "privacy");
+      var en = isEnglishUi();
+      var modalId = "storm-legal-modal";
+      var old = document.getElementById(modalId);
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var title = isPrivacy
+        ? (en ? "Privacy Policy - STORM TEAM" : "Политика конфиденциальности - STORM TEAM")
+        : (en ? "Terms of Use - STORM TEAM" : "Условия использования - STORM TEAM");
+      var body = isPrivacy
+        ? (en
+            ? "STORM ASUS RT-87U runs locally on your router. Theme, accent, language, icon pack, scale, and cookie consent settings are stored locally (localStorage and cookie, 1 year, SameSite=Lax). Zero personal telemetry is transmitted to external third parties."
+            : "Интерфейс STORM ASUS RT-87U работает локально на вашем маршрутизаторе. Настройки темы, акцента, языка, комплекта иконок, масштаба и согласия Cookies сохраняются локально (localStorage и cookie, 1 год, SameSite=Lax). Персональные данные не передаются третьим лицам.")
+        : (en
+            ? "All STORM PRISM interface components, icon sets, themes, and custom modules are developed by STORM TEAM. All rights reserved. Firmware components follow their respective open-source licenses (GPLv2 / THIRD-PARTY-NOTICES.md)."
+            : "Все интерфейсы, комплекты иконок, темы и модули STORM PRISM разработаны STORM TEAM. Все права защищены. Компоненты прошивки распространяются согласно открытым лицензиям (GPLv2 / THIRD-PARTY-NOTICES.md).");
+      var bd = document.createElement("div");
+      bd.id = modalId;
+      bd.className = "storm-modal-backdrop open";
+      bd.setAttribute("role", "dialog");
+      bd.setAttribute("aria-modal", "true");
+      bd.setAttribute("aria-label", title);
+      bd.innerHTML =
+        '<div class="storm-modal-card">' +
+          '<div class="storm-modal-hdr">' +
+            '<span class="storm-modal-title">' + escHtml(title) + '</span>' +
+            '<button type="button" class="hv-btn" id="storm-legal-close">Esc</button>' +
+          '</div>' +
+          '<div class="storm-modal-body">' +
+            '<p class="storm-dialog-msg">' + escHtml(body) + '</p>' +
+          '</div>' +
+          '<div class="storm-dialog-actions">' +
+            '<button type="button" class="hv-btn hv-btn-primary" id="storm-legal-ok">' + (en ? 'Close' : 'Закрыть') + '</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(bd);
+      function close() {
+        StormModalStack.remove(modalId);
+        if (bd.parentNode) bd.parentNode.removeChild(bd);
+      }
+      StormModalStack.push(modalId, close);
+      bd.addEventListener("click", function (ev) { if (ev.target === bd) close(); });
+      document.getElementById("storm-legal-close").addEventListener("click", close);
+      document.getElementById("storm-legal-ok").addEventListener("click", close);
+    }
+
+    function ensure() {
+      if (IN_IFRAME || document.querySelector(".storm-legal-footer") || !document.body) return null;
+      var yr = new Date().getFullYear();
+      var en = isEnglishUi();
       var ft = document.createElement("footer");
+      ft.id = "stormLegalFooter";
       ft.className = "storm-legal-footer";
       ft.setAttribute("role", "contentinfo");
-      ft.innerHTML =
-        '<span class="storm-legal-copy">' + (isEnglishUi() ? '&copy; 2026 STORM TEAM. All rights reserved.' : '&copy; 2026 STORM TEAM. Все права защищены.') + '</span>' +
-        '<span class="storm-legal-links">' +
-          '<span class="storm-version-badge">' + escHtml(STORM_VERSION) + '</span>' +
-        '</span>';
+      ft.setAttribute("aria-label", en ? "STORM TEAM legal information" : "Правовая информация STORM TEAM");
+
+      var copy = document.createElement("span");
+      copy.className = "storm-legal-copy";
+      copy.appendChild(document.createTextNode("STORM ASUS RT-87U " + STORM_VERSION + (en ? " | Developed by STORM TEAM | " : " | Разработано STORM TEAM | ")));
+      var cSign = document.createElement("span");
+      cSign.className = "storm-copyright-sign";
+      cSign.setAttribute("data-no-emoji-replace", "1");
+      cSign.textContent = "\u00A9";
+      copy.appendChild(cSign);
+      copy.appendChild(document.createTextNode(" " + yr + (en ? " STORM TEAM. All rights reserved." : " STORM TEAM. Все права защищены.")));
+      ft.appendChild(copy);
+
+      var links = document.createElement("div");
+      links.className = "storm-legal-links";
+      function addBtn(label, action, fn) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "storm-legal-link";
+        b.setAttribute("data-legal-action", action);
+        b.textContent = label;
+        b.addEventListener("click", fn);
+        links.appendChild(b);
+      }
+      addBtn("Cookies", "cookies", function () { StormCookieConsent.reopen(); });
+      addBtn(en ? "Privacy" : "Конфиденциальность", "privacy", function () { openLegalModal("privacy"); });
+      addBtn(en ? "Terms" : "Условия", "terms", function () { openLegalModal("terms"); });
+      ft.appendChild(links);
       document.body.appendChild(ft);
+      return ft;
     }
-  };
-  var StormSiteShield = {
-    install: function () { return true; }
-  };
+    return { ensure: ensure, mount: ensure, openLegalModal: openLegalModal };
+  })();
+
+  var StormSiteShield = (function () {
+    function isFileOrEditableTarget(el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], pre, code, [data-allow-copy="1"]')) return true;
+      if (el.closest('a[download], a[href^="blob:"], a[href^="data:"], [data-storm-download], [data-allow-download="1"], input[type="file"], [data-storm-dropzone], .storm-dropzone')) return true;
+      return false;
+    }
+    function hasFilesTransfer(ev) {
+      try {
+        if (!ev || !ev.dataTransfer || !ev.dataTransfer.types) return false;
+        return Array.prototype.indexOf.call(ev.dataTransfer.types, "Files") >= 0;
+      } catch (e) { stormNoteErr("shield_dt", e); return false; }
+    }
+    function enable(opts) {
+      var cfg = opts || {};
+      var hostEl = document.documentElement;
+      if (!hostEl) return { isEnabled: function () { return false; } };
+      if (hostEl.getAttribute("data-storm-shield") === "active") return { isEnabled: function () { return true; } };
+      var allowAppSave = (cfg.allowAppSave !== false);
+      hostEl.classList.add("storm-shield-active");
+      hostEl.setAttribute("data-storm-shield", "active");
+      hostEl.setAttribute("data-storm-frame-status", (window.self !== window.top) ? "framed" : "top");
+
+      var onCopyCut = function (e) {
+        if (isFileOrEditableTarget(e.target)) return;
+        var sel = window.getSelection ? window.getSelection() : null;
+        var anchor = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+        if (anchor && isFileOrEditableTarget(anchor)) return;
+        e.preventDefault();
+      };
+      var onSelectStart = function (e) {
+        if (isFileOrEditableTarget(e.target)) return;
+        e.preventDefault();
+      };
+      var onDragStart = function (e) {
+        if (hasFilesTransfer(e) || isFileOrEditableTarget(e.target)) return;
+        var t = e.target && e.target.nodeType === 1 ? e.target : null;
+        if (t && t.closest('[draggable="true"]')) return;
+        if (t && (t.tagName === "IMG" || t.tagName === "SVG" || t.closest("svg"))) e.preventDefault();
+      };
+      var onKeyDown = function (e) {
+        var ctrl = e.ctrlKey || e.metaKey;
+        var code = e.code || "";
+        if (ctrl && !e.shiftKey && !e.altKey && code === "KeyU") { e.preventDefault(); return; }
+        if (!allowAppSave && ctrl && !e.shiftKey && !e.altKey && code === "KeyS" && !isFileOrEditableTarget(e.target)) { e.preventDefault(); return; }
+      };
+      hostEl.addEventListener("copy", onCopyCut);
+      hostEl.addEventListener("cut", onCopyCut);
+      hostEl.addEventListener("selectstart", onSelectStart);
+      hostEl.addEventListener("dragstart", onDragStart);
+      document.addEventListener("keydown", onKeyDown);
+      return {
+        isEnabled: function () { return true; },
+        disable: function () {
+          hostEl.classList.remove("storm-shield-active");
+          hostEl.removeAttribute("data-storm-shield");
+          hostEl.removeEventListener("copy", onCopyCut);
+          hostEl.removeEventListener("cut", onCopyCut);
+          hostEl.removeEventListener("selectstart", onSelectStart);
+          hostEl.removeEventListener("dragstart", onDragStart);
+          document.removeEventListener("keydown", onKeyDown);
+        }
+      };
+    }
+    return { enable: enable, install: enable, isFileOrEditableTarget: isFileOrEditableTarget };
+  })();
 
   /* Law 87 extra helpers */
   var StormIntegrityGuard = { check: function () { return true; } };
@@ -4052,6 +4284,7 @@
       document.title = document.title.replace(/ASUS Wireless Router\s*/i, "STORM ASUS RT-87U - ");
     }
     StormKeyboardNav.ensureSkipLink();
+    StormSiteShield.enable({ allowAppSave: true });
     StormCookieConsent.ensure();
     injectTopBar();
     StormLegalFooter.ensure();
@@ -4112,7 +4345,7 @@
     DESIGN_BADGE_TEXT: "STORM PRISM",
     DEFAULT_THEME_ID: "t03",
     DEFAULT_THEME_NAME: "STORM MIDNIGHT",
-    DEFAULT_ICON_PACK: "studio_3d",
+    DEFAULT_ICON_PACK: "sculpted_toy_hd",
     OPTICAL_DOT_GRID_STEP_PX: 22,
     ICON_PACKS: ICON_PACKS,
     preset: "STORM PRISM",

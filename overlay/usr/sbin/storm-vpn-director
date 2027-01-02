@@ -1,5 +1,5 @@
 #!/bin/sh
-# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.44)
+# STORM ASUS RT-87U - VPN Director / VPN Fusion + Kill Switch + Watchdog (1.0.45)
 # Owns ip rule priorities 9501..9999 and iptables chains STORM_VPN_KS / STORM_VPN_KS_DNS / STORM_VPN_KS_DNS6.
 # Coexists cleanly with stock vpnrouting.sh (10000..10999).
 # Firewall-hook invariant: default/route-up/route-pre-down/sync-ks6 make 0 service calls and 0 nvram commit calls.

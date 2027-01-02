@@ -1,11 +1,11 @@
-"""Idempotently apply STORM ASUS RT-87U 1.0.44 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
+"""Idempotently apply STORM ASUS RT-87U 1.0.45 source patches and UI/daemon overlays to Asuswrt-Merlin 384.13_10."""
 import os
 import re
 
 SRC = "/work/asuswrt-merlin.ng"
 OVERLAY = "/overlay"
 ASSETS = "/assets"
-STORM_VER = "1.0.44"
+STORM_VER = "1.0.45"
 
 # Tiny synchronous zero-FOUC theme-init snippet executed before any CSS loads
 STORM_THEME_INIT_JS = (
@@ -17,10 +17,10 @@ STORM_THEME_INIT_JS = (
     'm=localStorage.getItem("storm_ui_anim")||"full",'
     'f=localStorage.getItem("storm_ui_font")||"Century Gothic",'
     'st=localStorage.getItem("storm_ui_struct")||"s1",'
-    'ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",'
+    'ip=localStorage.getItem("storm_ui_iconpack")||"sculpted_toy_hd",'
     'vw=localStorage.getItem("storm_ui_view")||"flagship",'
     'sc=localStorage.getItem("storm_ui_scale")||"1";'
-    'if(tm[t])t=tm[t];if(lm[a])a=lm[a];if(["minimal","studio_3d","neo_enamel","vector_ink","duotone_pro"].indexOf(ip)<0)ip="studio_3d";if(localStorage.getItem("storm_dots")==="0")d.classList.add("st-no-dots");'
+    'if(tm[t])t=tm[t];if(lm[a])a=lm[a];if(["sculpted_toy_hd","ultra_gloss_3d","jewel_enamel_chrome","hyper_vector_25d","studio_cel_vivid","anodized_neon_precision","crisp_optical_glass","vivid_porcelain_3d","premium_ink_vivid","luxe_electro_3d"].indexOf(ip)<0)ip="sculpted_toy_hd";if(localStorage.getItem("storm_dots")==="0")d.classList.add("st-no-dots");'
     'd.setAttribute("data-storm-theme",t);'
     'd.setAttribute("data-theme",t);'
     'd.setAttribute("data-storm-accent",a);'
@@ -1774,7 +1774,7 @@ def patch_www_sources():
                 '\t\t\t\t\t\t\t\t\t\t<div class="formfonttitle"><#Traffic_Analyzer#> - <#Statistic#></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-header-actions">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<button type="button" class="storm-ta-intro-btn" id="introduce_demo" onclick="introduce_demo();">'
-                '<span id="play_icon" class="storm-ta-play-svg" data-storm-ico-slot="play" data-storm-ico-sz="16"><svg class="storm-ico si-pack-studio_3d" data-storm-icon="play" data-storm-pack="studio_3d" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill="#db2777"/><path d="M12 3.5h5A4.5 4.5 0 0 1 21.5 8v8a4.5 4.5 0 0 1-4.5 4.5h-5v-17Z" fill="#be185d"/><path d="M9.4 7.8 17.2 12 9.4 16.2V7.8Z" fill="#fde047"/></svg></span>'
+                '<span id="play_icon" class="storm-ta-play-svg" data-storm-ico-slot="play" data-storm-ico-sz="16"><svg class="storm-ico si-pack-sculpted_toy_hd" data-storm-icon="play" data-storm-pack="sculpted_toy_hd" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill="#db2777"/><path d="M12 3.5h5A4.5 4.5 0 0 1 21.5 8v8a4.5 4.5 0 0 1-4.5 4.5h-5v-17Z" fill="#be185d"/><path d="M9.4 7.8 17.2 12 9.4 16.2V7.8Z" fill="#fde047"/></svg></span>'
                 '<span><#Introduce_demo#></span></button>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-switch-wrap">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<div align="center" class="left" style="width:94px; cursor:pointer;" id="traffic_analysis_enable"></div>\n'
@@ -1798,7 +1798,7 @@ def patch_www_sources():
                 '\t\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-row-right">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<div id="statistic_hint" class="storm-ta-hint">* <#Traffic_Analyzer_note#></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t\t<button type="button" class="clean_log storm-ta-clean-btn" title="' + e_clean_tip + '" onClick="httpApi.cleanLog(\'traffic_analyzer\', updateTrafficAnalyzer);">'
-                '<span data-storm-ico-slot="trash" data-storm-ico-sz="15" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;"><svg class="storm-ico si-pack-studio_3d" data-storm-icon="trash" data-storm-pack="studio_3d" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M5.4 7h13.2M9.2 7V4.8h5.6V7" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="#64748b"/><path d="M10.2 11v6.2M13.8 11v6.2" stroke="#0f172a" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/></svg></span>'
+                '<span data-storm-ico-slot="trash" data-storm-ico-sz="15" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;"><svg class="storm-ico si-pack-sculpted_toy_hd" data-storm-icon="trash" data-storm-pack="sculpted_toy_hd" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M5.4 7h13.2M9.2 7V4.8h5.6V7" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/><path d="M7 8.4h10l-.9 10.8a1.5 1.5 0 0 1-1.5 1.3H9.4a1.5 1.5 0 0 1-1.5-1.3L7 8.4Z" fill="#64748b"/><path d="M10.2 11v6.2M13.8 11v6.2" stroke="#0f172a" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/></svg></span>'
                 '<span>' + e_clean + '</span></button>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t</div>\n'
                 '\t\t\t\t\t\t\t\t\t\t</div>\n'
@@ -1847,7 +1847,7 @@ def patch_www_sources():
                 '\t\t\t\t\t\t\t\t\t\t<div class="storm-ta-canvas-wrap">\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<canvas id="traffic_chart" width="700" height="220"></canvas>\n'
                 '\t\t\t\t\t\t\t\t\t\t\t<div id="storm_ta_chart_empty" class="storm-ta-chart-empty">'
-                '<span data-storm-ico-slot="chart" data-storm-ico-sz="32" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;"><svg class="storm-ico si-pack-studio_3d" data-storm-icon="chart" data-storm-pack="studio_3d" viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.2" fill="#1e293b"/><rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="#0f172a"/><rect x="5.5" y="12.5" width="2.8" height="5.5" rx="0.9" fill="#38bdf8"/><rect x="9.6" y="9.2" width="2.8" height="8.8" rx="0.9" fill="#f59e0b"/><rect x="13.7" y="10.8" width="2.8" height="7.2" rx="0.9" fill="#a855f7"/><rect x="17.2" y="6.8" width="2.2" height="11.2" rx="0.9" fill="#10b981"/><path d="M5.5 11.8 10.4 7.8l4 2.4 4.2-4.2" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+                '<span data-storm-ico-slot="chart" data-storm-ico-sz="32" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;"><svg class="storm-ico si-pack-sculpted_toy_hd" data-storm-icon="chart" data-storm-pack="sculpted_toy_hd" viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.2" fill="#1e293b"/><rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="#0f172a"/><rect x="5.5" y="12.5" width="2.8" height="5.5" rx="0.9" fill="#38bdf8"/><rect x="9.6" y="9.2" width="2.8" height="8.8" rx="0.9" fill="#f59e0b"/><rect x="13.7" y="10.8" width="2.8" height="7.2" rx="0.9" fill="#a855f7"/><rect x="17.2" y="6.8" width="2.2" height="11.2" rx="0.9" fill="#10b981"/><path d="M5.5 11.8 10.4 7.8l4 2.4 4.2-4.2" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
                 '<span>' + e_empty_chart + '</span></div>\n'
                 '\t\t\t\t\t\t\t\t\t\t</div>\n'
                 '\t\t\t\t\t\t\t\t\t</div>\n'

@@ -11,7 +11,7 @@
 <title>STORM ASUS RT-87U - Центр управления</title>
 <meta name="color-scheme" content="only dark">
 <meta name="theme-color" content="#0a091c">
-<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"midnight").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"studio_3d",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];if(["minimal","studio_3d","neo_enamel","vector_ink","duotone_pro"].indexOf(ip)<0)ip="studio_3d";if(localStorage.getItem("storm_dots")==="0")d.classList.add("st-no-dots");d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch (e) { stormCenterNoteErr('c1', e); }})();</script>
+<script id="storm-early-theme">(function(){try{var d=document.documentElement,tm={dark:"night",elemental:"elements",cyberpunk:"cyberpunk_2077",warhammer:"warhammer_40k",storm:"electro"},lm={yellow:"amber",gold:"amber",magenta:"pink",silver:"platinum"},t=(localStorage.getItem("storm_ui_theme")||"midnight").toLowerCase().replace(/-/g,"_"),a=(localStorage.getItem("storm_ui_accent")||"violet").toLowerCase(),m=localStorage.getItem("storm_ui_anim")||"full",f=localStorage.getItem("storm_ui_font")||"Century Gothic",st=localStorage.getItem("storm_ui_struct")||"s1",ip=localStorage.getItem("storm_ui_iconpack")||"sculpted_toy_hd",vw=localStorage.getItem("storm_ui_view")||"flagship",sc=localStorage.getItem("storm_ui_scale")||"1",sw=parseInt(localStorage.getItem("storm_sidebar_width")||"268",10);if(tm[t])t=tm[t];if(lm[a])a=lm[a];if(["sculpted_toy_hd","ultra_gloss_3d","jewel_enamel_chrome","hyper_vector_25d","studio_cel_vivid","anodized_neon_precision","crisp_optical_glass","vivid_porcelain_3d","premium_ink_vivid","luxe_electro_3d"].indexOf(ip)<0)ip="sculpted_toy_hd";if(localStorage.getItem("storm_dots")==="0")d.classList.add("st-no-dots");d.setAttribute("data-storm-theme",t);d.setAttribute("data-theme",t);d.setAttribute("data-storm-accent",a);d.setAttribute("data-storm-anim",m);d.setAttribute("data-storm-font",f);d.setAttribute("data-storm-struct",st);d.setAttribute("data-storm-iconpack",ip);d.setAttribute("data-storm-view",vw);d.style.setProperty("--storm-ui-scale",sc);if(!isNaN(sw)&&sw>=224&&sw<=420)d.style.setProperty("--sidebar-width",sw+"px");if(window.self!==window.top){d.classList.add("storm-in-iframe");}}catch (e) { stormCenterNoteErr('c1', e); }})();</script>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script type="text/javascript" src="/state.js"></script>
@@ -1237,7 +1237,7 @@ function buildStormProfileObject() {
       font: document.documentElement.getAttribute("data-storm-font") || "Century Gothic",
       design_system: "STORM PRISM"
     },
-    firmware: "1.0.44",
+    firmware: "1.0.45",
     exported_at: exportedAt,
     settings: collectStormProfileSettings()
   };
@@ -1960,8 +1960,8 @@ function renderAppearanceSummary() {
   var sId = html.getAttribute("data-storm-struct") || "s1";
   var vId = html.getAttribute("data-storm-view") || "flagship";
   var fNm = html.getAttribute("data-storm-font") || "Century Gothic";
-  var ipId = html.getAttribute("data-storm-iconpack") || "studio_3d";
-  var ipMap = { minimal: "Минимал", studio_3d: "Цветной 3D", neo_enamel: "Стекло", vector_ink: "Контур", duotone_pro: "Дуотон" };
+  var ipId = html.getAttribute("data-storm-iconpack") || "sculpted_toy_hd";
+  var ipMap = { sculpted_toy_hd: "3D-Миниатюра HD", ultra_gloss_3d: "Нео-3D Глянец", jewel_enamel_chrome: "Эмаль и Хром", hyper_vector_25d: "Гипер-Вектор 2.5D", studio_cel_vivid: "Цел-Шейдинг 3D", anodized_neon_precision: "Титан и Неон", crisp_optical_glass: "Оптический Кристалл", vivid_porcelain_3d: "3D-Керамика HD", premium_ink_vivid: "Ink & Vivid", luxe_electro_3d: "Кибер-Золото" };
   var ipLbl = ipMap[ipId] || ipId;
   var tLbl = tId, aLbl = aId, aHex = "#8b5cf6";
   if (window.STORM_UI) {
@@ -2712,7 +2712,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
             <div class="storm-page-hdr">
               <div>
                 <h1 class="storm-page-h1">Центр управления STORM</h1>
-                <div class="storm-page-meta">Прошивка 1.0.44 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
+                <div class="storm-page-meta">Прошивка 1.0.45 | Драйверы 382.52545 | Wi-Fi Unlocker ALL</div>
               </div>
               <span id="guard_state_badge" class="storm-badge ok">ЗАЩИТА: НОРМА</span>
             </div>
@@ -2907,7 +2907,7 @@ function saveStormSettings(rebootForOc, applyIotWifi) {
                 <div class="storm-card storm-col-6 storm-studio-compact">
                   <div class="storm-card-hdr">
                     <div class="storm-card-title">Оформление интерфейса</div>
-                    <span class="storm-badge ok">13 тем | 5 структур | 5 наборов</span>
+                    <span class="storm-badge ok">13 тем | 5 структур | 10 наборов</span>
                   </div>
                   <div id="studio_cur_summary" style="font-size:11.5px;color:var(--t-fg);margin-bottom:8px;">Тема: <b>STORM MIDNIGHT</b></div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">

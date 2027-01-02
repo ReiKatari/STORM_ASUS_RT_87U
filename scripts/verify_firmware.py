@@ -530,13 +530,16 @@ def verify_trx(trx_path, manifest_path=None):
           and ".hyp-switch-card" in aurora_css
           and "<linearGradient" not in aurora_css
           and "STORM PRISM" in ui_js
-          and all(pk in ui_js for pk in ("studio_3d", "minimal", "neo_enamel", "vector_ink", "duotone_pro")) and "prism_crystal_3d" not in ui_js
+          and all(pk in ui_js for pk in ("sculpted_toy_hd", "ultra_gloss_3d", "jewel_enamel_chrome", "hyper_vector_25d", "studio_cel_vivid", "anodized_neon_precision", "crisp_optical_glass", "vivid_porcelain_3d", "premium_ink_vivid", "luxe_electro_3d")) and "prism_crystal_3d" not in ui_js
           and "StormSafeHtml" in ui_js
           and "StormEcoPerf" in ui_js
           and "StormCrashShield" in ui_js
           and "STORM MIDNIGHT" in ui_js
           and "storm-version-badge" in ui_js
           and "storm-legal-footer" in ui_js
+          and "storm-copyright-sign" in ui_js
+          and "data-no-emoji-replace" in ui_js
+          and "data-storm-shield" in ui_js
           and "storm-skip-link" in ui_js
           and "Q5_T=" in tg
           and "/proc/${_PA_PID}/stat" in lib_sh
